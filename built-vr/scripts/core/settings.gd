@@ -20,6 +20,7 @@ const DEFAULTS := {
 	"time_of_day": 12.0,
 	"weight_feel": 1.0,
 	"cut_speed": 2.5,
+	"inspection": false,
 }
 
 var _values: Dictionary = DEFAULTS.duplicate()

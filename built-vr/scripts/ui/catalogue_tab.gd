@@ -6,7 +6,7 @@ extends VBoxContainer
 
 const MAX_QUANTITY := 50
 const LENGTH_PRESETS := [600.0, 1200.0, 2400.0, 3600.0, 6000.0]
-const MODE_CATEGORY := {"timber": "Timber", "sheets": "Sheet materials", "tools": "Tools", "equipment": "Equipment"}
+const MODE_CATEGORY := {"timber": "Timber", "sheets": "Sheet materials", "tools": "Tools", "fasteners": "Fasteners", "equipment": "Equipment"}
 const TIMBER_GRADES := ["cls", "c16", "c24"]
 const SHEET_GRADES := ["plywood", "osb", "mdf"]
 
@@ -68,7 +68,7 @@ func select_entry(id: String) -> void:
 	if e.is_empty():
 		return
 	_selected = id
-	if e["kind"] == "tool":
+	if e["kind"] == "tool" or e["kind"] == "fastener":
 		_length_mm = 0.0
 	elif e["kind"] == "timber":
 		_length_mm = clampf(float(e["default_length_mm"]), TimberFactory.MIN_LENGTH_MM, TimberFactory.MAX_LENGTH_MM)
@@ -415,6 +415,8 @@ func _make_card(e: Dictionary) -> Button:
 	return b
 
 func _subtitle(e: Dictionary) -> String:
+	if e["kind"] == "tool" and e.get("category", "") == "Equipment":
+		return "%s  |  %.0f kg" % [e["size_text"].split(",")[0], float(e["mass_kg"])]
 	match e["kind"]:
 		"timber":
 			var tw := ItemDB.timber_actual_mm(e["grade"], e["nominal"])
@@ -440,8 +442,8 @@ func _update_info() -> void:
 		return
 	_name_label.text = e["name"]
 	favourite_button.text = "Remove favourite" if _selected in _spawner.favourites() else "Add to favourites"
-	_length_box.visible = e["kind"] != "tool"
-	if e["kind"] == "tool":
+	_length_box.visible = e["kind"] == "timber" or e["kind"] == "sheet"
+	if e["kind"] == "tool" or e["kind"] == "fastener":
 		_info.text = "%s\n%s\n%s\nMass: %.1f kg" % [e["name"], e["size_text"], e["description"], float(e["mass_kg"])]
 	else:
 		var m := MaterialDB.get_material(e["material"])

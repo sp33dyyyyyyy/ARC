@@ -1,0 +1,176 @@
+class_name Screwdriver
+extends Grabbable
+## Phillips screwdriver with a magnetic tip. Touch a loose screw head with the tip to pick it up, press the screw
+## to timber and twist: hold the trigger to grip, turn clockwise to drive, release and turn back to re-grip.
+## Anticlockwise on a driven screw backs it out. Local frame: handle at the origin, tip toward -Z.
+## Visual: CC0 screwdriver from "Low Poly Tools" (Squareish Design).
+
+const TIP_OFFSET := 0.195
+const PICKUP_REACH := 0.015
+const ENGAGE_REACH := 0.012
+const PICKUP_MAX_DEG := 35.0
+
+var last_status := ""
+var _held: Dictionary = {}
+var _held_node: Node3D
+var _prev_basis := Basis.IDENTITY
+var _prev_valid := false
+
+func _init() -> void:
+	super._init()
+	mass = 0.2
+	var model := ToolModels.load_model("res://assets/models/low_poly_tools/screwdriver01.gltf",
+		Vector3(-90, 0, 0), Vector3(1.3, 1.3, 1.3), Vector3(0, 0, 0.02))
+	if model != null:
+		add_child(model)
+	else:
+		ToolModels.box(self, Vector3(0.03, 0.03, 0.1), Vector3.ZERO, ToolModels.material(Color(0.5, 0.33, 0.2)))
+		ToolModels.box(self, Vector3(0.006, 0.006, 0.15), Vector3(0, 0, -0.12), ToolModels.material(Color(0.6, 0.62, 0.65), 0.9, 0.4))
+	ToolModels.collider_box(self, Vector3(0.034, 0.034, 0.1), Vector3(0, 0, 0.0))
+	ToolModels.collider_box(self, Vector3(0.012, 0.012, 0.15), Vector3(0, 0, -0.12))
+
+func tip_offset() -> float:
+	return TIP_OFFSET
+
+func tip_world() -> Vector3:
+	return to_global(Vector3(0, 0, -TIP_OFFSET))
+
+func held_spec_id() -> String:
+	return String(_held.get("id", ""))
+
+## Tip of the screw held on the magnetic bit.
+func screw_tip_world() -> Vector3:
+	if _held.is_empty():
+		return tip_world()
+	return to_global(Vector3(0, 0, -TIP_OFFSET - float(_held["length_mm"]) / 1000.0))
+
+func _physics_process(dt: float) -> void:
+	super._physics_process(dt)
+	var basis_now := global_basis.orthonormalized()
+	var delta := 0.0
+	if _prev_valid:
+		var q := basis_now.get_rotation_quaternion() * _prev_basis.get_rotation_quaternion().inverse()
+		var axis_dir := -basis_now.z
+		var angle := q.get_angle()
+		var ax := q.get_axis() if angle > 1e-6 else Vector3.ZERO
+		if angle > PI:
+			angle -= TAU
+		delta = angle * ax.dot(axis_dir)   # positive = clockwise looking from the handle toward the tip
+	_prev_basis = basis_now
+	_prev_valid = true
+	if not is_held():
+		return
+	var hand := holders[0]
+	var gripping: bool = hand.has_method("trigger_value") and hand.trigger_value() > 0.6
+	if _held.is_empty():
+		for n in get_tree().get_nodes_in_group("fasteners_loose"):
+			var f := n as FastenerItem
+			if f != null and is_instance_valid(f) and pickup(f):
+				break
+	if gripping and absf(delta) > 0.0005:
+		var point := screw_tip_world() if (not _held.is_empty() and delta > 0.0) else tip_world()
+		var r := twist_step(delta, point, -global_basis.z)
+		if r["hit"] and hand.has_method("pulse"):
+			hand.pulse(0.15, 0.02)
+
+## Magnetic pickup of a loose screw whose head is at the tip. Returns true if it jumped onto the bit.
+func pickup(item: FastenerItem) -> bool:
+	if not _held.is_empty() or item.spec["kind"] != "screw":
+		return false
+	if tip_world().distance_to(item.head_world()) > PICKUP_REACH:
+		return false
+	var cosang := (-global_basis.z).dot(item.axis_world())
+	if rad_to_deg(acos(clampf(cosang, -1.0, 1.0))) > PICKUP_MAX_DEG:
+		return false
+	var spec := item.spec
+	item.get_parent().remove_child(item)
+	item.free()
+	_hold(spec)
+	return true
+
+func _hold(spec: Dictionary) -> void:
+	_held = spec
+	if is_instance_valid(_held_node):
+		_held_node.queue_free()
+	_held_node = FastenerModel.build(spec)
+	_held_node.position = Vector3(0, 0, -TIP_OFFSET - float(spec["length_mm"]) / 2000.0)
+	add_child(_held_node)
+
+func _drop_held() -> void:
+	_held = {}
+	if is_instance_valid(_held_node):
+		_held_node.queue_free()
+	_held_node = null
+
+## A twist of `delta_rad` (clockwise positive) with the bit pointing along `axis_dir`.
+## `point_world` is the screw tip when starting a held screw, otherwise the head being turned.
+## Returns {hit, depth_mm, record}.
+func twist_step(delta_rad: float, point_world: Vector3, axis_dir: Vector3) -> Dictionary:
+	var none := {"hit": false}
+	last_status = ""
+	# 1. turning a driven screw
+	var rec := _nearest_embedded_screw(point_world)
+	if rec != null:
+		var misalign := rad_to_deg(acos(clampf(axis_dir.normalized().dot(rec.axis_world()), -1.0, 1.0)))
+		if delta_rad > 0.0:
+			var adv := Driving.screw_advance_mm(delta_rad, float(rec.spec["pitch_mm"]), FastenerDriver.resistance_of(rec.host), misalign)
+			if adv <= 0.0:
+				last_status = "Keep the driver in line with the screw"
+				return none
+			var limit := float(rec.spec["length_mm"]) + 2.0
+			rec.depth_mm = minf(rec.depth_mm + adv, limit)
+			if rec.depth_mm > float(rec.spec["length_mm"]) + 0.5 and rec.quality > 0.7:
+				rec.quality = 0.6   # overdriven: head pulled below the surface, thread stripped
+				last_status = "Overdriven - the hold is weaker"
+		else:
+			var out := Driving.screw_extract_mm(delta_rad, float(rec.spec["pitch_mm"]))
+			if out <= 0.0:
+				return none
+			rec.depth_mm = maxf(rec.depth_mm - out, 0.0)
+			if rec.depth_mm <= 0.001:
+				var spec := rec.spec
+				if StructureManager.instance != null:
+					StructureManager.instance.remove_fastener(rec)
+				Embedded.registry.erase(rec)
+				if is_instance_valid(rec.node):
+					rec.node.queue_free()
+				var n := int(rec.host.get_meta("fastener_count", 1)) - 1
+				rec.host.set_meta("fastener_count", maxi(n, 0))
+				_hold(spec)
+				return {"hit": true, "depth_mm": 0.0}
+		rec.update_visual()
+		if StructureManager.instance != null:
+			StructureManager.instance.update_fastener(rec)
+		return {"hit": true, "depth_mm": rec.depth_mm, "record": rec}
+	# 2. starting the screw held on the bit
+	if _held.is_empty() or delta_rad <= 0.0:
+		return none
+	var found := FastenerDriver.find_host(point_world, axis_dir, get_tree())
+	if found.is_empty():
+		return none
+	var host: Grabbable = found["host"]
+	var axis_local := (host.global_basis.transposed() * axis_dir.normalized()).normalized()
+	var off_normal := FastenerDriver.angle_to_surface(axis_local, found["normal_local"])
+	var adv0 := Driving.screw_advance_mm(delta_rad, float(_held["pitch_mm"]), FastenerDriver.resistance_of(host), off_normal)
+	if adv0 <= 0.0:
+		last_status = "Hold the screw square to the wood"
+		return none
+	var started := Embedded.create(_held, host, found["entry_local"], axis_local)
+	_drop_held()
+	started.depth_mm = minf(adv0, float(started.spec["length_mm"]))
+	started.update_visual()
+	if StructureManager.instance != null:
+		StructureManager.instance.update_fastener(started)
+	return {"hit": true, "depth_mm": started.depth_mm, "record": started}
+
+func _nearest_embedded_screw(p: Vector3) -> Embedded:
+	var best: Embedded = null
+	var best_d := ENGAGE_REACH
+	for rec in Embedded.registry:
+		if not is_instance_valid(rec.host) or rec.kind() != "screw":
+			continue
+		var d := p.distance_to(rec.head_world())
+		if d < best_d:
+			best_d = d
+			best = rec
+	return best

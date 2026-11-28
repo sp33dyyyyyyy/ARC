@@ -11,7 +11,12 @@ static func build(tool_id: String) -> Grabbable:
 		"spirit_level": g = SpiritLevelTool.new()
 		"workbench": g = Workbench.new()
 		"sawhorse": g = Sawhorse.new()
-		_: return null
+		"hammer": g = Hammer.new()
+		"screwdriver": g = Screwdriver.new()
+		_:
+			g = _weight(tool_id)
+			if g == null:
+				return null
 	if not ObjectBudget.try_acquire():
 		g.free()
 		return null
@@ -29,7 +34,12 @@ static func build_preview(tool_id: String) -> Node3D:
 		"spirit_level": g = SpiritLevelTool.new()
 		"workbench": g = Workbench.new()
 		"sawhorse": g = Sawhorse.new()
-		_: return null
+		"hammer": g = Hammer.new()
+		"screwdriver": g = Screwdriver.new()
+		_:
+			g = _weight(tool_id)
+			if g == null:
+				return null
 	g.freeze = true
 	g.gravity_scale = 0.0
 	g.process_mode = Node.PROCESS_MODE_DISABLED
@@ -40,3 +50,10 @@ static func build_preview(tool_id: String) -> Node3D:
 		g.hook.free()
 		g.hook = null
 	return g
+
+static func _weight(tool_id: String) -> Grabbable:
+	if not tool_id.begins_with("test_weight_"):
+		return null
+	var w := TestWeight.new()
+	w.setup(int(tool_id.trim_prefix("test_weight_")))
+	return w

@@ -29,6 +29,7 @@ func setup(world: World, root: Node) -> void:
 	_toggle_row("seated", "Play mode", "Seated", "Standing")
 	_toggle_row("left_handed", "Handedness", "Left", "Right")
 	_toggle_row("units", "Units", "metric", "imperial")
+	_toggle_row("inspection", "Stress view", "On", "Off")
 	_stepper_row("move_speed", "Move speed", 0.5, 4.0, 0.5, "%.1f m/s")
 	_stepper_row("haptics", "Haptics", 0.0, 1.0, 0.25, "%.2f")
 	var w := _stepper_row("weight_feel", "Weight feel", 0.5, 2.0, 0.25, "%.2f")

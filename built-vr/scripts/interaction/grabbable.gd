@@ -6,6 +6,8 @@ extends RigidBody3D
 const MAX_THROW_SPEED := 12.0
 
 var holders: Array[Node3D] = []
+var support_bodies: Array = []   # bodies under this one (contact normal pointing up); filled when contact_monitor is on
+var load_bodies: Array = []      # bodies resting on this one
 var kerfs: Array = []   # CutProgress records for saw kerfs in this piece (cuttable pieces only)
 var _grip_offsets: Dictionary = {}
 var _saved_gravity_scale := 1.0
@@ -42,6 +44,19 @@ func release(hand: Node3D) -> void:
 	if holders.is_empty():
 		gravity_scale = _saved_gravity_scale
 		linear_velocity = clamp_throw_velocity(linear_velocity)
+
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	if not contact_monitor:
+		return
+	support_bodies.clear()
+	load_bodies.clear()
+	for i in state.get_contact_count():
+		var n := state.get_contact_local_normal(i)
+		var o = state.get_contact_collider_object(i)
+		if n.y > 0.6 and not support_bodies.has(o):
+			support_bodies.append(o)   # several contact points per body: list each body once
+		elif n.y < -0.6 and not load_bodies.has(o):
+			load_bodies.append(o)
 
 func _physics_process(dt: float) -> void:
 	# Drop references to hands that vanished (controller lost, node freed).

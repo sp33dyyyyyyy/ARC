@@ -132,6 +132,9 @@ func saw_step(stroke_m: float) -> Dictionary:
 	if best == null:
 		return result
 	result.engaged = true
+	if int(best.get_meta("fastener_count", 0)) > 0:
+		last_status = "Pull the nails and screws out first"
+		return result
 
 	var xb := best.global_transform
 	var n_l := (xb.basis.transposed() * xf.basis.x).normalized()

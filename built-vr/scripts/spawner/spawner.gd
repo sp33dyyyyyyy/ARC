@@ -37,11 +37,11 @@ func spawn(entry: Dictionary, length_mm: float, quantity: int, parent: Node, at:
 	if pieces.is_empty():
 		return pieces
 	var positions: Array[Vector3] = []
-	if entry.get("kind", "") == "tool":
-		# tools and equipment spread out sideways instead of stacking
+	if entry.get("kind", "") in ["tool", "fastener"]:
+		# tools, equipment and fasteners spread out sideways instead of stacking
 		var spacing := float(entry.get("spacing_m", 0.35))
 		var origin_at := at
-		if entry.get("category", "") == "Equipment":
+		if entry.get("ground", false):
 			origin_at.y = 0.02   # stands on the ground
 		for i in pieces.size():
 			positions.append(origin_at + Vector3(i * spacing, 0.0, 0.0))
@@ -125,6 +125,8 @@ func _build(entry: Dictionary, length_mm: float) -> Grabbable:
 		return TimberFactory.sheet(entry["sheet_id"], entry["thickness_mm"], Vector2(clampf(length_mm, 100.0, full.x), full.y))
 	if entry.get("kind", "") == "tool":
 		return ToolFactory.build(entry["tool_id"])
+	if entry.get("kind", "") == "fastener":
+		return FastenerItem.build(entry["fastener_id"])
 	return null
 
 func _free(g) -> void:

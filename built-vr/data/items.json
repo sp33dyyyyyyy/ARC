@@ -204,7 +204,8 @@
       "mass_kg": 80.0,
       "spacing_m": 2.2,
       "size_text": "1800 x 700 x 900 mm, bench vice, lower shelf",
-      "description": "Heavy joiner's bench with a thick top, lower shelf and a bench vice. Very heavy: drag it into place or leave it where it lands. Timber rests on it."
+      "description": "Heavy joiner's bench with a thick top, lower shelf and a bench vice. Very heavy: drag it into place or leave it where it lands. Timber rests on it.",
+      "ground": true
     },
     {
       "id": "sawhorse",
@@ -213,7 +214,49 @@
       "mass_kg": 9.0,
       "spacing_m": 1.0,
       "size_text": "900 x 450 x 750 mm",
-      "description": "Standard trestle. Lay a bar across two of them to saw it with the offcut free to fall."
+      "description": "Standard trestle. Lay a bar across two of them to saw it with the offcut free to fall.",
+      "ground": true
+    },
+    {
+      "id": "hammer",
+      "name": "Claw hammer",
+      "mass_kg": 0.45,
+      "size_text": "310 mm, claw and flat face",
+      "description": "Swing it face-first at a nail head to drive the nail. Hold the trigger with the claw on a nail head and lever the hammer away to pull it. A crooked blow bends the nail."
+    },
+    {
+      "id": "screwdriver",
+      "name": "Screwdriver (Phillips)",
+      "mass_kg": 0.2,
+      "size_text": "250 mm, magnetic tip",
+      "description": "Touch a screw head with the tip and it jumps on. Press the screw to the wood, hold the trigger and turn your wrist clockwise to drive it; release the trigger and turn back to re-grip. Anticlockwise backs a screw out."
+    },
+    {
+      "id": "test_weight_10",
+      "name": "Test weight 10 kg",
+      "category": "Equipment",
+      "mass_kg": 10.0,
+      "spacing_m": 0.3,
+      "size_text": "steel block, 10 kg",
+      "description": "Steel block for load-testing. Put it on a shelf or beam and watch the joints (turn on Stress view in Settings)."
+    },
+    {
+      "id": "test_weight_25",
+      "name": "Test weight 25 kg",
+      "category": "Equipment",
+      "mass_kg": 25.0,
+      "spacing_m": 0.3,
+      "size_text": "steel block, 25 kg",
+      "description": "Steel block for load-testing structures."
+    },
+    {
+      "id": "test_weight_50",
+      "name": "Test weight 50 kg",
+      "category": "Equipment",
+      "mass_kg": 50.0,
+      "spacing_m": 0.35,
+      "size_text": "steel block, 50 kg",
+      "description": "Heavy steel block for load-testing structures."
     }
   ],
   "fasteners": [

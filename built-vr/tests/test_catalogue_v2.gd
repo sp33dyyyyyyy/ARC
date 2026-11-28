@@ -45,7 +45,7 @@ func run() -> void:
 	T.eq(tab.size_chip_ids().size(), 8, "eight MDF thicknesses")
 
 	tab.set_mode("tools")
-	T.eq(tab.visible_entries().size(), 4, "four tools")
+	T.eq(tab.visible_entries().size(), 6, "six tools: saw, tape, pencil, level, hammer, screwdriver")
 	tab.select_entry("tool:pencil")
 	T.eq(tab.length_row_visible(), false, "tools hide the length controls")
 	T.truthy(tab.info_text().contains("Carpenter"), "tool info names the tool")

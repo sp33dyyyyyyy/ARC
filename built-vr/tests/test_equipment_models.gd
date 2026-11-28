@@ -52,7 +52,7 @@ func run() -> void:
 	ObjectBudget.reset()
 
 	var eq := ItemDB.catalogue().filter(func(e): return e["category"] == "Equipment")
-	T.eq(eq.size(), 2, "two pieces of equipment in the catalogue")
+	T.eq(eq.size(), 5, "workbench, sawhorse and three test weights in the catalogue")
 	var parent := Node3D.new()
 	tree.root.add_child(parent)
 	var sp := Spawner.new()

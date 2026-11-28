@@ -5,6 +5,7 @@ extends Node3D
 var world: World
 var overlay: PerfOverlay
 var spawner := Spawner.new()
+var structure: StructureManager
 var panel: WristPanel
 var hands := {}
 var _rig: Node3D
@@ -18,6 +19,8 @@ func _ready() -> void:
 
 	world = World.new()
 	add_child(world)
+	structure = StructureManager.new()
+	add_child(structure)
 
 	var head: Node3D
 	if _xr_active:

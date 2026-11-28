@@ -61,6 +61,8 @@ func show_entry(entry: Dictionary, length_mm: float) -> void:
 			_model = _box_model(Vector3(clampf(length_mm, 100.0, full.x), entry["thickness_mm"], full.y) / 1000.0, entry["material"])
 		"tool":
 			_model = ToolFactory.build_preview(entry["tool_id"])
+		"fastener":
+			_model = FastenerModel.build(FastenerSpec.get_spec(entry["fastener_id"]))
 	if _model == null:
 		return
 	_pivot.add_child(_model)

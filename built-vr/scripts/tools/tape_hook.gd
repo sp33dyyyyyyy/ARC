@@ -38,6 +38,7 @@ func can_grab(_hand: Node3D) -> bool:
 
 # Keep the hook within the blade length even between physics steps.
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	super._integrate_forces(state)
 	if tape == null or not is_instance_valid(tape) or not tape.is_inside_tree() or tape.locked:
 		return
 	var mouth: Vector3 = tape.mouth_world()

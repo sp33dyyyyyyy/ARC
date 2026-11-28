@@ -16,6 +16,8 @@ static func cut(g: Grabbable, n_world: Vector3, point_world: Vector3) -> Array:
 		return []
 	if ObjectBudget.active() >= ObjectBudget.limit:
 		return []
+	if int(g.get_meta("fastener_count", 0)) > 0:
+		return []   # nails and screws would wreck the blade: pull them first
 	var xf := g.global_transform
 	var n_l := (xf.basis.transposed() * n_world).normalized()
 	var d_l := n_l.dot(xf.affine_inverse() * point_world)

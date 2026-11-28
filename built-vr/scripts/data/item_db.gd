@@ -88,6 +88,7 @@ static func _build_catalogue() -> void:
 				"material": sheet_material(sheet_id), "default_length_mm": sz.x,
 				"size_text": "%d x %d x %d mm" % [int(sz.x), int(sz.y), t]})
 	_add_tools()
+	_add_fasteners()
 
 static func fastener_defs() -> Array:
 	_load()
@@ -103,8 +104,17 @@ static func tool_def(tool_id: String) -> Dictionary:
 static func _add_tools() -> void:
 	for t in _cache.get("tools", []):
 		_add({"id": "tool:" + t["id"], "kind": "tool", "category": t.get("category", "Tools"), "tool_id": t["id"],
-			"name": t["name"], "material": "", "default_length_mm": 0.0, "spacing_m": float(t.get("spacing_m", 0.35)),
+			"name": t["name"], "material": "", "default_length_mm": 0.0, "spacing_m": float(t.get("spacing_m", 0.35)), "ground": bool(t.get("ground", false)),
 			"size_text": t["size_text"], "description": t["description"], "mass_kg": float(t["mass_kg"])})
+
+static func _add_fasteners() -> void:
+	for f in _cache.get("fasteners", []):
+		var verb := "Drive with the claw hammer. Pull with the claw." if f["kind"] == "nail" else "Pick up with the screwdriver tip and twist in."
+		_add({"id": "fastener:" + f["id"], "kind": "fastener", "category": "Fasteners", "fastener_id": f["id"],
+			"name": f["name"], "material": "steel", "default_length_mm": 0.0, "spacing_m": 0.04, "ground": false,
+			"size_text": "%d mm long, %.1f mm thick, %.1f g" % [int(f["length_mm"]), float(f["diameter_mm"]), float(f["mass_g"])],
+			"description": "%s Holds %d N across the grain and %d N along it in good timber (game values)." % [verb, int(f["shear_n"]), int(f["withdrawal_n"])],
+			"mass_kg": float(f["mass_g"]) / 1000.0})
 
 static func _add(entry: Dictionary) -> void:
 	_catalogue.append(entry)
