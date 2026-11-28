@@ -1,0 +1,8 @@
+{
+  "c16":     {"name": "C16 softwood",  "density_kg_m3": 370, "friction_static": 0.50, "friction_dynamic": 0.35, "stiffness_mpa": 8000,  "bending_strength_mpa": 16, "cutting_resistance": 0.45, "grain_axis": "length"},
+  "c24":     {"name": "C24 softwood",  "density_kg_m3": 420, "friction_static": 0.50, "friction_dynamic": 0.35, "stiffness_mpa": 11000, "bending_strength_mpa": 24, "cutting_resistance": 0.50, "grain_axis": "length"},
+  "cls":     {"name": "CLS softwood",  "density_kg_m3": 450, "friction_static": 0.50, "friction_dynamic": 0.35, "stiffness_mpa": 8000,  "bending_strength_mpa": 18, "cutting_resistance": 0.45, "grain_axis": "length"},
+  "plywood": {"name": "Plywood",       "density_kg_m3": 600, "friction_static": 0.45, "friction_dynamic": 0.30, "stiffness_mpa": 6000,  "bending_strength_mpa": 30, "cutting_resistance": 0.55, "grain_axis": "length"},
+  "osb":     {"name": "OSB",           "density_kg_m3": 620, "friction_static": 0.50, "friction_dynamic": 0.35, "stiffness_mpa": 4500,  "bending_strength_mpa": 20, "cutting_resistance": 0.55, "grain_axis": "length"},
+  "mdf":     {"name": "MDF",           "density_kg_m3": 750, "friction_static": 0.40, "friction_dynamic": 0.28, "stiffness_mpa": 3000,  "bending_strength_mpa": 22, "cutting_resistance": 0.60, "grain_axis": "none"}
+}

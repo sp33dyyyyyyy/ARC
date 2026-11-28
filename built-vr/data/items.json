@@ -1,0 +1,16 @@
+{
+  "timber_grades": {
+    "cls": {"name": "CLS", "material": "cls", "sizes_mm": {
+      "2x1": [19, 38], "2x2": [38, 38], "3x2": [38, 63], "4x2": [38, 89], "6x2": [38, 140], "8x2": [38, 184], "4x4": [89, 89]}},
+    "c16": {"name": "C16 regularised", "material": "c16", "sizes_mm": {
+      "2x1": [22, 47], "2x2": [47, 47], "3x2": [47, 75], "4x2": [47, 100], "6x2": [47, 150], "8x2": [47, 200], "4x4": [100, 100]}},
+    "c24": {"name": "C24 regularised", "material": "c24", "sizes_mm": {
+      "2x1": [22, 47], "2x2": [47, 47], "3x2": [47, 75], "4x2": [47, 100], "6x2": [47, 150], "8x2": [47, 200], "4x4": [100, 100]}}
+  },
+  "sheets": {
+    "plywood": {"name": "Plywood", "material": "plywood", "size_mm": [2440, 1220], "thicknesses_mm": [3, 6, 9, 12, 15, 18, 22, 25]},
+    "osb":     {"name": "OSB",     "material": "osb",     "size_mm": [2440, 1220], "thicknesses_mm": [9, 11, 15, 18, 22]},
+    "mdf":     {"name": "MDF",     "material": "mdf",     "size_mm": [2440, 1220], "thicknesses_mm": [3, 6, 9, 12, 15, 18, 22, 25]}
+  },
+  "standard_lengths_mm": [300, 600, 900, 1200, 1800, 2400, 3000, 3600, 4800, 6000]
+}
