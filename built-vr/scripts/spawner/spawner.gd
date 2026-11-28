@@ -51,6 +51,7 @@ func spawn(entry: Dictionary, length_mm: float, quantity: int, parent: Node, at:
 		pieces[i].position = positions[i]
 		parent.add_child(pieces[i])
 		_live.append(pieces[i])
+	Sfx.play_at(&"pop", at, 0.5)
 	if record:
 		_history.append({"entry": entry, "length_mm": length_mm, "quantity": quantity, "at": at, "parent": parent, "objects": pieces.duplicate()})
 		_redo.clear()

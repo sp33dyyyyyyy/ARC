@@ -28,6 +28,7 @@ var _prev_origin := Vector3.ZERO
 var _prev_valid := false
 var _dust: CPUParticles3D
 var _label: Label3D
+var _snd: AudioStreamPlayer3D
 var _guide_piece: Grabbable
 var _guide_kerf: CutProgress
 var _exceptions: Array = []
@@ -76,6 +77,7 @@ func _init() -> void:
 	_label.position = Vector3(0, 0.17, -0.1)
 	_label.visible = false
 	add_child(_label)
+	_snd = Sfx.make_loop(self, &"saw")
 
 func teeth_height() -> float:
 	return -TEETH_Y
@@ -148,12 +150,17 @@ func _physics_process(dt: float) -> void:
 	_prev_origin = xf.origin
 	_prev_valid = true
 	if not is_held():
+		Sfx.drive(_snd, false, 0.0, 1.0)
 		_dust.emitting = false
 		_label.visible = false
 		_end_guide()
 		_locked_out = null
 		return
 	var r := saw_step(stroke)
+	var speed := absf(stroke) / maxf(dt, 0.001)
+	Sfx.drive(_snd, r.engaged and speed > 0.05, clampf(speed / 1.2, 0.15, 1.0), 0.85 + 0.35 * clampf(speed / 1.2, 0.0, 1.0))
+	if r.completed:
+		Sfx.play_at(&"snap", xf.origin, 1.0)
 	_dust.emitting = r.gained > 0.0
 	_label.text = status_text()
 	_label.visible = status_text() != ""

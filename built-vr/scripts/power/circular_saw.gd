@@ -25,6 +25,7 @@ var spin := 0.0
 var last_status := ""
 var _blade_pivot: Node3D
 var _label: Label3D
+var _snd: AudioStreamPlayer3D
 var _dust: CPUParticles3D
 var _prev_origin := Vector3.ZERO
 var _prev_valid := false
@@ -95,6 +96,7 @@ func _init() -> void:
 	_label.position = Vector3(-0.07, 0.24, 0.04)
 	_label.visible = false
 	add_child(_label)
+	_snd = Sfx.make_loop(self, &"circ")
 
 func depth_m() -> float:
 	return _auto_depth if depth_index < 0 else DEPTHS[depth_index]
@@ -185,6 +187,9 @@ func _physics_process(dt: float) -> void:
 				hand.pulse(0.9, 0.12)
 			elif spin > 0.5:
 				hand.pulse(0.06 + (0.25 if r["gained"] > 0.0 else 0.0), 0.02)
+	Sfx.drive(_snd, spin > 0.05, (0.35 + 0.45 * spin) + (0.2 if r["gained"] > 0.0 else 0.0), 0.5 + 0.7 * spin)
+	if r["completed"]:
+		Sfx.play_at(&"snap", xf.origin, 1.0)
 	_dust.emitting = r["gained"] > 0.0
 	_label.visible = is_held()
 	_flash_left = maxf(_flash_left - dt, 0.0)

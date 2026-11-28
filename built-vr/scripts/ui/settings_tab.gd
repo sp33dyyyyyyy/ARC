@@ -32,6 +32,7 @@ func setup(world: World, root: Node) -> void:
 	_toggle_row("inspection", "Stress view", "On", "Off")
 	_toggle_row("battery_infinite", "Infinite batteries", "On", "Off")
 	_stepper_row("move_speed", "Move speed", 0.5, 4.0, 0.5, "%.1f m/s")
+	_stepper_row("volume", "Volume", 0.0, 1.0, 0.1, "%.1f")
 	_stepper_row("haptics", "Haptics", 0.0, 1.0, 0.25, "%.2f")
 	var w := _stepper_row("weight_feel", "Weight feel", 0.5, 2.0, 0.25, "%.2f")
 	weight_minus = w[0]
@@ -100,6 +101,8 @@ func _stepper_row(key: String, title: String, lo: float, hi: float, step: float,
 func _commit(key: String, value) -> void:
 	Settings.set_value(key, value)
 	Settings.save_to()
+	if key == "volume":
+		Sfx.apply_volume()
 	if key == "time_of_day" and _world != null:
 		_world.set_time_of_day(float(value))
 	_refresh()

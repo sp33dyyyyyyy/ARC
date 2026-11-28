@@ -44,6 +44,7 @@ func update(owner: Node3D, port_local: Vector3, dt: float) -> String:
 			continue
 		if port.distance_to(pack.global_position) <= SWAP_REACH:
 			swap(pack)
+			Sfx.play_at(&"clunk", port, 0.8, 1.2)
 			_cool = SWAP_COOLDOWN
 			return "Battery swapped: now %d%%" % percent()
 	return ""

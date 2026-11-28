@@ -16,10 +16,13 @@ var _held: Dictionary = {}
 var _held_node: Node3D
 var _prev_basis := Basis.IDENTITY
 var _prev_valid := false
+var _snd: AudioStreamPlayer3D
 
 func _init() -> void:
 	super._init()
 	mass = 0.2
+	impact_kind = &"tool"
+	_snd = Sfx.make_loop(self, &"drill")
 	var model := ToolModels.load_model("res://assets/models/low_poly_tools/screwdriver01.gltf",
 		Vector3(-90, 0, 0), Vector3(1.3, 1.3, 1.3), Vector3(0, 0, 0.02))
 	if model != null:
@@ -59,9 +62,22 @@ func screw_tip_world() -> Vector3:
 func _physics_process(dt: float) -> void:
 	super._physics_process(dt)
 	if not is_held():
+		Sfx.drive(_snd, false, 0.0, 1.0)
 		return
 	var hand := holders[0]
 	_hand_step(hand, dt)
+	var trig: float = hand.trigger_value() if hand.has_method("trigger_value") else 0.0
+	Sfx.drive(_snd, trig > 0.15 and _motor_ok(), _motor_volume() * (0.5 + 0.5 * trig), _motor_pitch() * (0.6 + 0.6 * trig))
+
+## Whether the motor is turning for the sound (the powered screwdriver always is; drills need a bit and charge).
+func _motor_ok() -> bool:
+	return true
+
+func _motor_volume() -> float:
+	return 0.35
+
+func _motor_pitch() -> float:
+	return 1.5
 
 ## What the held tool does each frame with the hand's trigger. Power drills extend this.
 func _hand_step(hand: Node3D, dt: float) -> void:

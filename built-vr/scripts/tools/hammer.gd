@@ -20,6 +20,7 @@ var _last_claw := Vector3.ZERO
 func _init() -> void:
 	super._init()
 	mass = 0.45
+	impact_kind = &"tool"
 	var model := ToolModels.load_model("res://assets/models/low_poly_tools/hammer05.gltf",
 		Vector3.ZERO, Vector3(1.6, 1.6, 1.6), Vector3(0, -0.045, 0))
 	if model != null:
@@ -46,6 +47,8 @@ func _physics_process(dt: float) -> void:
 		var r := strike_at(face, vel)
 		if r["hit"]:
 			_cooldown = COOLDOWN
+			Sfx.play_at(&"clack", face, 0.7 + 0.3 * clampf(vel.length() / 6.0, 0.0, 1.0))
+			Sfx.play_at(&"tink", face, 0.35, randf_range(0.9, 1.15))
 			if hand.has_method("pulse"):
 				hand.pulse(clampf(0.25 + float(r["advance_mm"]) * 0.05, 0.0, 1.0), 0.06)
 	var pulling: bool = hand.has_method("trigger_value") and hand.trigger_value() > 0.6

@@ -52,6 +52,7 @@ func _ready() -> void:
 	head.add_child(overlay)
 	_add_help_label()
 	Quality.apply(String(Settings.get_value("quality")), get_viewport(), world)
+	Sfx.apply_volume()
 
 func _add_xr_hand(c: XRController3D) -> Hand:
 	var h := Hand.new()

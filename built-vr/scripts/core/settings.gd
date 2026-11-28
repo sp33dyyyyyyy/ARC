@@ -22,6 +22,7 @@ const DEFAULTS := {
 	"cut_speed": 2.5,
 	"inspection": false,
 	"battery_infinite": false,
+	"volume": 0.8,
 }
 
 var _values: Dictionary = DEFAULTS.duplicate()

@@ -12,6 +12,12 @@ var smooth_hold := false        # materials glide to the hand; tools keep the st
 var kerfs: Array = []   # CutProgress records for saw kerfs in this piece (cuttable pieces only)
 var _grip_offsets: Dictionary = {}
 var _saved_gravity_scale := 1.0
+var impact_kind: StringName = &"wood"   # wood / metal / tool: picks the collision sound
+var _last_v := Vector3.ZERO
+var _impact_ms := 0
+
+const IMPACT_DV := 1.8     # a sudden speed change this big is a collision worth hearing
+const IMPACT_GAP_MS := 120
 
 static func clamp_throw_velocity(v: Vector3) -> Vector3:
 	return v.limit_length(MAX_THROW_SPEED)
@@ -64,6 +70,17 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		elif n.y < -0.6 and not load_bodies.has(o):
 			load_bodies.append(o)
 
+func _listen_for_impact() -> void:
+	var dv := (linear_velocity - _last_v).length()
+	_last_v = linear_velocity
+	if dv < IMPACT_DV or sleeping:
+		return
+	var now := Time.get_ticks_msec()
+	if now - _impact_ms < IMPACT_GAP_MS:
+		return
+	_impact_ms = now
+	Sfx.impact(global_position, dv, mass, impact_kind)
+
 func _physics_process(dt: float) -> void:
 	# Drop references to hands that vanished (controller lost, node freed).
 	for h in holders.duplicate():
@@ -73,7 +90,9 @@ func _physics_process(dt: float) -> void:
 	if holders.is_empty():
 		if gravity_scale == 0.0 and _saved_gravity_scale != 0.0:
 			gravity_scale = _saved_gravity_scale
+		_listen_for_impact()
 		return
+	_last_v = linear_velocity
 	var poses: Array[Transform3D] = []
 	for h in holders:
 		poses.append(h.global_transform * _grip_offsets[h])

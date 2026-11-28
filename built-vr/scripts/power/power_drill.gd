@@ -66,6 +66,15 @@ func chuck_world() -> Vector3:
 func pickup(item: FastenerItem) -> bool:
 	return has_driver_bit() and super.pickup(item)
 
+func _motor_ok() -> bool:
+	return not bit.is_empty() and battery.has_power()
+
+func _motor_volume() -> float:
+	return 0.7
+
+func _motor_pitch() -> float:
+	return 0.85
+
 func _can_spin(trigger: float, dt: float) -> bool:
 	if not has_driver_bit():
 		last_status = "Fit a driver bit (PH2)"
