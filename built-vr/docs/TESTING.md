@@ -1,4 +1,4 @@
-# Testing status (milestone 2.1: spawner, measuring, hand-saw cutting, premade tool models, workbench)
+# Testing status (milestone 3: spawner, measuring, hand-saw cutting, workbench, fasteners and joints)
 
 | Area | Automated (headless Godot) | Desktop run | On a real Quest 3 |
 |---|---|---|---|
@@ -29,6 +29,13 @@
 | Premade models load; placement/orientation in tool space (bounding boxes) | yes | yes (assembled tools exported and rendered in a headless browser: saw handle at grip with blade toward -Z, tape slot on the front underside, bench and sawhorse shapes) | not done |
 | Workbench and sawhorse: mass, height, collision, spawning spread | yes | n/a | not done |
 | Welcome sign text (Label3D) and tablet text | not testable | never rendered | **not done** |
+| Fastener capacity, embedment, load angle, damage; hammer and screw driving rules; structure solver (chains, branches, loops, resting loads, no NaN) | yes | n/a | not done |
+| Nail driven through a board into another by hammer strikes: embed, ~10 mm per blow, joint forms, hinge vs rigid, holds under a shove | yes (physics sim) | n/a | not done |
+| Crooked blow bends; soft tap ignored; nothing under the tip ignored; claw pulls nails and frees the joint; fastened piece refuses the saw | yes | n/a | not done |
+| Screwdriver: magnetic pickup, drives one pitch per turn, refuses a misaligned driver, backs out onto the bit | yes (twist fed in directly) | n/a | **not done: real wrist twisting** |
+| Overload: shelf on two shallow nails holds 10 kg, fails under 50 kg and falls; failure announced; stress view marker | yes (physics sim) | n/a | not done |
+| Supports and loads read from contact direction (ground listed as support) | yes | n/a | not done |
+| Hammer and screwdriver model placement (face, claw, tip) | yes | yes (rendered) | not done |
 | Wrist tablet readability, pointing accuracy, scrolling, delete-by-aim | **not done** | **not done** | **not done** |
 | Whole scene runs 300 frames without script errors | n/a | yes (headless, no GPU) | not done |
 | APK builds, manifest has VR/OpenXR/quest3 entries, signed, arm64 only | yes (aapt2, apksigner) | n/a | not done |

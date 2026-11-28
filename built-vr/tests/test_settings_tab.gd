@@ -32,6 +32,10 @@ func run() -> void:
 	tab.toggles["seated"].pressed.emit()
 	T.eq(Settings.get_value("seated"), before, "seated toggles back")
 
+	T.eq(Settings.get_value("inspection"), false, "stress view starts off")
+	tab.toggles["inspection"].pressed.emit()
+	T.eq(Settings.get_value("inspection"), true, "stress view toggles on")
+	tab.toggles["inspection"].pressed.emit()
 	tab.time_plus.pressed.emit()
 	T.near(Settings.get_value("time_of_day"), 13.0, 0.0001, "time of day +1 h")
 	T.near(world.sun.rotation_degrees.x, -WorldClock.sun_elevation_deg(13.0), 0.01, "sun follows the time setting")

@@ -17,5 +17,12 @@ Nominal vs finished sizes use common UK stock sizes (CLS 38 x 63/89 mm; regulari
 - The saw does not collide with timber; resistance is communicated by progress, haptics, kerf and sawdust. Kerf width is 2.5 mm and that wood is removed.
 - Not modelled yet: blade wear/sharpness, other saw types, curved cuts, saw binding that traps the blade, splintering, per-species grain tearing.
 
+## Fasteners, joints and failure (milestone 3): approximations, not engineering data
+- Capacities (N) are game values loosely in the range of published figures for small nails and screws in softwood, not taken from a standard or datasheet and not checked against one: nail 50 x 2.8 shear 380 / withdrawal 130; nail 75 x 3.1 520 / 210; screw 4 x 40 650 / 750; screw 5 x 60 950 / 1150.
+- Full holding power needs penetration into the second piece of 8 x diameter (nails) or 6 x diameter (screws); less scales it down (withdrawal linearly, shear with the square root). Load direction mixes the two with 1 / (cos/withdrawal + sin/shear). Wood factors: C16 1.0, C24 1.1, CLS 1.05, plywood 1.1, OSB 0.9, MDF 0.6.
+- Hammering: a blow drives 0.4 x (speed along the nail)^1.5 / cutting resistance millimetres; slower than 0.6 m/s along the nail does nothing; more than 15 degrees off bends it by (angle-15) x 0.5 degrees scaled by speed; 45 degrees is stuck. Screws advance one thread pitch per turn.
+- Joints: one fastener leaves rotation about its own axis free (a hinge); two at least 30 mm apart lock all rotation. Joint load is the weight of the part that loses all support if that joint fails, plus things resting on it, times 1.5 while moving fast. It does not share load between parallel paths, so redundant paths read as zero load, and it does not model bending moments or fastener rotation: a rigid joint holds as long as its total capacity is not exceeded.
+- Not yet modelled: pilot holes, drill torque, bolts and brackets, glued joints, impact damage from falling pieces, splitting along the grain from driving, creaking and warning sounds.
+
 ## Not yet researched
 Hand saw mechanics, screw/nail behaviour, structural limits and tool animations are researched when those systems are built (later plans).

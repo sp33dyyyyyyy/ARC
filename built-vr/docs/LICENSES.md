@@ -2,7 +2,7 @@
 
 - **Imported 3D models (all CC0 1.0, no attribution required; listed for traceability):**
   - Hand saw and tape measure: "Tool Pack 1" by LonesomeDucky, https://opengameart.org/content/tool-pack-1 (files `assets/models/tool_pack_1/`).
-  - Pencil and spirit level: "Low Poly Tools" by Squareish Design, https://opengameart.org/content/low-poly-tools (files `assets/models/low_poly_tools/`, licence text included).
+  - Pencil, spirit level, claw hammer and screwdriver: "Low Poly Tools" by Squareish Design, https://opengameart.org/content/low-poly-tools (files `assets/models/low_poly_tools/`, licence text included).
   - Bench vice: "Bench Vice 01" by Poly Haven, https://polyhaven.com/a/bench_vice_01, 1k textures (files `assets/models/bench_vice_01/`).
   - See `assets/models/README.md`. The tape measure case texture carries the brand text "MALAMUTE 25'".
 - **Everything else:** meshes are primitives; textures (wood, grass, tape ticks) are generated at runtime from noise or code; there is no audio yet. The app icon (`icon.svg`) is original.

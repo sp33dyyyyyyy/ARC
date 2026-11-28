@@ -62,6 +62,24 @@ func run() -> void:
 	T.eq(_grabbables(parent), 1, "spawn button spawns the selected tool")
 	T.eq(tab.spawn_button.text, "Spawn  x1", "spawn button shows the quantity")
 
+	tab.set_mode("fasteners")
+	T.eq(tab.visible_entries().size(), 4, "two nails and two screws")
+	tab.select_entry("fastener:nail_75")
+	T.eq(tab.length_row_visible(), false, "fasteners hide the length controls")
+	T.truthy(tab.info_text().contains("claw hammer"), "nail info says how to drive it")
+	T.truthy(tab._preview.has_model(), "fastener preview builds")
+	tab.set_quantity(5)
+	tab.spawn_button.pressed.emit()
+	var nails := 0
+	for c in parent.get_children():
+		if c is FastenerItem:
+			nails += 1
+	T.eq(nails, 5, "quantity 5 spawns five loose nails")
+	tab.set_quantity(1)
+	tab.select_entry("tool:hammer")
+	T.truthy(tab.info_text().contains("nail"), "hammer info mentions nails")
+	tab.set_mode("equipment")
+	T.eq(tab.visible_entries().size(), 5, "bench page: workbench, sawhorse and three test weights")
 	tab.set_mode("favourites")
 	T.eq(tab.visible_entries().size(), 0, "no favourites yet")
 	tab.favourite_button.pressed.emit()
@@ -69,7 +87,7 @@ func run() -> void:
 	tab.set_mode("favourites")
 	T.eq(tab.visible_entries().size(), 1, "favourite appears in the list")
 	tab.set_mode("recents")
-	T.eq(tab.visible_entries().size(), 1, "spawned tool is in recents")
+	T.eq(tab.visible_entries().size(), 2, "the pencil and the nails are in recents")
 
 	tab.set_mode("search")
 	T.eq(tab._search_box.visible, true, "search shows the keyboard")

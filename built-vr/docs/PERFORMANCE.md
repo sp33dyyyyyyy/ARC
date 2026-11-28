@@ -30,3 +30,6 @@ Hold speed vs weight is gameplay tuning, not real physics: a controller cannot p
 
 ## Models added in milestone 2.1
 Saw (1.6k vertices) and tape measure (1.5k vertices) use 1024 px PBR textures (about 2.5 MB each, compressed at import); level and pencil are tiny; the bench vice is about 2.9k triangles with 1k textures. The tablet is a 1280x960 SubViewport only rendered while open; the item preview is a 256x200 SubViewport only rendered while the catalogue tab is showing. Nothing measured on a headset yet.
+
+## Fasteners and joints (milestone 3)
+Embedded fasteners are plain meshes on their host piece (no physics body each). A joint is one 6DOF joint per pair of connected pieces, however many fasteners. Pieces with joints keep contact reporting on and stay awake; the load estimate runs 4 times a second over the (small) joint graph. Nothing measured on a headset yet.

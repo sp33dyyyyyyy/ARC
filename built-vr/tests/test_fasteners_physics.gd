@@ -183,6 +183,7 @@ func run() -> void:
 	T.eq(mgr.joint_kind(sc), "rigid", "two nails 120 mm apart: rigid")
 	var capacity := sc.capacity_n
 	T.truthy(capacity > 100.0 and capacity < 400.0, "two shallow 50 mm nails (3 mm into the shelf) hold little, got %f N" % capacity)
+	Settings.set_value("inspection", true)
 	var w10 := TestWeight.new()
 	w10.setup(10)
 	tree.root.add_child(w10)
@@ -191,6 +192,8 @@ func run() -> void:
 		await tree.physics_frame
 	T.eq(mgr.connection_count(), 1, "a 10 kg weight is fine, load %f of %f N" % [sc.load_n, sc.capacity_n])
 	T.truthy(sc.load_n > 90.0 and sc.load_n < 130.0, "the joint is carrying about 10 kg + the shelf, load %f N" % sc.load_n)
+	T.truthy(is_instance_valid(sc.marker), "stress view puts a marker on the joint")
+	T.truthy((sc.marker.get_node("Text") as Label3D).text.begins_with("rigid"), "the marker says what kind of joint it is")
 	w10.free()
 	var w50 := TestWeight.new()
 	w50.setup(50)
@@ -202,6 +205,7 @@ func run() -> void:
 			break
 	T.eq(mgr.connection_count(), 0, "a 50 kg weight overloads two shallow nails: the joint fails")
 	T.eq(failures[0], 1, "joint_failed was announced")
+	Settings.set_value("inspection", false)
 	for i in 90:
 		await tree.physics_frame
 	T.truthy(shelf.global_position.y < 0.45, "the shelf and weight come down, shelf y=%f" % shelf.global_position.y)
