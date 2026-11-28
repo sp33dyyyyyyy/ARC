@@ -84,7 +84,7 @@ func grab(hand: Node3D) -> void:
 	if hand in holders:
 		return
 	unanchor()
-	if snap_kind != "":
+	if snap_kind != "" or has_meta("snap_joints"):
 		Snap.unlock(self)
 	if holders.is_empty():
 		_saved_gravity_scale = gravity_scale
@@ -125,6 +125,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 func _after_release() -> void:
 	if snap_kind != "":
 		Snap.try_lock.call_deferred(self)
+	elif is_in_group("cuttable"):
+		FramingSnap.try_snap.call_deferred(self)
 
 ## A ladder or scaffold section that stands upright and still for a moment freezes where it is.
 func _settle(dt: float) -> void:

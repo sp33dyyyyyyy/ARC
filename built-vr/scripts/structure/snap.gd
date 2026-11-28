@@ -109,5 +109,19 @@ static func unlock(g: Grabbable) -> void:
 		if is_instance_valid(e["joint"]):
 			e["joint"].queue_free()
 
+## Removes the temporary tacks between two pieces (a real nail or screw joint has taken over).
+static func unlock_pair(a: Grabbable, b: Grabbable) -> void:
+	for pair in [[a, b], [b, a]]:
+		var owner: Grabbable = pair[0]
+		var other: Grabbable = pair[1]
+		var keep: Array = []
+		for e in owner.get_meta("snap_joints", []):
+			if e["other"] == other:
+				if is_instance_valid(e["joint"]):
+					e["joint"].queue_free()
+			else:
+				keep.append(e)
+		owner.set_meta("snap_joints", keep)
+
 static func locked_count(g: Grabbable) -> int:
 	return (g.get_meta("snap_joints", []) as Array).size()

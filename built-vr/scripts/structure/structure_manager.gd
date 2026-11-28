@@ -110,6 +110,7 @@ func _attach(rec: Embedded) -> void:
 			p.max_contacts_reported = 8
 			p.can_sleep = false   # keep contact reports flowing for the load estimate
 	c.fasteners.append(rec)
+	Snap.unlock_pair(c.a, c.b)      # a real joint replaces any temporary snap tack
 	_rebuild_joint(c)
 
 func _detach(rec: Embedded) -> void:
