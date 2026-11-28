@@ -70,7 +70,7 @@ func _add_hand_model(parent: Node3D) -> void:
 
 func _add_help_label() -> void:
 	var l := Label3D.new()
-	l.text = "BUILT VR  (early build)\nGrip: grab   Left stick: move   Right stick: turn\nX (left controller): show/hide the spawner tablet\nRight trigger: click the tablet   Both stick clicks: stats"
+	l.text = "BUILT VR  (early build)\nGrip: grab   Left stick: move   Right stick: turn\nX: show/hide the tablet   Right trigger: click / use a tool\nSpawn the saw, tape, pencil and level from the Tools page"
 	l.font_size = 48
 	l.pixel_size = 0.002
 	l.modulate = Color(0.95, 0.95, 0.95)
@@ -83,8 +83,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_F3:
 				overlay.visible = not overlay.visible
-			KEY_1, KEY_2, KEY_3:  # desktop testing: spawn a C16 4x2, a CLS 3x2 or an 18 mm plywood sheet
-				var id: String = {KEY_1: "timber:c16:4x2", KEY_2: "timber:cls:3x2", KEY_3: "sheet:plywood:18"}[event.keycode]
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7:  # desktop testing: C16 4x2, CLS 3x2, 18 mm ply, then saw, tape, pencil, level
+				var id: String = {KEY_1: "timber:c16:4x2", KEY_2: "timber:cls:3x2", KEY_3: "sheet:plywood:18", KEY_4: "tool:hand_saw", KEY_5: "tool:tape", KEY_6: "tool:pencil", KEY_7: "tool:spirit_level"}[event.keycode]
 				var at: Vector3 = _rig.global_position + (-_rig.global_basis.z) * 1.5 + Vector3(0, 0.6, 0)
 				spawner.spawn(ItemDB.catalogue_entry(id), 2400.0, 1, self, at)
 

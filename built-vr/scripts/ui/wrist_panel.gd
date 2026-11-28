@@ -3,8 +3,9 @@ extends Node3D
 ## Wrist-mounted tablet: a SubViewport shown on a quad, clicked with a pointer ray from the
 ## other controller (trigger = click, stick = scroll). Child of the wrist controller.
 
-const SIZE_M := Vector2(0.36, 0.27)
-const VP_SIZE := Vector2i(1024, 768)
+const SIZE_M := Vector2(0.46, 0.345)
+const VP_SIZE := Vector2i(1280, 960)
+const RAIL := [["timber", "Timber"], ["sheets", "Sheets"], ["tools", "Tools"], ["favourites", "Saved"], ["recents", "Recent"], ["search", "Search"], ["settings", "Settings"]]
 
 var viewport: SubViewport
 var catalogue: CatalogueTab
@@ -20,6 +21,8 @@ var _trigger_down := false
 var _scroll_cooldown := 0.0
 var _open := true
 var _last_uv := PanelPointer.MISS
+var _last_pos := Vector2.ZERO
+var _rail_buttons := {}
 
 func setup(spawner: Spawner, spawn_parent: Node3D, world: World, rig: XRRig, pointer: XRController3D, grab_fn: Callable) -> void:
 	_spawner = spawner
@@ -46,17 +49,28 @@ func setup(spawner: Spawner, spawn_parent: Node3D, world: World, rig: XRRig, poi
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	margin.add_child(col)
-	var tabs := HBoxContainer.new()
 	var title := Label.new()
-	title.text = "BUILT VR"
+	title.text = "BUILT VR   -   X hides this tablet"
 	title.modulate = UITheme.ORANGE
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tabs.add_child(title)
-	for t in ["catalogue", "settings"]:
-		var b := UITheme.button(t.capitalize(), 200)
-		b.pressed.connect(show_tab.bind(t))
-		tabs.add_child(b)
-	col.add_child(tabs)
+	col.add_child(title)
+	var main := HBoxContainer.new()
+	main.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main.add_theme_constant_override("separation", 14)
+	col.add_child(main)
+	var rail := VBoxContainer.new()
+	rail.custom_minimum_size = Vector2(190, 0)
+	rail.add_theme_constant_override("separation", 8)
+	main.add_child(rail)
+	for r in RAIL:
+		var b := UITheme.button(r[1])
+		b.custom_minimum_size.y = 84
+		b.pressed.connect(show_mode.bind(r[0]))
+		rail.add_child(b)
+		_rail_buttons[r[0]] = b
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main.add_child(content)
 
 	var spawn_point := func() -> Vector3:
 		if _pointer == null or not _pointer.is_inside_tree():
@@ -70,12 +84,13 @@ func setup(spawner: Spawner, spawn_parent: Node3D, world: World, rig: XRRig, poi
 	catalogue.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	catalogue.setup(spawner, spawn_parent, spawn_point)
 	catalogue.spawned.connect(_on_spawned)
-	col.add_child(catalogue)
+	content.add_child(catalogue)
 	settings_tab = SettingsTab.new()
 	settings_tab.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	settings_tab.setup(world, self)
 	settings_tab.visible = false
-	col.add_child(settings_tab)
+	content.add_child(settings_tab)
+	_mark_rail("timber")
 
 	quad = MeshInstance3D.new()
 	var qm := QuadMesh.new()
@@ -109,6 +124,7 @@ func set_open(on: bool) -> void:
 	_open = on
 	visible = on
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	catalogue.set_preview_active(on and catalogue.visible)
 	if not on:
 		_line.visible = false
 		if _rig != null:
@@ -117,6 +133,20 @@ func set_open(on: bool) -> void:
 func show_tab(name: String) -> void:
 	catalogue.visible = name == "catalogue"
 	settings_tab.visible = name == "settings"
+	catalogue.set_preview_active(_open and catalogue.visible)
+
+## Rail button: a catalogue mode (timber, sheets, tools, favourites, recents, search) or "settings".
+func show_mode(m: String) -> void:
+	if m == "settings":
+		show_tab("settings")
+	else:
+		catalogue.set_mode(m)
+		show_tab("catalogue")
+	_mark_rail(m)
+
+func _mark_rail(m: String) -> void:
+	for k in _rail_buttons:
+		_rail_buttons[k].modulate = UITheme.ORANGE if k == m else Color.WHITE
 
 func _on_spawned(objects: Array) -> void:
 	if catalogue.spawn_in_hand and not objects.is_empty() and _grab_fn.is_valid():
@@ -175,6 +205,9 @@ func _send_motion(pos: Vector2) -> void:
 	var m := InputEventMouseMotion.new()
 	m.position = pos
 	m.global_position = pos
+	m.relative = pos - _last_pos
+	m.button_mask = MOUSE_BUTTON_MASK_LEFT if _trigger_down else 0
+	_last_pos = pos
 	viewport.push_input(m, true)
 
 func _delete_at(origin: Vector3, dir: Vector3) -> void:

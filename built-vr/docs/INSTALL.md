@@ -27,14 +27,22 @@ Apps > top-right dropdown > **Unknown Sources** > **BUILT VR**.
 | Right trigger | Click on the tablet. Point the right controller at it (an orange line shows the aim) |
 | Both stick clicks | Toggle performance stats |
 | Two hands on one object | Carry heavy items more easily |
-| Desktop fallback | WASD move, mouse look, left mouse = grab, F3 = stats, keys 1/2/3 spawn a C16 4x2 / CLS 3x2 / 18 mm plywood |
+| Desktop fallback | WASD move, mouse look, left mouse = grab, right mouse = trigger, F3 = stats, keys 1-7 spawn C16 4x2 / CLS 3x2 / 18 mm ply / saw / tape / pencil / level |
 
 ## The spawner tablet
-- **Catalogue tab:** filter All / Timber / Sheets / Fav / Recent, **Keys** opens an on-screen keyboard for search. Tap an item to see its name, size, material, density and mass.
-- Set **length** (-100 / +100 or presets 0.6 to 6.0 m) and **quantity** (1 to 50), then **Spawn**. Several pieces spawn as a stack of 4 high. Spawning stops at the object cap and the panel tells you.
-- **Star** favourites the item. **In hand** spawns the piece straight into your pointing hand.
-- **Undo / Redo** the last spawn batch. **Delete: ON** then pull the trigger while aiming at an object to delete it. **Clear all** asks for confirmation.
-- **Settings tab:** locomotion, turning, seated, handedness, units, move speed, haptics, **weight feel** (0.5 = lighter, 2.0 = much heavier), time of day, and Low / Balanced / High graphics. Everything saves immediately.
+The tablet floats above your left wrist (X shows or hides it). Point your right controller at it and pull the trigger to click; the right stick scrolls lists while you are pointing at it.
+- **Rail on the left:** Timber, Sheets, Tools, Saved (favourites), Recent, Search, Settings.
+- **Timber and Sheets:** pick a material (CLS / C16 / C24, or Plywood / OSB / MDF) and then a size button. Changing material keeps your size.
+- **Tools and the other pages** show cards with the name, size and weight. **Search** has an on-screen keyboard.
+- **Detail pane:** a spinning 3D preview (drag it to turn it), name, material, density, size, mass, then length (-100 / +100 or 0.6 to 6.0 m), quantity (1 to 50) and a big **Spawn** button. Several pieces spawn as stacks four high; spawning stops at the object cap and says so.
+- **Bottom bar:** Undo, Redo, **Delete: ON** (aim at an object and pull the trigger), **In hand** (spawn straight into your pointing hand), **Clear all** (asks first).
+- **Settings:** locomotion, turning, seated, handedness, units, move speed, haptics, weight feel, time of day, Low / Balanced / High graphics.
+
+## The tools
+- **Tape measure:** hold the case in one hand, pull the hook with the other. The reading is the real distance from the case to the hook, in metric or imperial. Trigger locks the blade; a released hook zips back.
+- **Carpenter's pencil:** hold the trigger with the tip touching timber to draw. Marks stay on the wood, and travel with it when you cut.
+- **Spirit level:** the bubbles move to the high end; centred means level. Stand it upright and the end vial shows plumb.
+- **Hand saw:** hold the blade upright, along the line you want, with the teeth touching the wood, and push. The push stroke cuts at full speed, the pull stroke only at a quarter. A dark kerf grows through the wood as you saw; if you stop, the cut stays where it is and you can carry on later. Twisting the blade binds it (slow) and more than 6 degrees stops it cutting. Cutting along the grain is slower than across it. Any angle works, so you can mitre and bevel by holding the saw at that angle. When the cut goes through you get two separate pieces that drop; each one is a new object you can cut again.
 
 ## Rebuilding from source
 ```

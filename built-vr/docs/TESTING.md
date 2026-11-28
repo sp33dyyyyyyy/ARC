@@ -1,4 +1,4 @@
-# Testing status (milestone 1b: foundation + spawner)
+# Testing status (milestone 2: foundation + spawner + measuring + hand-saw cutting)
 
 | Area | Automated (headless Godot) | Desktop run | On a real Quest 3 |
 |---|---|---|---|
@@ -17,6 +17,12 @@
 | Catalogue tab buttons, confirm-before-clear, length/quantity clamps | yes | n/a | not done |
 | Settings tab (presets, weight feel, time of day, toggles) | yes | n/a | not done |
 | Main scene boots and spawner works inside it | yes | yes (headless) | not done |
+| Convex solid slicing: volume conserved, angled cuts, misses, slivers, re-cutting, mesh winding | yes | n/a | not done |
+| Kerf progress: stroke length to finish a cut, push vs pull, resistance, binding, grain, resume | yes | n/a | not done |
+| Cutter: two bodies, mass, budget, cap refusal, held pieces keep the bigger offcut, marks split | yes | n/a | not done |
+| Hand saw end to end (strokes fed in by the test), kerf node, partial cut persists | yes | n/a | **not done: real sawing motion by a hand** |
+| Tape: reading, 5 m limit, lock, retract; pencil marking; level bubble maths | yes | n/a | not done |
+| Catalogue UI v2: chips, cards, tools, preview model builds, search, favourites | yes | n/a | not done |
 | Wrist tablet readability, pointing accuracy, scrolling, delete-by-aim | **not done** | **not done** | **not done** |
 | Whole scene runs 300 frames without script errors | n/a | yes (headless, no GPU) | not done |
 | APK builds, manifest has VR/OpenXR/quest3 entries, signed, arm64 only | yes (aapt2, apksigner) | n/a | not done |

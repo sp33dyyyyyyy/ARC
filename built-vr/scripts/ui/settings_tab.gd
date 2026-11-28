@@ -10,6 +10,7 @@ var weight_minus: Button
 var time_plus: Button
 var time_minus: Button
 
+var _grid: GridContainer
 var _world: World
 var _root: Node
 var _labels: Dictionary = {}
@@ -17,7 +18,12 @@ var _labels: Dictionary = {}
 func setup(world: World, root: Node) -> void:
 	_world = world
 	_root = root
-	add_theme_constant_override("separation", 8)
+	add_theme_constant_override("separation", 12)
+	_grid = GridContainer.new()
+	_grid.columns = 2
+	_grid.add_theme_constant_override("h_separation", 24)
+	_grid.add_theme_constant_override("v_separation", 10)
+	add_child(_grid)
 	_toggle_row("smooth_locomotion", "Locomotion", "Smooth", "Teleport")
 	_toggle_row("snap_turn", "Turning", "Snap", "Smooth")
 	_toggle_row("seated", "Play mode", "Seated", "Standing")
@@ -34,7 +40,7 @@ func setup(world: World, root: Node) -> void:
 	var q := HBoxContainer.new()
 	var ql := Label.new()
 	ql.text = "Graphics"
-	ql.custom_minimum_size.x = 260
+	ql.custom_minimum_size.x = 200
 	q.add_child(ql)
 	for name in ["low", "balanced", "high"]:
 		var b := UITheme.button(name.capitalize())
@@ -49,7 +55,7 @@ func _toggle_row(key: String, title: String, on_text: String, off_text: String) 
 	var row := HBoxContainer.new()
 	var l := Label.new()
 	l.text = title
-	l.custom_minimum_size.x = 260
+	l.custom_minimum_size.x = 200
 	row.add_child(l)
 	var b := UITheme.button("")
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -60,13 +66,14 @@ func _toggle_row(key: String, title: String, on_text: String, off_text: String) 
 	toggles[key] = b
 	_labels[key] = [b, on_text, off_text]
 	row.add_child(b)
-	add_child(row)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_grid.add_child(row)
 
 func _stepper_row(key: String, title: String, lo: float, hi: float, step: float, fmt: String, wrap := false) -> Array:
 	var row := HBoxContainer.new()
 	var l := Label.new()
 	l.text = title
-	l.custom_minimum_size.x = 260
+	l.custom_minimum_size.x = 200
 	row.add_child(l)
 	var minus := UITheme.button("-", 90)
 	var value := Label.new()
@@ -82,7 +89,8 @@ func _stepper_row(key: String, title: String, lo: float, hi: float, step: float,
 	row.add_child(minus)
 	row.add_child(value)
 	row.add_child(plus)
-	add_child(row)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_grid.add_child(row)
 	_labels[key] = [value, fmt]
 	return [minus, plus]
 
