@@ -21,6 +21,7 @@ const DEFAULTS := {
 	"weight_feel": 1.0,
 	"cut_speed": 2.5,
 	"inspection": false,
+	"battery_infinite": false,
 }
 
 var _values: Dictionary = DEFAULTS.duplicate()

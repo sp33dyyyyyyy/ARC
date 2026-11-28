@@ -1,22 +1,42 @@
 class_name ToolFactory
 extends RefCounted
-## Builds tools by id. Each tool takes one ObjectBudget slot (the tape's hook rides along free).
+## Builds tools, equipment and power gear by id. Each takes one ObjectBudget slot (the tape's hook rides along free).
+
+static func _instance(tool_id: String) -> Grabbable:
+	match tool_id:
+		"hand_saw": return HandSaw.new()
+		"tape": return TapeMeasure.new()
+		"pencil": return PencilTool.new()
+		"spirit_level": return SpiritLevelTool.new()
+		"workbench": return Workbench.new()
+		"sawhorse": return Sawhorse.new()
+		"hammer": return Hammer.new()
+		"screwdriver": return Screwdriver.new()
+		"power_drill": return PowerDrill.new()
+		"circular_saw": return CircularSaw.new()
+		"charger": return Charger.new()
+		"battery_2ah":
+			var b := BatteryPack.new()
+			b.setup(2.0)
+			return b
+		"battery_4ah":
+			var b4 := BatteryPack.new()
+			b4.setup(4.0)
+			return b4
+	if tool_id.begins_with("test_weight_"):
+		var w := TestWeight.new()
+		w.setup(int(tool_id.trim_prefix("test_weight_")))
+		return w
+	if BitItem.SPECS.has(tool_id):
+		var bit := BitItem.new()
+		bit.setup(BitItem.SPECS[tool_id])
+		return bit
+	return null
 
 static func build(tool_id: String) -> Grabbable:
-	var g: Grabbable
-	match tool_id:
-		"hand_saw": g = HandSaw.new()
-		"tape": g = TapeMeasure.new()
-		"pencil": g = PencilTool.new()
-		"spirit_level": g = SpiritLevelTool.new()
-		"workbench": g = Workbench.new()
-		"sawhorse": g = Sawhorse.new()
-		"hammer": g = Hammer.new()
-		"screwdriver": g = Screwdriver.new()
-		_:
-			g = _weight(tool_id)
-			if g == null:
-				return null
+	var g := _instance(tool_id)
+	if g == null:
+		return null
 	if not ObjectBudget.try_acquire():
 		g.free()
 		return null
@@ -26,20 +46,9 @@ static func build(tool_id: String) -> Grabbable:
 
 ## A frozen, non-simulated copy of a tool for the catalogue preview (no budget slot, no physics).
 static func build_preview(tool_id: String) -> Node3D:
-	var g: Grabbable
-	match tool_id:
-		"hand_saw": g = HandSaw.new()
-		"tape": g = TapeMeasure.new()
-		"pencil": g = PencilTool.new()
-		"spirit_level": g = SpiritLevelTool.new()
-		"workbench": g = Workbench.new()
-		"sawhorse": g = Sawhorse.new()
-		"hammer": g = Hammer.new()
-		"screwdriver": g = Screwdriver.new()
-		_:
-			g = _weight(tool_id)
-			if g == null:
-				return null
+	var g := _instance(tool_id)
+	if g == null:
+		return null
 	g.freeze = true
 	g.gravity_scale = 0.0
 	g.process_mode = Node.PROCESS_MODE_DISABLED
@@ -50,10 +59,3 @@ static func build_preview(tool_id: String) -> Node3D:
 		g.hook.free()
 		g.hook = null
 	return g
-
-static func _weight(tool_id: String) -> Grabbable:
-	if not tool_id.begins_with("test_weight_"):
-		return null
-	var w := TestWeight.new()
-	w.setup(int(tool_id.trim_prefix("test_weight_")))
-	return w

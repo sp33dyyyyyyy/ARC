@@ -1,0 +1,299 @@
+class_name CircularSaw
+extends Grabbable
+## 18 V cordless circular saw. Rest the shoe on the wood with the blade set to the depth you want (B / Y cycles
+## 20 / 40 / 65 mm), hold the trigger to spin the blade up, and push it forward along your line. It cuts only
+## when the blade is up to speed and you are pushing forwards, slows if you push too fast, and follows the
+## groove it starts (it takes a hard sideways pull to tear it out). A cut parts the piece only when the blade
+## depth is at least the wood's thickness and the cut began at the edge. Local frame: blade plane is X = 0,
+## forward (cutting direction) is -Z, the shoe's underside is Y = 0.
+
+const BLADE_R := 0.095
+const DEPTHS := [0.02, 0.04, 0.065]
+const PORT_LOCAL := Vector3(-0.07, 0.07, 0.13)
+const BASE_FEED := 0.6          # m/s through 40 mm softwood at resistance 0.45
+const SPIN_UP_S := 0.4
+const MIN_SPIN := 0.9
+const MIN_FEED := 0.002
+const GUIDE := {"clamp_depth": false, "margin": 0.0, "lateral_release_m": 0.06, "tilt_release_deg": 25.0, "lift_release_m": 1.0e9}
+
+var battery := BatteryPort.new()
+var depth_index := 1
+var spin := 0.0
+var last_status := ""
+var _blade_pivot: Node3D
+var _label: Label3D
+var _dust: CPUParticles3D
+var _prev_origin := Vector3.ZERO
+var _prev_valid := false
+var _guide_piece: Grabbable
+var _guide_kerf: CutProgress
+var _locked_out: Grabbable
+var _idle := 0.0
+var _depth_btn_prev := false
+
+func _init() -> void:
+	super._init()
+	mass = 2.6
+	var red := ToolModels.material(Color(0.8, 0.12, 0.1), 0.1, 0.5)
+	var black := ToolModels.material(Color(0.1, 0.1, 0.11), 0.1, 0.6)
+	var steel := ToolModels.material(Color(0.75, 0.77, 0.8), 0.9, 0.3)
+	ToolModels.box(self, Vector3(0.15, 0.006, 0.27), Vector3(-0.035, 0.003, 0.02), steel)          # shoe plate
+	ToolModels.box(self, Vector3(0.09, 0.09, 0.15), Vector3(-0.075, 0.06, 0.0), red)               # motor housing
+	ToolModels.box(self, Vector3(0.016, 0.07, 0.2), Vector3(0.012, 0.05, 0.0), black)              # upper blade guard
+	ToolModels.box(self, Vector3(0.05, 0.05, 0.14), Vector3(-0.075, 0.125, 0.04), black)           # top handle
+	ToolModels.box(self, Vector3(0.045, 0.1, 0.04), Vector3(-0.075, 0.1, 0.11), black)             # rear grip
+	ToolModels.box(self, Vector3(0.06, 0.05, 0.09), Vector3(-0.075, 0.05, 0.13), ToolModels.material(Color(1.0, 0.8, 0.1)))   # battery
+	ToolModels.collider_box(self, Vector3(0.15, 0.006, 0.27), Vector3(-0.035, 0.003, 0.02))
+	ToolModels.collider_box(self, Vector3(0.09, 0.09, 0.15), Vector3(-0.075, 0.06, 0.0))
+	ToolModels.collider_box(self, Vector3(0.05, 0.1, 0.14), Vector3(-0.075, 0.12, 0.07))
+	_blade_pivot = Node3D.new()
+	_blade_pivot.position = Vector3(0, blade_center_y(), 0)
+	add_child(_blade_pivot)
+	var disc := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = BLADE_R
+	cm.bottom_radius = BLADE_R
+	cm.height = 0.002
+	disc.mesh = cm
+	disc.material_override = steel
+	disc.rotation_degrees = Vector3(0, 0, 90)
+	_blade_pivot.add_child(disc)
+	for i in 6:   # dark gullets so the spin is visible
+		var m := ToolModels.box(_blade_pivot, Vector3(0.003, 0.016, 0.03), Vector3.ZERO, ToolModels.material(Color(0.2, 0.2, 0.22)))
+		var a := i * PI / 3.0
+		m.position = Vector3(0, cos(a) * 0.075, sin(a) * 0.075)
+		m.rotation.x = -a
+	_dust = CPUParticles3D.new()
+	_dust.amount = 50
+	_dust.lifetime = 0.8
+	_dust.emitting = false
+	_dust.local_coords = false
+	_dust.direction = Vector3(0, 1, 0)
+	_dust.spread = 80.0
+	_dust.initial_velocity_min = 0.3
+	_dust.initial_velocity_max = 1.0
+	_dust.gravity = Vector3(0, -2.0, 0)
+	var q := QuadMesh.new()
+	q.size = Vector2(0.008, 0.008)
+	var dm := ToolModels.material(Color(0.9, 0.75, 0.5))
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	q.material = dm
+	_dust.mesh = q
+	_dust.position = Vector3(0, 0.0, -0.05)
+	add_child(_dust)
+	_label = Label3D.new()
+	_label.pixel_size = 0.0006
+	_label.font_size = 40
+	_label.outline_size = 10
+	_label.modulate = Color(1.0, 0.85, 0.2)
+	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_label.no_depth_test = true
+	_label.position = Vector3(-0.07, 0.24, 0.04)
+	_label.visible = false
+	add_child(_label)
+
+func depth_m() -> float:
+	return DEPTHS[depth_index]
+
+func blade_center_y() -> float:
+	return BLADE_R - depth_m()
+
+func cycle_depth() -> void:
+	depth_index = (depth_index + 1) % DEPTHS.size()
+	_blade_pivot.position.y = blade_center_y()
+
+func is_guided() -> bool:
+	return _guide_kerf != null and is_instance_valid(_guide_piece)
+
+# The blade's lowest arc, in tool space.
+func blade_samples() -> Array:
+	var out: Array = []
+	for deg in [-50, -35, -20, -10, 0, 10, 20, 35, 50]:
+		var a := deg_to_rad(float(deg))
+		out.append(Vector3(0, blade_center_y() - BLADE_R * cos(a), BLADE_R * sin(a)))
+	return out
+
+# ---------------------------------------------------------------- staying on the line
+func _adjust_target(pos: Vector3, basis: Basis, _dt: float) -> Array:
+	if not is_guided():
+		return [pos, basis]
+	var r := KerfGuide.constrain(_guide_piece.global_transform, _guide_kerf, Transform3D(basis, pos), Vector3.ZERO, GUIDE)
+	if r["released"]:
+		_locked_out = _guide_piece
+		_guide_piece = null
+		_guide_kerf = null
+		return [pos, basis]
+	var t: Transform3D = r["transform"]
+	return [t.origin, t.basis]
+
+func _overlaps(piece: Grabbable) -> bool:
+	var solid := Cutter.solid_of(piece)
+	var inv := piece.global_transform.affine_inverse()
+	var xf := global_transform
+	for deg in range(-60, 61, 10):
+		var a := deg_to_rad(float(deg))
+		var y := blade_center_y() - BLADE_R * cos(a)
+		for k in [1.0, 0.7]:
+			if solid.contains(inv * (xf * Vector3(0, blade_center_y() - (blade_center_y() - y) * k, BLADE_R * sin(a) * k))):
+				return true
+	return false
+
+# ---------------------------------------------------------------- per frame
+func _physics_process(dt: float) -> void:
+	super._physics_process(dt)
+	var xf := global_transform
+	var feed := 0.0
+	if _prev_valid:
+		feed = (xf.origin - _prev_origin).dot(-xf.basis.z)
+	_prev_origin = xf.origin
+	_prev_valid = true
+	var msg := battery.update(self, PORT_LOCAL, dt)
+	var trigger := 0.0
+	var hand: Node3D = null
+	if is_held():
+		hand = holders[0]
+		trigger = hand.trigger_value() if hand.has_method("trigger_value") else 0.0
+		var btn: bool = hand.has_method("reverse_pressed") and hand.reverse_pressed()
+		if btn and not _depth_btn_prev:
+			cycle_depth()
+		_depth_btn_prev = btn
+	else:
+		_guide_piece = null
+		_guide_kerf = null
+		_locked_out = null
+	var want := trigger > 0.3 and battery.has_power()
+	spin = move_toward(spin, 1.0 if want else 0.0, dt / SPIN_UP_S)
+	_blade_pivot.rotate_x(spin * 70.0 * dt)
+	if want:
+		battery.drain(dt, trigger)
+	var r := {"engaged": false, "gained": 0.0, "completed": false}
+	if is_held():
+		r = cut_step(feed, dt)
+		if hand != null and hand.has_method("pulse"):
+			if r["completed"]:
+				hand.pulse(0.9, 0.12)
+			elif spin > 0.5:
+				hand.pulse(0.06 + (0.25 if r["gained"] > 0.0 else 0.0), 0.02)
+	_dust.emitting = r["gained"] > 0.0
+	_label.visible = is_held()
+	_label.text = "18 V  %d%%\nDepth %d mm%s" % [battery.percent(), roundi(depth_m() * 1000.0), ("\n" + (msg if msg != "" else last_status)) if (msg != "" or last_status != "") else ""]
+
+## One cutting step: the saw moved `feed_m` forward along its blade plane in `dt` seconds.
+## Returns {engaged, gained, completed, pieces}.
+func cut_step(feed_m: float, dt: float) -> Dictionary:
+	var result := {"engaged": false, "gained": 0.0, "completed": false, "pieces": []}
+	last_status = ""
+	if _locked_out != null:
+		if not is_instance_valid(_locked_out) or not _overlaps(_locked_out):
+			_locked_out = null
+		else:
+			last_status = "Pull the saw clear"
+			return result
+	if spin < MIN_SPIN:
+		if is_guided() and spin < 0.1:
+			_guide_piece = null
+			_guide_kerf = null
+		return result
+	var xf := global_transform
+	var best: Grabbable = null
+	var best_inside := 0
+	var best_samples: Array = []
+	var forward_world := -xf.basis.z
+	for node in get_tree().get_nodes_in_group("cuttable"):
+		var g := node as Grabbable
+		if g == null or not is_instance_valid(g) or not g.is_inside_tree():
+			continue
+		if g.global_position.distance_to(xf.origin) > 3.6:
+			continue
+		var inv := g.global_transform.affine_inverse()
+		var solid := Cutter.solid_of(g)
+		var samples: Array = []
+		for s in blade_samples():
+			var lp: Vector3 = inv * (xf * s)
+			if solid.contains(lp):
+				samples.append(lp)
+		if samples.size() > best_inside or (samples.size() == best_inside and samples.size() > 0 and g == _guide_piece):
+			best = g
+			best_inside = samples.size()
+			best_samples = samples
+	if best == null:
+		_idle += dt
+		if _idle > 0.3:
+			_guide_piece = null
+			_guide_kerf = null
+		return result
+	_idle = 0.0
+	result.engaged = true
+	if int(best.get_meta("fastener_count", 0)) > 0:
+		last_status = "Pull the nails and screws out first"
+		return result
+	var xb := best.global_transform
+	var n_l := (xb.basis.transposed() * xf.basis.x).normalized()
+	var d_l := n_l.dot(xb.affine_inverse() * xf.origin)
+	var dir_l := (xb.basis.transposed() * forward_world).normalized()
+	var down_l := (xb.basis.transposed() * (-xf.basis.y)).normalized()
+	var solid2 := Cutter.solid_of(best)
+	var kerf: CutProgress = null
+	var kerf_index := -1
+	var best_match := 3
+	for i in best.kerfs.size():
+		var m: int = best.kerfs[i].matches(n_l, d_l)
+		if m > 0 and m < best_match and best.kerfs[i].dir.dot(dir_l) > 0.8:
+			best_match = m
+			kerf = best.kerfs[i]
+			kerf_index = i
+	var rear: Vector3 = best_samples[0]
+	for lp in best_samples:
+		if lp.dot(dir_l) < rear.dot(dir_l):
+			rear = lp
+	var up_dist := solid2.ray_exit(rear, -down_l)
+	var down_dist := solid2.ray_exit(rear, down_l)
+	var thickness := up_dist + down_dist
+	if kerf == null:
+		if feed_m < MIN_FEED:
+			last_status = "Push the saw forward to cut"
+			return result
+		if best.kerfs.size() >= 4:
+			best.kerfs.remove_at(0)
+		kerf = CutProgress.create(solid2, n_l, d_l, dir_l, rear)
+		var lo := INF
+		for v in solid2.vertices():
+			lo = minf(lo, v.dot(dir_l))
+		kerf.back_gap = maxf(kerf.s0 - lo, 0.0)
+		best.kerfs.append(kerf)
+		kerf_index = best.kerfs.size() - 1
+	kerf.through = depth_m() >= thickness - 0.002
+	_guide_piece = best
+	_guide_kerf = kerf
+	var res := float(MaterialDB.get_material(best.get_meta("material_id", "")).get("cutting_resistance", 0.5))
+	var limit := BASE_FEED * (0.04 / maxf(thickness, 0.01)) / (res / 0.45)
+	var allowed := minf(maxf(feed_m, 0.0), limit * dt)
+	if feed_m > limit * dt * 1.6:
+		last_status = "Too fast - ease off"
+	if allowed > 0.0:
+		var before := kerf.depth
+		kerf.depth = minf(kerf.depth + allowed, kerf.extent)
+		result.gained = kerf.depth - before
+	if kerf.drawn_depth < 0.0 or kerf.depth - kerf.drawn_depth >= 0.0015 or kerf.is_complete():
+		KerfVisual.draw(best, solid2, kerf, kerf_index)
+	if last_status == "":
+		last_status = "Cutting %d%%" % roundi(100.0 * kerf.depth / maxf(kerf.extent, 0.001))
+	if kerf.is_complete():
+		if not kerf.through:
+			last_status = "Blade too shallow to cut through - raise the depth (B)"
+		elif kerf.back_gap > 0.02:
+			last_status = "Start the cut at the edge to part it"
+		else:
+			var n_world := (best.global_transform.basis * kerf.n).normalized()
+			var p_world := best.to_global(kerf.n * kerf.d)
+			var pieces := Cutter.cut(best, n_world, p_world)
+			if pieces.size() > 0:
+				result.completed = true
+				result.pieces = pieces
+				last_status = "Cut through!"
+				_guide_piece = null
+				_guide_kerf = null
+			else:
+				best.kerfs.erase(kerf)
+	return result

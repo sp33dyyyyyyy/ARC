@@ -19,6 +19,8 @@ var s0: float           # position of the entry point along dir
 var extent: float       # total depth needed to cut through
 var depth := 0.0
 var binding := false
+var through := true        # false when a circular saw is set too shallow to part the piece
+var back_gap := 0.0        # uncut length behind where a travelling cut started
 var drawn_depth := -1.0   # depth last shown by the kerf preview mesh
 
 static func create(solid: ConvexSolid, plane_n: Vector3, plane_d: float, cut_dir: Vector3, entry: Vector3) -> CutProgress:

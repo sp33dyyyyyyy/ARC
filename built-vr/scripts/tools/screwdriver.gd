@@ -30,11 +30,22 @@ func _init() -> void:
 	ToolModels.collider_box(self, Vector3(0.034, 0.034, 0.1), Vector3(0, 0, 0.0))
 	ToolModels.collider_box(self, Vector3(0.012, 0.012, 0.15), Vector3(0, 0, -0.12))
 
+## Where the bit tip is, in tool space. Power drills override this.
+func _tip_local() -> Vector3:
+	return Vector3(0, 0, -TIP_OFFSET)
+
+func spin_rps() -> float:
+	return SPIN_RPS
+
+## Power tools refuse to turn when out of battery or fitted with the wrong bit.
+func _can_spin(_trigger: float, _dt: float) -> bool:
+	return true
+
 func tip_offset() -> float:
-	return TIP_OFFSET
+	return -_tip_local().z
 
 func tip_world() -> Vector3:
-	return to_global(Vector3(0, 0, -TIP_OFFSET))
+	return to_global(_tip_local())
 
 func held_spec_id() -> String:
 	return String(_held.get("id", ""))
@@ -43,13 +54,17 @@ func held_spec_id() -> String:
 func screw_tip_world() -> Vector3:
 	if _held.is_empty():
 		return tip_world()
-	return to_global(Vector3(0, 0, -TIP_OFFSET - float(_held["length_mm"]) / 1000.0))
+	return to_global(_tip_local() + Vector3(0, 0, -float(_held["length_mm"]) / 1000.0))
 
 func _physics_process(dt: float) -> void:
 	super._physics_process(dt)
 	if not is_held():
 		return
 	var hand := holders[0]
+	_hand_step(hand, dt)
+
+## What the held tool does each frame with the hand's trigger. Power drills extend this.
+func _hand_step(hand: Node3D, dt: float) -> void:
 	if _held.is_empty():
 		for n in get_tree().get_nodes_in_group("fasteners_loose"):
 			var f := n as FastenerItem
@@ -64,9 +79,9 @@ func _physics_process(dt: float) -> void:
 
 ## Powered turning for `dt` seconds at `trigger` (0..1); `reverse` backs screws out.
 func spin_step(trigger: float, reverse: bool, dt: float) -> Dictionary:
-	if trigger <= 0.0:
+	if trigger <= 0.0 or not _can_spin(trigger, dt):
 		return {"hit": false}
-	var delta := TAU * SPIN_RPS * trigger * dt * (-1.0 if reverse else 1.0)
+	var delta := TAU * spin_rps() * trigger * dt * (-1.0 if reverse else 1.0)
 	var axis_dir := -global_basis.z
 	var point := screw_tip_world() if (not _held.is_empty() and delta > 0.0) else tip_world()
 	var r := twist_step(delta, point, axis_dir, true)
@@ -94,7 +109,7 @@ func _hold(spec: Dictionary) -> void:
 	if is_instance_valid(_held_node):
 		_held_node.queue_free()
 	_held_node = FastenerModel.build(spec)
-	_held_node.position = Vector3(0, 0, -TIP_OFFSET - float(spec["length_mm"]) / 2000.0)
+	_held_node.position = _tip_local() + Vector3(0, 0, -float(spec["length_mm"]) / 2000.0)
 	add_child(_held_node)
 
 func _drop_held() -> void:

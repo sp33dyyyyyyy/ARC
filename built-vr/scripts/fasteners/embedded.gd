@@ -25,9 +25,13 @@ static func create(spec_in: Dictionary, host_in: Grabbable, entry: Vector3, axis
 	e.axis_local = axis.normalized()
 	e.node = FastenerModel.build(spec_in)
 	host_in.add_child(e.node)
-	e.split = e._near_edge()
-	if e.split:
-		e.quality *= 0.4
+	var pilot := Holes.pilot_for(host_in, entry, axis, spec_in)
+	if not pilot.is_empty():
+		e.quality *= float(pilot["factor"])   # a pilot hole: no splitting, hold depends on how well it fits
+	else:
+		e.split = e._near_edge()
+		if e.split:
+			e.quality *= 0.4
 	e.update_visual()
 	registry.append(e)
 	host_in.set_meta("fastener_count", int(host_in.get_meta("fastener_count", 0)) + 1)

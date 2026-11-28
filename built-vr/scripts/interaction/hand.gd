@@ -9,8 +9,10 @@ var grip_fn: Callable = Callable()
 var _area: Area3D
 var _held: Grabbable
 var _was_gripping := false
+var _grip_frame := -10
 
 func _ready() -> void:
+	add_to_group("hands")
 	_area = Area3D.new()
 	var s := CollisionShape3D.new()
 	var sph := SphereShape3D.new()
@@ -34,6 +36,7 @@ func attach_desktop(parent: Node3D, offset: Vector3) -> void:
 func _physics_process(_dt: float) -> void:
 	var gripping: bool = grip_fn.is_valid() and grip_fn.call()
 	if gripping and not _was_gripping:
+		_grip_frame = Engine.get_physics_frames()
 		_try_grab()
 	elif not gripping and _was_gripping:
 		_release()
@@ -79,6 +82,10 @@ func reverse_pressed() -> bool:
 	if controller != null:
 		return controller.get_is_active() and controller.is_button_pressed("by_button")
 	return Input.is_key_pressed(KEY_R)
+
+## True for the physics frame in which the grip was squeezed.
+func gripped_this_frame() -> bool:
+	return Engine.get_physics_frames() - _grip_frame <= 1
 
 func held() -> Grabbable:
 	return _held if is_instance_valid(_held) else null

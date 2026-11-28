@@ -257,6 +257,94 @@
       "spacing_m": 0.35,
       "size_text": "steel block, 50 kg",
       "description": "Heavy steel block for load-testing structures."
+    },
+    {
+      "id": "power_drill",
+      "name": "Cordless drill/driver 18 V",
+      "category": "Power tools",
+      "mass_kg": 1.4,
+      "size_text": "18 V, 2 Ah battery, chuck and 2 speeds of reverse",
+      "description": "Fit a twist bit and hold the trigger to drill (holes stay in the wood and work as pilot holes). Fit the PH2 driver bit and it drives screws fast: touch a screw head with the bit, press it to the wood, hold the trigger. B / Y reverses. Touch a held battery to the base to swap packs. Grip the chuck with your free hand to take the bit out."
+    },
+    {
+      "id": "circular_saw",
+      "name": "Circular saw 18 V (190 mm)",
+      "category": "Power tools",
+      "mass_kg": 2.6,
+      "size_text": "190 mm blade, depth 20 / 40 / 65 mm",
+      "description": "Rest the shoe on the wood, hold the trigger and let the blade spin up, then push forward along your line. B / Y changes depth. It follows its groove; push too fast and it bogs. Start at the board's edge, with the depth at least as deep as the wood is thick, to part it."
+    },
+    {
+      "id": "battery_2ah",
+      "name": "Battery pack 18 V 2 Ah",
+      "category": "Power tools",
+      "mass_kg": 0.35,
+      "spacing_m": 0.15,
+      "size_text": "18 V, 2 Ah, about 12 minutes of full trigger",
+      "description": "Touch a held pack to a tool's battery to swap charges. Put a flat one on the charger."
+    },
+    {
+      "id": "battery_4ah",
+      "name": "Battery pack 18 V 4 Ah",
+      "category": "Power tools",
+      "mass_kg": 0.6,
+      "spacing_m": 0.15,
+      "size_text": "18 V, 4 Ah, about 24 minutes of full trigger",
+      "description": "A bigger pack that lasts twice as long. Swap it in by touching it to the tool's battery."
+    },
+    {
+      "id": "charger",
+      "name": "Battery charger",
+      "category": "Power tools",
+      "mass_kg": 1.2,
+      "spacing_m": 0.3,
+      "size_text": "charges a pack in about 100 seconds",
+      "description": "Set a pack on top. It charges 1% a second."
+    },
+    {
+      "id": "bit_twist_3",
+      "name": "Drill bit 3 mm",
+      "category": "Power tools",
+      "mass_kg": 0.03,
+      "spacing_m": 0.06,
+      "size_text": "3 mm x 70 mm twist bit",
+      "description": "Touch it to the drill chuck to load it. Good for pilot holes for small screws."
+    },
+    {
+      "id": "bit_twist_4",
+      "name": "Drill bit 4 mm",
+      "category": "Power tools",
+      "mass_kg": 0.03,
+      "spacing_m": 0.06,
+      "size_text": "4 mm x 75 mm twist bit",
+      "description": "Touch it to the drill chuck to load it."
+    },
+    {
+      "id": "bit_twist_6",
+      "name": "Drill bit 6 mm",
+      "category": "Power tools",
+      "mass_kg": 0.03,
+      "spacing_m": 0.06,
+      "size_text": "6 mm x 90 mm twist bit",
+      "description": "Touch it to the drill chuck to load it."
+    },
+    {
+      "id": "bit_twist_8",
+      "name": "Drill bit 8 mm",
+      "category": "Power tools",
+      "mass_kg": 0.03,
+      "spacing_m": 0.06,
+      "size_text": "8 mm x 100 mm twist bit",
+      "description": "Touch it to the drill chuck to load it."
+    },
+    {
+      "id": "bit_ph2",
+      "name": "Phillips PH2 driver bit",
+      "category": "Power tools",
+      "mass_kg": 0.03,
+      "spacing_m": 0.06,
+      "size_text": "PH2 x 55 mm",
+      "description": "Fit this in the drill to drive screws."
     }
   ],
   "fasteners": [
