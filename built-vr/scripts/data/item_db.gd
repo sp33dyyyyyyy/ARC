@@ -53,3 +53,41 @@ static func sheet_size_mm(sheet_id: String) -> Vector2:
 	_load()
 	var sz = _cache.get("sheets", {}).get(sheet_id, {}).get("size_mm", [])
 	return Vector2(sz[0], sz[1]) if sz.size() == 2 else Vector2.ZERO
+
+static var _catalogue: Array = []
+static var _by_id: Dictionary = {}
+
+## Every spawnable item, derived from the data files (timber grades x nominal sizes, sheets x thicknesses).
+static func catalogue() -> Array:
+	if _catalogue.is_empty():
+		_build_catalogue()
+	return _catalogue
+
+static func catalogue_entry(id: String) -> Dictionary:
+	catalogue()
+	return _by_id.get(id, {})
+
+static func _build_catalogue() -> void:
+	_load()
+	for grade in _cache.get("timber_grades", {}):
+		for nominal in _cache["timber_grades"][grade]["sizes_mm"]:
+			var tw := timber_actual_mm(grade, nominal)
+			var id := "timber:%s:%s" % [grade, nominal]
+			_add({
+				"id": id, "kind": "timber", "category": "Timber", "grade": grade, "nominal": nominal,
+				"name": "%s %s (%d x %d mm)" % [grade.to_upper(), nominal, int(tw.x), int(tw.y)],
+				"material": timber_material(grade), "default_length_mm": 2400.0,
+				"size_text": "%d x %d mm section, nominal %s" % [int(tw.x), int(tw.y), nominal]})
+	for sheet_id in _cache.get("sheets", {}):
+		var sz := sheet_size_mm(sheet_id)
+		for t in sheet_thicknesses(sheet_id):
+			_add({
+				"id": "sheet:%s:%d" % [sheet_id, t], "kind": "sheet", "category": "Sheet materials",
+				"sheet_id": sheet_id, "thickness_mm": float(t),
+				"name": "%s %d mm (%d x %d)" % [_cache["sheets"][sheet_id]["name"], t, int(sz.x), int(sz.y)],
+				"material": sheet_material(sheet_id), "default_length_mm": sz.x,
+				"size_text": "%d x %d x %d mm" % [int(sz.x), int(sz.y), t]})
+
+static func _add(entry: Dictionary) -> void:
+	_catalogue.append(entry)
+	_by_id[entry["id"]] = entry
