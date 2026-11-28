@@ -9,3 +9,7 @@
 
 CC0 needs no attribution; it is given here for traceability. The tape measure case carries the brand text "MALAMUTE 25'" in its texture.
 Collision, mass, moving parts and behaviour are written by this project; only the visual meshes come from these files.
+
+## Searched but not used
+Items with no suitable CC0 model found (still built from primitives, tuned in-engine): circular saw, tool battery packs, charger, drill/driver bits, nails and screws, sawhorse, test weights.
+Checked and rejected: OpenGameArt "Cordless Drill" (5.5 MB, no battery, worse than Drill 01), "Battery (for RC cars)" (a LiPo pack with wires, not a tool battery), "Vintage Dumbbell 3D" (lopsided mesh), Poly Haven `WoodenTable_03` (a drawer cabinet, not a bench).
