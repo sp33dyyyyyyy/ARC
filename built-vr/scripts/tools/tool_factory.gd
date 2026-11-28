@@ -15,6 +15,12 @@ static func _instance(tool_id: String) -> Grabbable:
 		"power_drill": return PowerDrill.new()
 		"circular_saw": return CircularSaw.new()
 		"charger": return Charger.new()
+		"scaffold_section": return ScaffoldSection.new()
+		"scaffold_deck": return ScaffoldDeck.new()
+		"ladder_step_1m3", "ladder_step_1m7", "ladder_straight_2m1":
+			var lad := Ladder.new()
+			lad.setup(tool_id)
+			return lad
 		"battery_2ah":
 			var b := BatteryPack.new()
 			b.setup(2.0)
@@ -42,6 +48,8 @@ static func build(tool_id: String) -> Grabbable:
 		return null
 	g.set_meta("tool_id", tool_id)
 	g.tree_exiting.connect(ObjectBudget.release, CONNECT_ONE_SHOT)
+	if g is Ladder:
+		g.apply_spawn_pose()
 	return g
 
 ## A frozen, non-simulated copy of a tool for the catalogue preview (no budget slot, no physics).

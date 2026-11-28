@@ -1,400 +1,450 @@
 {
-  "timber_grades": {
-    "cls": {
-      "name": "CLS",
-      "material": "cls",
-      "sizes_mm": {
-        "2x1": [
-          19,
-          38
-        ],
-        "2x2": [
-          38,
-          38
-        ],
-        "3x2": [
-          38,
-          63
-        ],
-        "4x2": [
-          38,
-          89
-        ],
-        "6x2": [
-          38,
-          140
-        ],
-        "8x2": [
-          38,
-          184
-        ],
-        "4x4": [
-          89,
-          89
-        ]
-      }
-    },
-    "c16": {
-      "name": "C16 regularised",
-      "material": "c16",
-      "sizes_mm": {
-        "2x1": [
-          22,
-          47
-        ],
-        "2x2": [
-          47,
-          47
-        ],
-        "3x2": [
-          47,
-          75
-        ],
-        "4x2": [
-          47,
-          100
-        ],
-        "6x2": [
-          47,
-          150
-        ],
-        "8x2": [
-          47,
-          200
-        ],
-        "4x4": [
-          100,
-          100
-        ]
-      }
-    },
-    "c24": {
-      "name": "C24 regularised",
-      "material": "c24",
-      "sizes_mm": {
-        "2x1": [
-          22,
-          47
-        ],
-        "2x2": [
-          47,
-          47
-        ],
-        "3x2": [
-          47,
-          75
-        ],
-        "4x2": [
-          47,
-          100
-        ],
-        "6x2": [
-          47,
-          150
-        ],
-        "8x2": [
-          47,
-          200
-        ],
-        "4x4": [
-          100,
-          100
-        ]
-      }
-    }
+ "timber_grades": {
+  "cls": {
+   "name": "CLS",
+   "material": "cls",
+   "sizes_mm": {
+    "2x1": [
+     19,
+     38
+    ],
+    "2x2": [
+     38,
+     38
+    ],
+    "3x2": [
+     38,
+     63
+    ],
+    "4x2": [
+     38,
+     89
+    ],
+    "6x2": [
+     38,
+     140
+    ],
+    "8x2": [
+     38,
+     184
+    ],
+    "4x4": [
+     89,
+     89
+    ]
+   }
   },
-  "sheets": {
-    "plywood": {
-      "name": "Plywood",
-      "material": "plywood",
-      "size_mm": [
-        2440,
-        1220
-      ],
-      "thicknesses_mm": [
-        3,
-        6,
-        9,
-        12,
-        15,
-        18,
-        22,
-        25
-      ]
-    },
-    "osb": {
-      "name": "OSB",
-      "material": "osb",
-      "size_mm": [
-        2440,
-        1220
-      ],
-      "thicknesses_mm": [
-        9,
-        11,
-        15,
-        18,
-        22
-      ]
-    },
-    "mdf": {
-      "name": "MDF",
-      "material": "mdf",
-      "size_mm": [
-        2440,
-        1220
-      ],
-      "thicknesses_mm": [
-        3,
-        6,
-        9,
-        12,
-        15,
-        18,
-        22,
-        25
-      ]
-    }
+  "c16": {
+   "name": "C16 regularised",
+   "material": "c16",
+   "sizes_mm": {
+    "2x1": [
+     22,
+     47
+    ],
+    "2x2": [
+     47,
+     47
+    ],
+    "3x2": [
+     47,
+     75
+    ],
+    "4x2": [
+     47,
+     100
+    ],
+    "6x2": [
+     47,
+     150
+    ],
+    "8x2": [
+     47,
+     200
+    ],
+    "4x4": [
+     100,
+     100
+    ]
+   }
   },
-  "standard_lengths_mm": [
-    300,
-    600,
-    900,
-    1200,
-    1800,
-    2400,
-    3000,
-    3600,
-    4800,
-    6000
-  ],
-  "tools": [
-    {
-      "id": "hand_saw",
-      "name": "Hand saw (560 mm)",
-      "mass_kg": 0.5,
-      "size_text": "560 mm blade, 8 teeth per inch",
-      "description": "Crosscut and rip saw. Put the teeth in the wood with the blade upright along your line and push; the cut shows as a dark groove and a percentage. The push stroke cuts, the pull barely does. Keep it straight or it binds."
-    },
-    {
-      "id": "tape",
-      "name": "Tape measure (7.5 m)",
-      "mass_kg": 0.4,
-      "size_text": "7.5 m / 25 ft blade, locking",
-      "description": "Hold the case in one hand and pull the hook with the other. Trigger locks the blade. The reading shows on the case and at the hook, metric or imperial (Settings)."
-    },
-    {
-      "id": "pencil",
-      "name": "Carpenter's pencil",
-      "mass_kg": 0.02,
-      "size_text": "175 mm, flat",
-      "description": "Hold the trigger while touching timber to draw a persistent line. Marks travel with the wood when you cut it."
-    },
-    {
-      "id": "spirit_level",
-      "name": "Spirit level (600 mm)",
-      "mass_kg": 0.9,
-      "size_text": "600 mm, level and plumb vials",
-      "description": "The bubble moves to the high end; centred means level. Stand it upright to check plumb with the end vial."
-    },
-    {
-      "id": "workbench",
-      "name": "Workbench (1.8 m)",
-      "category": "Equipment",
-      "mass_kg": 80.0,
-      "spacing_m": 2.2,
-      "size_text": "1800 x 700 x 900 mm, bench vice, lower shelf",
-      "description": "Heavy joiner's bench with a thick top, lower shelf and a bench vice. Very heavy: drag it into place or leave it where it lands. Timber rests on it.",
-      "ground": true
-    },
-    {
-      "id": "sawhorse",
-      "name": "Sawhorse",
-      "category": "Equipment",
-      "mass_kg": 9.0,
-      "spacing_m": 1.0,
-      "size_text": "900 x 450 x 750 mm",
-      "description": "Standard trestle. Lay a bar across two of them to saw it with the offcut free to fall.",
-      "ground": true
-    },
-    {
-      "id": "hammer",
-      "name": "Claw hammer",
-      "mass_kg": 0.45,
-      "size_text": "310 mm, claw and flat face",
-      "description": "Swing it face-first at a nail head to drive the nail. Hold the trigger with the claw on a nail head and lever the hammer away to pull it. A crooked blow bends the nail."
-    },
-    {
-      "id": "screwdriver",
-      "name": "Screwdriver (Phillips)",
-      "mass_kg": 0.2,
-      "size_text": "250 mm, magnetic tip",
-      "description": "Touch a screw head with the tip and it jumps on. Press the screw to the wood, hold the trigger and turn your wrist clockwise to drive it; release the trigger and turn back to re-grip. Anticlockwise backs a screw out."
-    },
-    {
-      "id": "test_weight_10",
-      "name": "Test weight 10 kg",
-      "category": "Equipment",
-      "mass_kg": 10.0,
-      "spacing_m": 0.3,
-      "size_text": "steel block, 10 kg",
-      "description": "Steel block for load-testing. Put it on a shelf or beam and watch the joints (turn on Stress view in Settings)."
-    },
-    {
-      "id": "test_weight_25",
-      "name": "Test weight 25 kg",
-      "category": "Equipment",
-      "mass_kg": 25.0,
-      "spacing_m": 0.3,
-      "size_text": "steel block, 25 kg",
-      "description": "Steel block for load-testing structures."
-    },
-    {
-      "id": "test_weight_50",
-      "name": "Test weight 50 kg",
-      "category": "Equipment",
-      "mass_kg": 50.0,
-      "spacing_m": 0.35,
-      "size_text": "steel block, 50 kg",
-      "description": "Heavy steel block for load-testing structures."
-    },
-    {
-      "id": "power_drill",
-      "name": "Cordless drill/driver 18 V",
-      "category": "Power tools",
-      "mass_kg": 1.4,
-      "size_text": "18 V, 2 Ah battery, chuck and 2 speeds of reverse",
-      "description": "Fit a twist bit and hold the trigger to drill (holes stay in the wood and work as pilot holes). Fit the PH2 driver bit and it drives screws fast: touch a screw head with the bit, press it to the wood, hold the trigger. B / Y reverses. Touch a held battery to the base to swap packs. Grip the chuck with your free hand to take the bit out."
-    },
-    {
-      "id": "circular_saw",
-      "name": "Circular saw 18 V (190 mm)",
-      "category": "Power tools",
-      "mass_kg": 2.6,
-      "size_text": "190 mm blade, depth 20 / 40 / 65 mm",
-      "description": "Rest the shoe on the wood, hold the trigger and let the blade spin up, then push forward along your line. B / Y changes depth. It follows its groove; push too fast and it bogs. Start at the board's edge, with the depth at least as deep as the wood is thick, to part it."
-    },
-    {
-      "id": "battery_2ah",
-      "name": "Battery pack 18 V 2 Ah",
-      "category": "Power tools",
-      "mass_kg": 0.35,
-      "spacing_m": 0.15,
-      "size_text": "18 V, 2 Ah, about 12 minutes of full trigger",
-      "description": "Touch a held pack to a tool's battery to swap charges. Put a flat one on the charger."
-    },
-    {
-      "id": "battery_4ah",
-      "name": "Battery pack 18 V 4 Ah",
-      "category": "Power tools",
-      "mass_kg": 0.6,
-      "spacing_m": 0.15,
-      "size_text": "18 V, 4 Ah, about 24 minutes of full trigger",
-      "description": "A bigger pack that lasts twice as long. Swap it in by touching it to the tool's battery."
-    },
-    {
-      "id": "charger",
-      "name": "Battery charger",
-      "category": "Power tools",
-      "mass_kg": 1.2,
-      "spacing_m": 0.3,
-      "size_text": "charges a pack in about 100 seconds",
-      "description": "Set a pack on top. It charges 1% a second."
-    },
-    {
-      "id": "bit_twist_3",
-      "name": "Drill bit 3 mm",
-      "category": "Power tools",
-      "mass_kg": 0.03,
-      "spacing_m": 0.06,
-      "size_text": "3 mm x 70 mm twist bit",
-      "description": "Touch it to the drill chuck to load it. Good for pilot holes for small screws."
-    },
-    {
-      "id": "bit_twist_4",
-      "name": "Drill bit 4 mm",
-      "category": "Power tools",
-      "mass_kg": 0.03,
-      "spacing_m": 0.06,
-      "size_text": "4 mm x 75 mm twist bit",
-      "description": "Touch it to the drill chuck to load it."
-    },
-    {
-      "id": "bit_twist_6",
-      "name": "Drill bit 6 mm",
-      "category": "Power tools",
-      "mass_kg": 0.03,
-      "spacing_m": 0.06,
-      "size_text": "6 mm x 90 mm twist bit",
-      "description": "Touch it to the drill chuck to load it."
-    },
-    {
-      "id": "bit_twist_8",
-      "name": "Drill bit 8 mm",
-      "category": "Power tools",
-      "mass_kg": 0.03,
-      "spacing_m": 0.06,
-      "size_text": "8 mm x 100 mm twist bit",
-      "description": "Touch it to the drill chuck to load it."
-    },
-    {
-      "id": "bit_ph2",
-      "name": "Phillips PH2 driver bit",
-      "category": "Power tools",
-      "mass_kg": 0.03,
-      "spacing_m": 0.06,
-      "size_text": "PH2 x 55 mm",
-      "description": "Fit this in the drill to drive screws."
-    }
-  ],
-  "fasteners": [
-    {
-      "id": "nail_50",
-      "name": "Round wire nail 50 x 2.8 mm",
-      "kind": "nail",
-      "length_mm": 50,
-      "diameter_mm": 2.8,
-      "head_mm": 6.0,
-      "shear_n": 380,
-      "withdrawal_n": 130,
-      "pitch_mm": 0,
-      "mass_g": 2.4
-    },
-    {
-      "id": "nail_75",
-      "name": "Round wire nail 75 x 3.1 mm",
-      "kind": "nail",
-      "length_mm": 75,
-      "diameter_mm": 3.1,
-      "head_mm": 6.6,
-      "shear_n": 520,
-      "withdrawal_n": 210,
-      "pitch_mm": 0,
-      "mass_g": 4.5
-    },
-    {
-      "id": "screw_4x40",
-      "name": "Wood screw 4.0 x 40 mm",
-      "kind": "screw",
-      "length_mm": 40,
-      "diameter_mm": 4.0,
-      "head_mm": 8.0,
-      "shear_n": 650,
-      "withdrawal_n": 750,
-      "pitch_mm": 1.75,
-      "mass_g": 4.0
-    },
-    {
-      "id": "screw_5x60",
-      "name": "Decking screw 5.0 x 60 mm",
-      "kind": "screw",
-      "length_mm": 60,
-      "diameter_mm": 5.0,
-      "head_mm": 10.0,
-      "shear_n": 950,
-      "withdrawal_n": 1150,
-      "pitch_mm": 2.3,
-      "mass_g": 9.0
-    }
-  ]
+  "c24": {
+   "name": "C24 regularised",
+   "material": "c24",
+   "sizes_mm": {
+    "2x1": [
+     22,
+     47
+    ],
+    "2x2": [
+     47,
+     47
+    ],
+    "3x2": [
+     47,
+     75
+    ],
+    "4x2": [
+     47,
+     100
+    ],
+    "6x2": [
+     47,
+     150
+    ],
+    "8x2": [
+     47,
+     200
+    ],
+    "4x4": [
+     100,
+     100
+    ]
+   }
+  }
+ },
+ "sheets": {
+  "plywood": {
+   "name": "Plywood",
+   "material": "plywood",
+   "size_mm": [
+    2440,
+    1220
+   ],
+   "thicknesses_mm": [
+    3,
+    6,
+    9,
+    12,
+    15,
+    18,
+    22,
+    25
+   ]
+  },
+  "osb": {
+   "name": "OSB",
+   "material": "osb",
+   "size_mm": [
+    2440,
+    1220
+   ],
+   "thicknesses_mm": [
+    9,
+    11,
+    15,
+    18,
+    22
+   ]
+  },
+  "mdf": {
+   "name": "MDF",
+   "material": "mdf",
+   "size_mm": [
+    2440,
+    1220
+   ],
+   "thicknesses_mm": [
+    3,
+    6,
+    9,
+    12,
+    15,
+    18,
+    22,
+    25
+   ]
+  }
+ },
+ "standard_lengths_mm": [
+  300,
+  600,
+  900,
+  1200,
+  1800,
+  2400,
+  3000,
+  3600,
+  4800,
+  6000
+ ],
+ "tools": [
+  {
+   "id": "hand_saw",
+   "name": "Hand saw (560 mm)",
+   "mass_kg": 0.5,
+   "size_text": "560 mm blade, 8 teeth per inch",
+   "description": "Crosscut and rip saw. Put the teeth in the wood with the blade upright along your line and push; the cut shows as a dark groove and a percentage. The push stroke cuts, the pull barely does. Keep it straight or it binds."
+  },
+  {
+   "id": "tape",
+   "name": "Tape measure (7.5 m)",
+   "mass_kg": 0.4,
+   "size_text": "7.5 m / 25 ft blade, locking",
+   "description": "Hold the case in one hand and pull the hook with the other. Trigger locks the blade. The reading shows on the case and at the hook, metric or imperial (Settings)."
+  },
+  {
+   "id": "pencil",
+   "name": "Carpenter's pencil",
+   "mass_kg": 0.02,
+   "size_text": "175 mm, flat",
+   "description": "Hold the trigger while touching timber to draw a persistent line. Marks travel with the wood when you cut it."
+  },
+  {
+   "id": "spirit_level",
+   "name": "Spirit level (600 mm)",
+   "mass_kg": 0.9,
+   "size_text": "600 mm, level and plumb vials",
+   "description": "The bubble moves to the high end; centred means level. Stand it upright to check plumb with the end vial."
+  },
+  {
+   "id": "workbench",
+   "name": "Workbench (1.8 m)",
+   "category": "Equipment",
+   "mass_kg": 80.0,
+   "spacing_m": 2.2,
+   "size_text": "1800 x 700 x 900 mm, bench vice, lower shelf",
+   "description": "Heavy joiner's bench with a thick top, lower shelf and a bench vice. Very heavy: drag it into place or leave it where it lands. Timber rests on it.",
+   "ground": true
+  },
+  {
+   "id": "sawhorse",
+   "name": "Sawhorse",
+   "category": "Equipment",
+   "mass_kg": 9.0,
+   "spacing_m": 1.0,
+   "size_text": "900 x 450 x 750 mm",
+   "description": "Standard trestle. Lay a bar across two of them to saw it with the offcut free to fall.",
+   "ground": true
+  },
+  {
+   "id": "hammer",
+   "name": "Claw hammer",
+   "mass_kg": 0.45,
+   "size_text": "310 mm, claw and flat face",
+   "description": "Swing it face-first at a nail head to drive the nail. Hold the trigger with the claw on a nail head and lever the hammer away to pull it. A crooked blow bends the nail."
+  },
+  {
+   "id": "screwdriver",
+   "name": "Screwdriver (Phillips)",
+   "mass_kg": 0.2,
+   "size_text": "250 mm, magnetic tip",
+   "description": "Touch a screw head with the tip and it jumps on. Press the screw to the wood, hold the trigger and turn your wrist clockwise to drive it; release the trigger and turn back to re-grip. Anticlockwise backs a screw out."
+  },
+  {
+   "id": "test_weight_10",
+   "name": "Test weight 10 kg",
+   "category": "Equipment",
+   "mass_kg": 10.0,
+   "spacing_m": 0.3,
+   "size_text": "steel block, 10 kg",
+   "description": "Steel block for load-testing. Put it on a shelf or beam and watch the joints (turn on Stress view in Settings)."
+  },
+  {
+   "id": "test_weight_25",
+   "name": "Test weight 25 kg",
+   "category": "Equipment",
+   "mass_kg": 25.0,
+   "spacing_m": 0.3,
+   "size_text": "steel block, 25 kg",
+   "description": "Steel block for load-testing structures."
+  },
+  {
+   "id": "test_weight_50",
+   "name": "Test weight 50 kg",
+   "category": "Equipment",
+   "mass_kg": 50.0,
+   "spacing_m": 0.35,
+   "size_text": "steel block, 50 kg",
+   "description": "Heavy steel block for load-testing structures."
+  },
+  {
+   "id": "power_drill",
+   "name": "Cordless drill/driver 18 V",
+   "category": "Power tools",
+   "mass_kg": 1.4,
+   "size_text": "18 V, 2 Ah battery, chuck and 2 speeds of reverse",
+   "description": "Fit a twist bit and hold the trigger to drill (holes stay in the wood and work as pilot holes). Fit the PH2 driver bit and it drives screws fast: touch a screw head with the bit, press it to the wood, hold the trigger. B / Y reverses. Touch a held battery to the base to swap packs. Grip the chuck with your free hand to take the bit out."
+  },
+  {
+   "id": "circular_saw",
+   "name": "Circular saw 18 V (190 mm)",
+   "category": "Power tools",
+   "mass_kg": 2.6,
+   "size_text": "190 mm blade, depth 20 / 40 / 65 mm",
+   "description": "Rest the shoe on the wood, hold the trigger and let the blade spin up, then push forward along your line. B / Y changes depth. It follows its groove; push too fast and it bogs. Start at the board's edge, with the depth at least as deep as the wood is thick, to part it."
+  },
+  {
+   "id": "battery_2ah",
+   "name": "Battery pack 18 V 2 Ah",
+   "category": "Power tools",
+   "mass_kg": 0.35,
+   "spacing_m": 0.15,
+   "size_text": "18 V, 2 Ah, about 12 minutes of full trigger",
+   "description": "Touch a held pack to a tool's battery to swap charges. Put a flat one on the charger."
+  },
+  {
+   "id": "battery_4ah",
+   "name": "Battery pack 18 V 4 Ah",
+   "category": "Power tools",
+   "mass_kg": 0.6,
+   "spacing_m": 0.15,
+   "size_text": "18 V, 4 Ah, about 24 minutes of full trigger",
+   "description": "A bigger pack that lasts twice as long. Swap it in by touching it to the tool's battery."
+  },
+  {
+   "id": "charger",
+   "name": "Battery charger",
+   "category": "Power tools",
+   "mass_kg": 1.2,
+   "spacing_m": 0.3,
+   "size_text": "charges a pack in about 100 seconds",
+   "description": "Set a pack on top. It charges 1% a second."
+  },
+  {
+   "id": "bit_twist_3",
+   "name": "Drill bit 3 mm",
+   "category": "Power tools",
+   "mass_kg": 0.03,
+   "spacing_m": 0.06,
+   "size_text": "3 mm x 70 mm twist bit",
+   "description": "Touch it to the drill chuck to load it. Good for pilot holes for small screws."
+  },
+  {
+   "id": "bit_twist_4",
+   "name": "Drill bit 4 mm",
+   "category": "Power tools",
+   "mass_kg": 0.03,
+   "spacing_m": 0.06,
+   "size_text": "4 mm x 75 mm twist bit",
+   "description": "Touch it to the drill chuck to load it."
+  },
+  {
+   "id": "bit_twist_6",
+   "name": "Drill bit 6 mm",
+   "category": "Power tools",
+   "mass_kg": 0.03,
+   "spacing_m": 0.06,
+   "size_text": "6 mm x 90 mm twist bit",
+   "description": "Touch it to the drill chuck to load it."
+  },
+  {
+   "id": "bit_twist_8",
+   "name": "Drill bit 8 mm",
+   "category": "Power tools",
+   "mass_kg": 0.03,
+   "spacing_m": 0.06,
+   "size_text": "8 mm x 100 mm twist bit",
+   "description": "Touch it to the drill chuck to load it."
+  },
+  {
+   "id": "bit_ph2",
+   "name": "Phillips PH2 driver bit",
+   "category": "Power tools",
+   "mass_kg": 0.03,
+   "spacing_m": 0.06,
+   "size_text": "PH2 x 55 mm",
+   "description": "Fit this in the drill to drive screws."
+  },
+  {
+   "id": "ladder_step_1m3",
+   "name": "Stepladder (1.3 m)",
+   "category": "Access",
+   "mass_kg": 9.0,
+   "spacing_m": 1.2,
+   "ground": true,
+   "size_text": "960 x 500 x 1335 mm, wooden A-frame",
+   "description": "Wooden stepladder. Grip it to climb; the top platform is flat enough to stand on. Hold the trigger while gripping to pick it up and move it. Left standing, it stays put."
+  },
+  {
+   "id": "ladder_step_1m7",
+   "name": "Stepladder (1.7 m)",
+   "category": "Access",
+   "mass_kg": 11.0,
+   "spacing_m": 1.3,
+   "ground": true,
+   "size_text": "990 x 620 x 1720 mm, wooden A-frame",
+   "description": "Taller wooden stepladder with a platform at the top. Grip to climb, trigger and grip to carry."
+  },
+  {
+   "id": "ladder_straight_2m1",
+   "name": "Straight ladder (2.1 m)",
+   "category": "Access",
+   "mass_kg": 12.0,
+   "spacing_m": 1.0,
+   "ground": true,
+   "size_text": "660 x 180 x 2135 mm, three-section",
+   "description": "Straight ladder. Carry it with trigger and grip, stand it up against scaffold or a wall, let go and it stays put. Grip to climb."
+  },
+  {
+   "id": "scaffold_section",
+   "name": "Scaffold section (2 m)",
+   "category": "Access",
+   "mass_kg": 32.0,
+   "spacing_m": 1.6,
+   "ground": true,
+   "size_text": "1200 x 700 x 2000 mm steel frame, ledgers every 500 mm",
+   "description": "Self-standing scaffold tower section with ladder rungs on both ends. Let one go above another and it locks on. Grip to climb; trigger and grip to move it."
+  },
+  {
+   "id": "scaffold_deck",
+   "name": "Scaffold deck",
+   "category": "Access",
+   "mass_kg": 11.0,
+   "spacing_m": 1.3,
+   "ground": false,
+   "size_text": "1090 x 580 x 40 mm timber board panel",
+   "description": "Drops onto a scaffold ledge and locks there. You can stand on it. Pick it up to pull it free."
+  }
+ ],
+ "fasteners": [
+  {
+   "id": "nail_50",
+   "name": "Round wire nail 50 x 2.8 mm",
+   "kind": "nail",
+   "length_mm": 50,
+   "diameter_mm": 2.8,
+   "head_mm": 6.0,
+   "shear_n": 380,
+   "withdrawal_n": 130,
+   "pitch_mm": 0,
+   "mass_g": 2.4
+  },
+  {
+   "id": "nail_75",
+   "name": "Round wire nail 75 x 3.1 mm",
+   "kind": "nail",
+   "length_mm": 75,
+   "diameter_mm": 3.1,
+   "head_mm": 6.6,
+   "shear_n": 520,
+   "withdrawal_n": 210,
+   "pitch_mm": 0,
+   "mass_g": 4.5
+  },
+  {
+   "id": "screw_4x40",
+   "name": "Wood screw 4.0 x 40 mm",
+   "kind": "screw",
+   "length_mm": 40,
+   "diameter_mm": 4.0,
+   "head_mm": 8.0,
+   "shear_n": 650,
+   "withdrawal_n": 750,
+   "pitch_mm": 1.75,
+   "mass_g": 4.0
+  },
+  {
+   "id": "screw_5x60",
+   "name": "Decking screw 5.0 x 60 mm",
+   "kind": "screw",
+   "length_mm": 60,
+   "diameter_mm": 5.0,
+   "head_mm": 10.0,
+   "shear_n": 950,
+   "withdrawal_n": 1150,
+   "pitch_mm": 2.3,
+   "mass_g": 9.0
+  }
+ ]
 }

@@ -59,3 +59,38 @@ static func load_model(path: String, rot_deg: Vector3, scale: Vector3, offset: V
 	inst.scale = scale
 	inst.position = offset
 	return holder
+
+## Collision hull for a loaded model: every mesh vertex (thinned to a `grid`-metre lattice) wrapped in one convex shape.
+static func hull_collider(body: Node3D, model: Node3D, grid := 0.015) -> CollisionShape3D:
+	var pts := {}
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var xf := Transform3D()
+		var n: Node = mi
+		while n != model and n != null:
+			xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		for v in (mi as MeshInstance3D).mesh.get_faces():
+			var p: Vector3 = xf * v
+			pts[Vector3i((p / grid).round())] = p
+	if pts.is_empty():
+		return null
+	var cs := CollisionShape3D.new()
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = PackedVector3Array(pts.values())
+	cs.shape = shape
+	body.add_child(cs)
+	return cs
+
+## Many boxes in one mesh (one draw call): each entry is [Transform3D, size Vector3].
+static func merged_boxes(parent: Node3D, boxes: Array, mat: Material) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in boxes:
+		var bm := BoxMesh.new()
+		bm.size = b[1]
+		st.append_from(bm, 0, b[0])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi

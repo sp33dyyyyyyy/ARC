@@ -36,6 +36,7 @@ static func _make(material_id: String, size_mm: Vector3) -> Grabbable:
 	var g := Grabbable.new()
 	g.mass = ItemDB.piece_mass_kg(material_id, size_mm)
 	g.smooth_hold = true     # boards glide to the hand instead of snapping to it
+	g.walkable = true        # lay boards and sheets down as a floor and stand on them
 	g.linear_damp = 0.08
 	g.angular_damp = 0.8
 	var pm := PhysicsMaterial.new()

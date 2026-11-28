@@ -11,6 +11,9 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.position.y = EYE_HEIGHT
 	add_child(camera)
+	var lift := PlayerLift.new()
+	lift.name = "PlayerLift"
+	lift.setup(self, camera, 0.0)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 

@@ -25,6 +25,9 @@ func _ready() -> void:
 	_make_marker()
 	if Settings.get_value("seated"):
 		position.y = 0.5
+	var lift := PlayerLift.new()
+	lift.name = "PlayerLift"
+	lift.setup(self, camera, 0.5 if Settings.get_value("seated") else 0.0)
 
 func head() -> XRCamera3D:
 	return camera

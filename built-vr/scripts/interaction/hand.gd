@@ -8,6 +8,7 @@ var controller: XRController3D
 var grip_fn: Callable = Callable()
 var _area: Area3D
 var _held: Grabbable
+var _climb: Grabbable
 var _was_gripping := false
 var _grip_frame := -10
 
@@ -62,6 +63,11 @@ func _try_grab() -> void:
 				best_d = d
 	if best == null:
 		return
+	if best.climbable and best.climb_ready() and trigger_value() < 0.5:
+		_climb = best        # gripping a ladder or scaffold climbs it; hold the trigger as well to carry it
+		best.climb_begin(self)
+		_pulse(0.3, 0.05)
+		return
 	_held = best
 	best.grab(self)
 	_pulse(clampf(0.2 + best.mass / 40.0, 0.0, 1.0), 0.08)
@@ -70,6 +76,13 @@ func _release() -> void:
 	if _held != null and is_instance_valid(_held):
 		_held.release(self)
 	_held = null
+	if _climb != null and is_instance_valid(_climb):
+		_climb.climb_end(self)
+	_climb = null
+
+## The ladder or scaffold this hand is hanging on, if any.
+func climbing_on() -> Grabbable:
+	return _climb if is_instance_valid(_climb) else null
 
 ## Trigger strength 0..1 (right mouse button on desktop). Tools read this for their "use" action.
 func trigger_value() -> float:

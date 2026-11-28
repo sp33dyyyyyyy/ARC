@@ -4,6 +4,7 @@ extends RigidBody3D
 ## toward the hand pose, so mass shows up as lag and inertia and collisions stay physical.
 
 const MAX_THROW_SPEED := 12.0
+const WALK_LAYER := 8   # collision layer bit that the player's feet probe looks for
 
 var holders: Array[Node3D] = []
 var support_bodies: Array = []   # bodies under this one (contact normal pointing up); filled when contact_monitor is on
@@ -12,6 +13,12 @@ var smooth_hold := false        # materials glide to the hand; tools keep the st
 var kerfs: Array = []   # CutProgress records for saw kerfs in this piece (cuttable pieces only)
 var _grip_offsets: Dictionary = {}
 var _saved_gravity_scale := 1.0
+var walkable := false         # the player can stand on its flat tops (decks, boards, sheets, ladders)
+var climbable := false        # grip it to climb (ladders, scaffold) instead of picking it up; trigger + grip carries it
+var anchored := false         # a ladder or scaffold left standing is frozen in place until someone picks it up
+var snap_kind := ""           # "section" / "deck": locks onto scaffold when let go close by
+var _climbers: Array = []
+var _calm_time := 0.0
 var impact_kind: StringName = &"wood"   # wood / metal / tool: picks the collision sound
 var _last_v := Vector3.ZERO
 var _impact_ms := 0
@@ -26,6 +33,46 @@ func _init() -> void:
 	continuous_cd = true
 	can_sleep = true
 
+func _ready() -> void:
+	if walkable:
+		collision_layer |= WALK_LAYER
+
+## True when gripping this should climb it: standing upright and calm (or left anchored), not carried.
+func climb_ready() -> bool:
+	if not climbable or is_held():
+		return false
+	if anchored:
+		return true
+	return global_basis.y.y > 0.6 and linear_velocity.length() < 0.3 and angular_velocity.length() < 0.5
+
+func climb_begin(hand: Node3D) -> void:
+	if not (hand in _climbers):
+		_climbers.append(hand)
+	if not freeze:
+		freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC   # kinematic, not static: hands (areas) still detect it
+		freeze = true
+	anchored = true
+
+func climb_end(hand: Node3D) -> void:
+	_climbers.erase(hand)
+
+func is_climbed() -> bool:
+	return not _climbers.is_empty()
+
+func unanchor() -> void:
+	if anchored:
+		anchored = false
+		freeze = false
+		sleeping = false
+
+## Freezes the body where it stands (called for ladders let go upright).
+func anchor_here() -> void:
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC   # kinematic, not static: hands (areas) still detect it
+	freeze = true
+	anchored = true
+
 ## Tools may refuse to be picked up (e.g. a docked tape hook).
 func can_grab(_hand: Node3D) -> bool:
 	return true
@@ -36,6 +83,9 @@ func is_held() -> bool:
 func grab(hand: Node3D) -> void:
 	if hand in holders:
 		return
+	unanchor()
+	if snap_kind != "":
+		Snap.unlock(self)
 	if holders.is_empty():
 		_saved_gravity_scale = gravity_scale
 		gravity_scale = 0.0
@@ -51,6 +101,7 @@ func release(hand: Node3D) -> void:
 	if holders.is_empty():
 		gravity_scale = _saved_gravity_scale
 		linear_velocity = clamp_throw_velocity(linear_velocity)
+		_after_release()
 
 ## Tools can steer where the held body is allowed to go (a saw staying in its kerf).
 ## Returns [position, basis].
@@ -69,6 +120,22 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			support_bodies.append(o)   # several contact points per body: list each body once
 		elif n.y < -0.6 and not load_bodies.has(o):
 			load_bodies.append(o)
+
+## Called when the last hand lets go. Ladders and scaffold settle themselves here.
+func _after_release() -> void:
+	if snap_kind != "":
+		Snap.try_lock.call_deferred(self)
+
+## A ladder or scaffold section that stands upright and still for a moment freezes where it is.
+func _settle(dt: float) -> void:
+	if not climbable or anchored or not _climbers.is_empty():
+		return
+	if global_basis.y.y > 0.6 and linear_velocity.length() < 0.05 and angular_velocity.length() < 0.1:
+		_calm_time += dt
+		if _calm_time > 0.6:
+			anchor_here()
+	else:
+		_calm_time = 0.0
 
 func _listen_for_impact() -> void:
 	var dv := (linear_velocity - _last_v).length()
@@ -91,6 +158,7 @@ func _physics_process(dt: float) -> void:
 		if gravity_scale == 0.0 and _saved_gravity_scale != 0.0:
 			gravity_scale = _saved_gravity_scale
 		_listen_for_impact()
+		_settle(dt)
 		return
 	_last_v = linear_velocity
 	var poses: Array[Transform3D] = []
