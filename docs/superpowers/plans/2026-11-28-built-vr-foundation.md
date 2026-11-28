@@ -132,11 +132,11 @@ built-vr/
 
 **Interfaces:** Produces:
 - `Locomotion.smooth_move(stick: Vector2, head_yaw_rad: float, speed: float, dt: float) -> Vector3` (stick y up = forward = -Z rotated by head yaw; deadzone 0.15 returns `Vector3.ZERO`).
-- `Locomotion.snap_turn(stick_x: float, armed: bool, step_deg: float) -> float` returns signed degrees (positive = turn right, i.e. negative yaw) when `abs(stick_x) > 0.7 and armed`, else 0.
+- `Locomotion.snap_turn(stick_x: float, armed: bool, step_deg: float) -> float` returns signed degrees (positive = clockwise from above, i.e. turn right) when `abs(stick_x) > 0.7 and armed`, else 0.
 - `XRRig` (extends `XROrigin3D`): `get_hand(side: StringName) -> XRController3D`, `head() -> XRCamera3D`; reads Settings for speed/turn mode; physical body capsule so you cannot walk through timber? (keep: moves with `CharacterBody3D` below origin, radius 0.25 m).
 - `DesktopRig`: WASD + mouse look, two virtual hands (mouse buttons grab) used when `try_start` returns false.
 
-- [ ] **Step 1: Failing tests:** `smooth_move(Vector2(0,1), 0, 2.0, 0.5)` approx `Vector3(0,0,-1.0)`; with head yaw `PI/2` approx `Vector3(-1,0,0)`; `smooth_move(Vector2(0.1,0.1), ...)` is zero (deadzone); `snap_turn(0.9, true, 30)` is `-30`... (right stick right = turn right, define returns +30 meaning clockwise from above; test asserts `30.0`), `snap_turn(0.9, false, 30)` is 0, `snap_turn(0.5, true, 30)` is 0.
+- [ ] **Step 1: Failing tests:** `smooth_move(Vector2(0,1), 0, 2.0, 0.5)` approx `Vector3(0,0,-1.0)`; with head yaw `PI/2` approx `Vector3(-1,0,0)`; `smooth_move(Vector2(0.1,0.1), ...)` is zero (deadzone); `snap_turn(0.9, true, 30)` is `30.0` (stick right = clockwise turn), `snap_turn(0.9, false, 30)` is 0, `snap_turn(0.5, true, 30)` is 0.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement the static functions and the rigs; left-handed setting swaps which hand turns/moves; teleport: thumbstick forward-hold shows arc and releases to teleport (ground-only raycast), toggled by `smooth_locomotion=false`. Comfort vignette shown while smooth moving. **Step 4:** PASS. **Step 5: Commit.**
 
 ---
