@@ -49,6 +49,8 @@ static func _make(material_id: String, size_mm: Vector3) -> Grabbable:
 	mesh.mesh = bm
 	mesh.material_override = _wood_material(material_id)
 	g.add_child(mesh)
+	g.set_meta("material_id", material_id)
+	g.add_to_group("cuttable")
 	g.tree_exiting.connect(ObjectBudget.release, CONNECT_ONE_SHOT)
 	return g
 
@@ -84,4 +86,20 @@ static func _wood_material(material_id: String) -> StandardMaterial3D:
 	mat.uv1_scale = Vector3(6.0, 6.0, 0.8)
 	mat.roughness = 0.75
 	_materials[material_id] = mat
+	return mat
+
+static var _cut_materials: Dictionary = {}
+
+## Freshly cut wood: paler, matte, no grain pattern.
+static func cut_material(material_id: String) -> StandardMaterial3D:
+	if _cut_materials.has(material_id):
+		return _cut_materials[material_id]
+	var base := _wood_material(material_id)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.86, 0.72, 0.5) if material_id != "mdf" else Color(0.7, 0.58, 0.42)
+	mat.roughness = 0.9
+	mat.albedo_texture = base.albedo_texture
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3(6.0, 6.0, 6.0)
+	_cut_materials[material_id] = mat
 	return mat

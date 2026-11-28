@@ -67,6 +67,13 @@ func _release() -> void:
 		_held.release(self)
 	_held = null
 
+func held() -> Grabbable:
+	return _held if is_instance_valid(_held) else null
+
+## Public haptic pulse (amplitude 0..1, scaled by the haptics setting).
+func pulse(amplitude: float, seconds: float) -> void:
+	_pulse(amplitude, seconds)
+
 func _pulse(amplitude: float, seconds: float) -> void:
 	if controller != null and controller.get_is_active():
 		controller.trigger_haptic_pulse("haptic", 0.0, amplitude * float(Settings.get_value("haptics")), seconds, 0.0)
