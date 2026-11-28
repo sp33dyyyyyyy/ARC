@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Build the Quest 3 APK. Usage: tools/build_apk.sh [out.apk]   (run tools/setup_toolchain.sh once first)
 set -euo pipefail
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+export PATH="$JAVA_HOME/bin:$PATH"
 cd "$(dirname "$0")/.."
 OUT="${1:-dist/BUILT-VR.apk}"
 GODOT_VER="${GODOT_VER:-4.4.1}"

@@ -9,6 +9,8 @@ export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
 CACHE="$HOME/cache"; GODOT_DIR="$HOME/godot"
 TPL_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VER}.stable"
 GH="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VER}-stable"
+JDK17=/usr/lib/jvm/java-17-openjdk-amd64
+[ -x "$JDK17/bin/javac" ] || { apt-get update -qq; apt-get install -y -qq openjdk-17-jdk-headless; }
 mkdir -p "$CACHE" "$GODOT_DIR" "$ANDROID_HOME" "$HOME/.android"
 
 fetch() { [ -s "$2" ] || curl -fL --retry 4 -o "$2.part" "$1" && mv -f "$2.part" "$2" 2>/dev/null || true; [ -s "$2" ]; }
@@ -54,7 +56,7 @@ cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOT
 
 [resource]
 export/android/android_sdk_path = "$ANDROID_HOME"
-export/android/java_sdk_path = "$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
+export/android/java_sdk_path = "$JDK17"
 export/android/debug_keystore = "$HOME/.android/debug.keystore"
 export/android/debug_keystore_user = "androiddebugkey"
 export/android/debug_keystore_pass = "android"
