@@ -18,6 +18,7 @@ fi
 if [ ! -f android/build/build.gradle ]; then
   mkdir -p android/build && unzip -oq "$TPL/android_source.zip" -d android/build
   echo "${GODOT_VER}.stable" > android/.build_version
+  touch android/build/.gdignore   # keep the editor from importing the gradle tree as project resources
 fi
 mkdir -p "$(dirname "$OUT")"
 godot --headless --path . --import >/dev/null 2>&1 || true
