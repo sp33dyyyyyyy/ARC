@@ -27,3 +27,6 @@ Click both thumbsticks (F3 on desktop): FPS, frame ms, draw calls, spawned bodie
 
 ## Known approximations
 Hold speed vs weight is gameplay tuning, not real physics: a controller cannot push back, so weight is shown as lag and haptics.
+
+## Models added in milestone 2.1
+Saw (1.6k vertices) and tape measure (1.5k vertices) use 1024 px PBR textures (about 2.5 MB each, compressed at import); level and pencil are tiny; the bench vice is about 2.9k triangles with 1k textures. The tablet is a 1280x960 SubViewport only rendered while open; the item preview is a 256x200 SubViewport only rendered while the catalogue tab is showing. Nothing measured on a headset yet.

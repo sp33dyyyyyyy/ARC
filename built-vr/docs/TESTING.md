@@ -1,4 +1,4 @@
-# Testing status (milestone 2: foundation + spawner + measuring + hand-saw cutting)
+# Testing status (milestone 2.1: spawner, measuring, hand-saw cutting, premade tool models, workbench)
 
 | Area | Automated (headless Godot) | Desktop run | On a real Quest 3 |
 |---|---|---|---|
@@ -23,6 +23,12 @@
 | Hand saw end to end (strokes fed in by the test), kerf node, partial cut persists | yes | n/a | **not done: real sawing motion by a hand** |
 | Tape: reading, 5 m limit, lock, retract; pencil marking; level bubble maths | yes | n/a | not done |
 | Catalogue UI v2: chips, cards, tools, preview model builds, search, favourites | yes | n/a | not done |
+| Pencil regression: tip pushed onto a 2x4 by a hand that goes into the wood still draws (physics sim) | yes | n/a | not done |
+| Saw regression: 30 cm strokes with 10 mm / 5 deg hand wobble cut a 2x4 in under 10 s with at most 2 kerfs, halves equal (physics sim) | yes | n/a | not done |
+| Kerf drawn as visible grooves on the faces | yes (mesh vertices) | n/a | not done: never seen rendered |
+| Premade models load; placement/orientation in tool space (bounding boxes) | yes | yes (assembled tools exported and rendered in a headless browser: saw handle at grip with blade toward -Z, tape slot on the front underside, bench and sawhorse shapes) | not done |
+| Workbench and sawhorse: mass, height, collision, spawning spread | yes | n/a | not done |
+| Welcome sign text (Label3D) and tablet text | not testable | never rendered | **not done** |
 | Wrist tablet readability, pointing accuracy, scrolling, delete-by-aim | **not done** | **not done** | **not done** |
 | Whole scene runs 300 frames without script errors | n/a | yes (headless, no GPU) | not done |
 | APK builds, manifest has VR/OpenXR/quest3 entries, signed, arm64 only | yes (aapt2, apksigner) | n/a | not done |

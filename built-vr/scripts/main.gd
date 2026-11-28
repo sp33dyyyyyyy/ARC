@@ -68,15 +68,51 @@ func _add_hand_model(parent: Node3D) -> void:
 	m.material_override = mat
 	parent.add_child(m)
 
+## A big sign standing 3.5 m ahead of the spawn point: what this is, how to start, what the buttons do.
 func _add_help_label() -> void:
+	var sign_root := Node3D.new()
+	sign_root.name = "WelcomeSign"
+	sign_root.position = Vector3(0, 0, -3.6)
+	add_child(sign_root)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = UITheme.BLACK
+	dark.roughness = 0.8
+	var orange := StandardMaterial3D.new()
+	orange.albedo_color = UITheme.ORANGE
+	orange.roughness = 0.7
+	var post_mat := TimberFactory._wood_material("c16")
+	for x in [-1.7, 1.7]:
+		_sign_box(sign_root, Vector3(0.12, 1.9, 0.12), Vector3(x, 0.95, 0.0), post_mat)
+	_sign_box(sign_root, Vector3(4.16, 2.36, 0.05), Vector3(0, 1.82, -0.03), orange)
+	_sign_box(sign_root, Vector3(4.0, 2.2, 0.08), Vector3(0, 1.82, 0.0), dark)
+	var z := 0.05
+	_sign_text(sign_root, "BUILT VR", Vector3(0, 2.62, z), 130, 0.0034, UITheme.ORANGE, HORIZONTAL_ALIGNMENT_CENTER)
+	_sign_text(sign_root, "Standalone construction sandbox  -  early build", Vector3(0, 2.22, z), 44, 0.0028, Color(0.85, 0.85, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
+	_sign_text(sign_root, "GETTING STARTED", Vector3(-1.0, 1.9, z), 48, 0.0028, UITheme.ORANGE, HORIZONTAL_ALIGNMENT_LEFT)
+	_sign_text(sign_root, "1. Press X on your left controller\n    to open the tablet\n2. Point your right controller at it\n    and pull the trigger to click\n3. Timber and Sheets: pick a size\n4. Tools: saw, tape, pencil, level\n5. Bench: workbench and sawhorse", Vector3(-1.0, 1.28, z), 36, 0.0026, UITheme.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+	_sign_text(sign_root, "CONTROLS", Vector3(1.0, 1.9, z), 48, 0.0028, UITheme.ORANGE, HORIZONTAL_ALIGNMENT_LEFT)
+	_sign_text(sign_root, "Grip: grab and hold\nTwo hands: carry heavy things\nLeft stick: move\nRight stick: turn\nTrigger: use tool, draw, lock tape\nX: show or hide the tablet\nClick both sticks: FPS stats", Vector3(1.0, 1.28, z), 36, 0.0026, UITheme.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+	_sign_text(sign_root, "SAWING: put the teeth in the wood, push, keep the blade straight.\nA dark groove and a percentage show the cut. Pull the tape hook with your other hand.", Vector3(0, 0.78, z), 34, 0.0026, Color(1.0, 0.78, 0.45), HORIZONTAL_ALIGNMENT_CENTER)
+
+func _sign_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+
+func _sign_text(parent: Node3D, text: String, pos: Vector3, size: int, pixel: float, color: Color, align: int) -> void:
 	var l := Label3D.new()
-	l.text = "BUILT VR  (early build)\nGrip: grab   Left stick: move   Right stick: turn\nX: show/hide the tablet   Right trigger: click / use a tool\nSpawn the saw, tape, pencil and level from the Tools page"
-	l.font_size = 48
-	l.pixel_size = 0.002
-	l.modulate = Color(0.95, 0.95, 0.95)
-	l.outline_size = 10
-	l.position = Vector3(0.0, 1.7, -2.8)
-	add_child(l)
+	l.text = text
+	l.font_size = size
+	l.pixel_size = pixel
+	l.modulate = color
+	l.outline_size = 0
+	l.horizontal_alignment = align
+	l.position = pos
+	parent.add_child(l)
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:

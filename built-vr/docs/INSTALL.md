@@ -38,11 +38,14 @@ The tablet floats above your left wrist (X shows or hides it). Point your right 
 - **Bottom bar:** Undo, Redo, **Delete: ON** (aim at an object and pull the trigger), **In hand** (spawn straight into your pointing hand), **Clear all** (asks first).
 - **Settings:** locomotion, turning, seated, handedness, units, move speed, haptics, weight feel, time of day, Low / Balanced / High graphics.
 
-## The tools
-- **Tape measure:** hold the case in one hand, pull the hook with the other. The reading is the real distance from the case to the hook, in metric or imperial. Trigger locks the blade; a released hook zips back.
-- **Carpenter's pencil:** hold the trigger with the tip touching timber to draw. Marks stay on the wood, and travel with it when you cut.
-- **Spirit level:** the bubbles move to the high end; centred means level. Stand it upright and the end vial shows plumb.
-- **Hand saw:** hold the blade upright, along the line you want, with the teeth touching the wood, and push. The push stroke cuts at full speed, the pull stroke only at a quarter. A dark kerf grows through the wood as you saw; if you stop, the cut stays where it is and you can carry on later. Twisting the blade binds it (slow) and more than 6 degrees stops it cutting. Cutting along the grain is slower than across it. Any angle works, so you can mitre and bevel by holding the saw at that angle. When the cut goes through you get two separate pieces that drop; each one is a new object you can cut again.
+## The tools (Tools page) and equipment (Bench page)
+Models are CC0 meshes; how they work is this project's own code.
+- **Hand saw:** hold it by the handle with the blade upright, the teeth edge down and the blade running along the line you want to cut. Put the teeth into the wood and push. A **dark groove** grows through the wood and a label by the handle shows the progress ("Cutting 34%"). It also tells you when the blade is binding or twisted. The push stroke cuts at full speed, the pull barely cuts. Hand wobble is forgiven (the cut follows the groove you started), but twist the blade more than about 10 degrees and it stops. Cutting along the grain is slower than across it. If you stop, the cut stays where it is and you can carry on later. Any angle works. When it goes through you get two separate pieces that drop. **Cut speed** in Settings (default 2.5x; 1.0x is the slow "real" pace).
+- **Tape measure (7.5 m / 25 ft):** hold the case, pull the hook with your other hand; a yellow blade with centimetre marks stretches between them. The reading shows at the hook and above the case, in metric or imperial. Trigger locks the blade; a released hook zips back.
+- **Carpenter's pencil:** hold the trigger with the tip touching timber and move to draw. Marks stay on the wood and travel with each piece when you cut it.
+- **Spirit level:** the bubble in the top slot moves to the high end; centred means level. Stand it upright and the end bubble shows plumb. The label shows the angle.
+- **Workbench:** 1.8 m, 900 mm high, heavy (80 kg) with a lower shelf and a bench vice on the front left. Timber rests on it.
+- **Sawhorse:** 750 mm trestle. Lay a bar across two of them and saw so the offcut can fall.
 
 ## Rebuilding from source
 ```
