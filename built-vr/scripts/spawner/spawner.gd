@@ -36,7 +36,17 @@ func spawn(entry: Dictionary, length_mm: float, quantity: int, parent: Node, at:
 		pieces.append(g)
 	if pieces.is_empty():
 		return pieces
-	var positions := stack_positions(pieces.size(), piece_size(pieces[0]), at)
+	var positions: Array[Vector3] = []
+	if entry.get("kind", "") == "tool":
+		# tools and equipment spread out sideways instead of stacking
+		var spacing := float(entry.get("spacing_m", 0.35))
+		var origin_at := at
+		if entry.get("category", "") == "Equipment":
+			origin_at.y = 0.02   # stands on the ground
+		for i in pieces.size():
+			positions.append(origin_at + Vector3(i * spacing, 0.0, 0.0))
+	else:
+		positions = stack_positions(pieces.size(), piece_size(pieces[0]), at)
 	for i in pieces.size():
 		pieces[i].position = positions[i]
 		parent.add_child(pieces[i])

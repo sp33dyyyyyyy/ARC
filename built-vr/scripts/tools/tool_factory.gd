@@ -9,6 +9,8 @@ static func build(tool_id: String) -> Grabbable:
 		"tape": g = TapeMeasure.new()
 		"pencil": g = PencilTool.new()
 		"spirit_level": g = SpiritLevelTool.new()
+		"workbench": g = Workbench.new()
+		"sawhorse": g = Sawhorse.new()
 		_: return null
 	if not ObjectBudget.try_acquire():
 		g.free()
@@ -25,6 +27,8 @@ static func build_preview(tool_id: String) -> Node3D:
 		"tape": g = TapeMeasure.new()
 		"pencil": g = PencilTool.new()
 		"spirit_level": g = SpiritLevelTool.new()
+		"workbench": g = Workbench.new()
+		"sawhorse": g = Sawhorse.new()
 		_: return null
 	g.freeze = true
 	g.gravity_scale = 0.0

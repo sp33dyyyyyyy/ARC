@@ -174,14 +174,14 @@
       "name": "Hand saw (560 mm)",
       "mass_kg": 0.5,
       "size_text": "560 mm blade, 8 teeth per inch",
-      "description": "Crosscut and rip saw. Hold the blade upright along the line you want and push. The push stroke cuts; the pull barely does. Twisting the blade makes it bind."
+      "description": "Crosscut and rip saw. Put the teeth in the wood with the blade upright along your line and push; the cut shows as a dark groove and a percentage. The push stroke cuts, the pull barely does. Keep it straight or it binds."
     },
     {
       "id": "tape",
-      "name": "Tape measure (5 m)",
+      "name": "Tape measure (7.5 m)",
       "mass_kg": 0.4,
-      "size_text": "5 m blade, locking",
-      "description": "Hold the case in one hand and pull the hook with the other. Trigger locks the blade. Reads metric or imperial (Settings)."
+      "size_text": "7.5 m / 25 ft blade, locking",
+      "description": "Hold the case in one hand and pull the hook with the other. Trigger locks the blade. The reading shows on the case and at the hook, metric or imperial (Settings)."
     },
     {
       "id": "pencil",
@@ -196,6 +196,24 @@
       "mass_kg": 0.9,
       "size_text": "600 mm, level and plumb vials",
       "description": "The bubble moves to the high end; centred means level. Stand it upright to check plumb with the end vial."
+    },
+    {
+      "id": "workbench",
+      "name": "Workbench (1.8 m)",
+      "category": "Equipment",
+      "mass_kg": 80.0,
+      "spacing_m": 2.2,
+      "size_text": "1800 x 700 x 900 mm, bench vice, lower shelf",
+      "description": "Heavy joiner's bench with a thick top, lower shelf and a bench vice. Very heavy: drag it into place or leave it where it lands. Timber rests on it."
+    },
+    {
+      "id": "sawhorse",
+      "name": "Sawhorse",
+      "category": "Equipment",
+      "mass_kg": 9.0,
+      "spacing_m": 1.0,
+      "size_text": "900 x 450 x 750 mm",
+      "description": "Standard trestle. Lay a bar across two of them to saw it with the offcut free to fall."
     }
   ]
 }

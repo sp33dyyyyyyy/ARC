@@ -3,9 +3,9 @@ extends Grabbable
 ## Hand saw. Local frame: origin at the grip, blade runs along -Z (push direction), teeth point down (-Y),
 ## the blade plane is local X = 0. The saw passes through timber (own collision layer); how far a
 ## cut has got is tracked per kerf in the timber, driven by how far you push the blade.
-## Visual mesh: CC0 "Tool Pack 1" hand saw (LonesomeDucky), scaled 1.3x.
+## Visual mesh: CC0 "Tool Pack 1" hand saw (LonesomeDucky), scaled 1.3x, handle at the origin.
 
-const TEETH_Y := -0.0072
+const TEETH_Y := -0.067
 const TEETH := [
 	Vector3(0, TEETH_Y, -0.14), Vector3(0, TEETH_Y, -0.22), Vector3(0, TEETH_Y, -0.30),
 	Vector3(0, TEETH_Y, -0.38), Vector3(0, TEETH_Y, -0.46)]
@@ -25,14 +25,14 @@ func _init() -> void:
 	collision_layer = 2
 	collision_mask = 4
 	var model := ToolModels.load_model("res://assets/models/tool_pack_1/handsaw.glb",
-		Vector3(0, 90, 0), Vector3(1.3, 1.3, 1.3), Vector3(0, 0, -0.04))
+		Vector3(0, -90, 0), Vector3(1.3, 1.3, 1.3), Vector3(0, -0.06, -0.50))
 	if model != null:
 		add_child(model)
 	else:
-		ToolModels.box(self, Vector3(0.0015, 0.11, 0.456), Vector3(0, 0.048, -0.268), ToolModels.material(Color(0.72, 0.74, 0.77), 0.9, 0.35))
-		ToolModels.box(self, Vector3(0.032, 0.12, 0.135), Vector3(0, 0.003, 0.0), ToolModels.material(Color(0.95, 0.45, 0.1)))
-	ToolModels.collider_box(self, Vector3(0.045, 0.12, 0.135), Vector3(0, 0.003, 0.0))
-	ToolModels.collider_box(self, Vector3(0.014, 0.11, 0.456), Vector3(0, 0.048, -0.268))
+		ToolModels.box(self, Vector3(0.0015, 0.11, 0.45), Vector3(0, -0.012, -0.275), ToolModels.material(Color(0.72, 0.74, 0.77), 0.9, 0.35))
+		ToolModels.box(self, Vector3(0.032, 0.13, 0.115), Vector3(0, 0.0, 0.0), ToolModels.material(Color(0.95, 0.45, 0.1)))
+	ToolModels.collider_box(self, Vector3(0.045, 0.13, 0.115), Vector3(0, 0.0, 0.0))
+	ToolModels.collider_box(self, Vector3(0.014, 0.11, 0.45), Vector3(0, -0.012, -0.275))
 	_dust = CPUParticles3D.new()
 	_dust.amount = 40
 	_dust.lifetime = 0.8

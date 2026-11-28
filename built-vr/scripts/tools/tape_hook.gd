@@ -1,8 +1,10 @@
 class_name TapeHook
 extends Grabbable
 ## The hook end of a tape measure. Grabbable only while it is out of the case (or the case is in a hand).
+## Shows the current reading next to it so you can read a measurement where you take it.
 
 var tape: Node
+var _label: Label3D
 
 func _init() -> void:
 	super._init()
@@ -10,10 +12,26 @@ func _init() -> void:
 	gravity_scale = 0.0
 	can_sleep = false
 	collision_mask = 0   # it never pushes anything around
-	var steel := ToolModels.material(Color(0.75, 0.77, 0.8), 0.9, 0.35)
-	ToolModels.box(self, Vector3(0.004, 0.034, 0.016), Vector3.ZERO, steel)
-	ToolModels.box(self, Vector3(0.016, 0.004, 0.016), Vector3(0.0, -0.017, 0.0), steel)
-	ToolModels.collider_box(self, Vector3(0.05, 0.05, 0.05), Vector3.ZERO)
+	var steel := ToolModels.material(Color(0.78, 0.8, 0.83), 0.9, 0.3)
+	ToolModels.box(self, Vector3(0.004, 0.05, 0.034), Vector3.ZERO, steel)                   # the plate
+	ToolModels.box(self, Vector3(0.022, 0.006, 0.034), Vector3(0.0, -0.025, 0.0), steel)    # the hook lip
+	ToolModels.box(self, Vector3(0.012, 0.012, 0.034), Vector3(0.0, 0.02, 0.0), ToolModels.material(Color(0.12, 0.12, 0.12)))
+	ToolModels.collider_box(self, Vector3(0.06, 0.07, 0.06), Vector3.ZERO)
+	_label = Label3D.new()
+	_label.pixel_size = 0.0007
+	_label.font_size = 44
+	_label.outline_size = 12
+	_label.modulate = Color(1.0, 0.85, 0.2)
+	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_label.no_depth_test = true
+	_label.position = Vector3(0, 0.08, 0)
+	_label.visible = false
+	add_child(_label)
+
+func show_reading(text: String, on: bool) -> void:
+	_label.visible = on
+	if on and _label.text != text:
+		_label.text = text
 
 func can_grab(_hand: Node3D) -> bool:
 	return tape != null and is_instance_valid(tape) and tape.hook_grabbable()

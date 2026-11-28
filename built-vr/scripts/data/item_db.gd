@@ -98,8 +98,8 @@ static func tool_def(tool_id: String) -> Dictionary:
 
 static func _add_tools() -> void:
 	for t in _cache.get("tools", []):
-		_add({"id": "tool:" + t["id"], "kind": "tool", "category": "Tools", "tool_id": t["id"],
-			"name": t["name"], "material": "", "default_length_mm": 0.0,
+		_add({"id": "tool:" + t["id"], "kind": "tool", "category": t.get("category", "Tools"), "tool_id": t["id"],
+			"name": t["name"], "material": "", "default_length_mm": 0.0, "spacing_m": float(t.get("spacing_m", 0.35)),
 			"size_text": t["size_text"], "description": t["description"], "mass_kg": float(t["mass_kg"])})
 
 static func _add(entry: Dictionary) -> void:

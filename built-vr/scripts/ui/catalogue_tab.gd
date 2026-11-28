@@ -6,7 +6,7 @@ extends VBoxContainer
 
 const MAX_QUANTITY := 50
 const LENGTH_PRESETS := [600.0, 1200.0, 2400.0, 3600.0, 6000.0]
-const MODE_CATEGORY := {"timber": "Timber", "sheets": "Sheet materials", "tools": "Tools"}
+const MODE_CATEGORY := {"timber": "Timber", "sheets": "Sheet materials", "tools": "Tools", "equipment": "Equipment"}
 const TIMBER_GRADES := ["cls", "c16", "c24"]
 const SHEET_GRADES := ["plywood", "osb", "mdf"]
 
