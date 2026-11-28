@@ -1,0 +1,63 @@
+class_name Grabbable
+extends RigidBody3D
+## A physics object that can be held by one or two hands. Held bodies are driven by velocity
+## toward the hand pose, so mass shows up as lag and inertia and collisions stay physical.
+
+const MAX_THROW_SPEED := 12.0
+
+var holders: Array[Node3D] = []
+var _grip_offsets: Dictionary = {}
+var _saved_gravity_scale := 1.0
+
+static func clamp_throw_velocity(v: Vector3) -> Vector3:
+	return v.limit_length(MAX_THROW_SPEED)
+
+func _init() -> void:
+	continuous_cd = true
+	can_sleep = true
+
+func is_held() -> bool:
+	return not holders.is_empty()
+
+func grab(hand: Node3D) -> void:
+	if hand in holders:
+		return
+	if holders.is_empty():
+		_saved_gravity_scale = gravity_scale
+		gravity_scale = 0.0
+	holders.append(hand)
+	_grip_offsets[hand] = hand.global_transform.affine_inverse() * global_transform
+	sleeping = false
+
+func release(hand: Node3D) -> void:
+	if not (hand in holders):
+		return
+	holders.erase(hand)
+	_grip_offsets.erase(hand)
+	if holders.is_empty():
+		gravity_scale = _saved_gravity_scale
+		linear_velocity = clamp_throw_velocity(linear_velocity)
+
+func _physics_process(dt: float) -> void:
+	# Drop references to hands that vanished (controller lost, node freed).
+	for h in holders.duplicate():
+		if not is_instance_valid(h) or not h.is_inside_tree():
+			holders.erase(h)
+			_grip_offsets.erase(h)
+	if holders.is_empty():
+		if gravity_scale == 0.0 and _saved_gravity_scale != 0.0:
+			gravity_scale = _saved_gravity_scale
+		return
+	var poses: Array[Transform3D] = []
+	for h in holders:
+		poses.append(h.global_transform * _grip_offsets[h])
+	var target_pos := poses[0].origin
+	var target_basis := poses[0].basis
+	if poses.size() > 1:
+		target_pos = (poses[0].origin + poses[1].origin) * 0.5
+		var qa := poses[0].basis.get_rotation_quaternion()
+		var qb := poses[1].basis.get_rotation_quaternion()
+		target_basis = Basis(qa.slerp(qb, 0.5))
+	var n := holders.size()
+	linear_velocity = HoldController.hold_velocity(global_position, target_pos, mass, n, dt)
+	angular_velocity = HoldController.hold_angular_velocity(global_basis, target_basis, mass, n, dt)
