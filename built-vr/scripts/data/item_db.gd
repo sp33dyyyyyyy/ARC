@@ -40,3 +40,16 @@ static func sheet_thicknesses(sheet_id: String) -> Array:
 	for t in _cache.get("sheets", {}).get(sheet_id, {}).get("thicknesses_mm", []):
 		out.append(int(t))
 	return out
+
+static func timber_material(grade: String) -> String:
+	_load()
+	return _cache.get("timber_grades", {}).get(grade, {}).get("material", "")
+
+static func sheet_material(sheet_id: String) -> String:
+	_load()
+	return _cache.get("sheets", {}).get(sheet_id, {}).get("material", "")
+
+static func sheet_size_mm(sheet_id: String) -> Vector2:
+	_load()
+	var sz = _cache.get("sheets", {}).get(sheet_id, {}).get("size_mm", [])
+	return Vector2(sz[0], sz[1]) if sz.size() == 2 else Vector2.ZERO
