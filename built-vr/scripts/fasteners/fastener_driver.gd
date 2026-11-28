@@ -21,7 +21,8 @@ static func find_host(tip_world: Vector3, dir_world: Vector3, tree: SceneTree) -
 		var q := inv * (tip_world + dir_world.normalized() * REACH)
 		var entry := Vector3.ZERO
 		if solid.contains(p):
-			entry = p - dir_world.normalized() * solid.ray_exit(p, -dir_world)   # back to the surface it came through
+			var dir_l := (g.global_transform.basis.transposed() * dir_world).normalized()
+			entry = p - dir_l * solid.ray_exit(p, -dir_l)   # back to the surface it came through
 		elif solid.contains(q):
 			var lo := 0.0
 			var hi := 1.0
