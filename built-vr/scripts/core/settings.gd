@@ -18,6 +18,7 @@ const DEFAULTS := {
 	"max_objects": 300,
 	"quality": "balanced",
 	"time_of_day": 12.0,
+	"weight_feel": 1.0,
 }
 
 var _values: Dictionary = DEFAULTS.duplicate()

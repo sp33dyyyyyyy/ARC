@@ -59,5 +59,6 @@ func _physics_process(dt: float) -> void:
 		var qb := poses[1].basis.get_rotation_quaternion()
 		target_basis = Basis(qa.slerp(qb, 0.5))
 	var n := holders.size()
-	linear_velocity = HoldController.hold_velocity(global_position, target_pos, mass, n, dt)
-	angular_velocity = HoldController.hold_angular_velocity(global_basis, target_basis, mass, n, dt)
+	var feel := clampf(float(Settings.get_value("weight_feel")), 0.5, 2.0)
+	linear_velocity = HoldController.hold_velocity(global_position, target_pos, mass, n, dt, feel)
+	angular_velocity = HoldController.hold_angular_velocity(global_basis, target_basis, mass, n, dt, feel)
