@@ -88,6 +88,13 @@ func _volume_and_moment() -> Array:
 			moment += tv * (c + (c + a) + (c + b) + (c + d)) * 0.25
 	return [vol, moment]
 
+## Approximate signed distance to the surface: negative inside, positive outside (exact on and near faces).
+func sdf(p: Vector3) -> float:
+	var worst := -INF
+	for f in faces:
+		worst = maxf(worst, _normal(f).dot(p - f[0]))
+	return worst
+
 func contains(p: Vector3) -> bool:
 	for f in faces:
 		var n := _normal(f)
@@ -241,6 +248,12 @@ func to_mesh(outer_mat: Material, cut_mat: Material) -> ArrayMesh:
 		if mat != null:
 			mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
 	return mesh
+
+## Adds this solid's collision to `body` (a compound adds one hull per part).
+func add_collision(body: Node3D) -> void:
+	var cs := CollisionShape3D.new()
+	cs.shape = to_shape()
+	body.add_child(cs)
 
 func to_shape() -> ConvexPolygonShape3D:
 	var s := ConvexPolygonShape3D.new()

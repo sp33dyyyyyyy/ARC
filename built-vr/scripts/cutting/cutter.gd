@@ -28,6 +28,60 @@ static func cut(g: Grabbable, n_world: Vector3, point_world: Vector3) -> Array:
 	if parts.size() < 2:
 		return []
 
+	var made := _replace(g, parts)
+	var pieces: Array = made["pieces"]
+	var centres: Array = made["centres"]
+	if pieces.size() == 2:
+		var push := n_world.normalized()
+		pieces[0].global_position += push * SEPARATION     # pieces[0] is the +n side
+		pieces[1].global_position -= push * SEPARATION
+		pieces[0].linear_velocity += push * KICK_SPEED
+		pieces[1].linear_velocity -= push * KICK_SPEED
+	if made["marks"].size() > 0 and pieces.size() == 2:
+		_distribute_marks(made["marks"], n_l, d_l, pieces, centres)
+	_hand_over(made["holders"], pieces)
+	return pieces
+
+## Cuts `g` along a drawn path (a jigsaw): `axis_world` is the way the blade points, `path_world` the blade's track.
+## Returns the new pieces, or [] if the path did not part the wood (it stays in one piece).
+static func cut_path(g: Grabbable, axis_world: Vector3, path_world: PackedVector3Array, closed := false) -> Array:
+	if not is_instance_valid(g) or not g.is_inside_tree() or path_world.size() < 2:
+		return []
+	if ObjectBudget.active() >= ObjectBudget.limit:
+		return []
+	if int(g.get_meta("fastener_count", 0)) > 0:
+		return []
+	var inv := g.global_transform.affine_inverse()
+	var axis_l := (g.global_transform.basis.transposed() * axis_world).normalized()
+	var path_l := PackedVector3Array()
+	for p in path_world:
+		path_l.append(inv * p)
+	var parts := PathCut.split(solid_of(g), axis_l, path_l, KERF_WIDTH * 0.8, closed)
+	if parts.size() < 2:
+		return []
+	var made := _replace(g, parts)
+	var pieces: Array = made["pieces"]
+	var centres: Array = made["centres"]
+	if pieces.size() >= 2:
+		var all_c := Vector3.ZERO
+		for p in pieces:
+			all_c += p.global_position
+		all_c /= pieces.size()
+		for p in pieces:
+			var away: Vector3 = p.global_position - all_c
+			away.y = 0.0
+			if away.length() > 0.005:
+				var dir := away.normalized()
+				p.global_position += dir * SEPARATION
+				p.linear_velocity += dir * KICK_SPEED
+	if made["marks"].size() > 0:
+		_distribute_marks_by_solid(made["marks"], pieces, centres)
+	_hand_over(made["holders"], pieces)
+	return pieces
+
+## Swaps `g` for rigid bodies built from the solids in `parts`. Returns {pieces, centres, holders, marks}.
+static func _replace(g: Grabbable, parts: Array) -> Dictionary:
+	var xf := g.global_transform
 	var material_id: String = g.get_meta("material_id", "")
 	var density := float(MaterialDB.get_material(material_id).get("density_kg_m3", 500.0))
 	var parent := g.get_parent()
@@ -58,9 +112,7 @@ static func cut(g: Grabbable, n_world: Vector3, point_world: Vector3) -> Array:
 		p.linear_damp = 0.08
 		p.angular_damp = 0.8
 		p.physics_material_override = phys_mat
-		var cs := CollisionShape3D.new()
-		cs.shape = part.to_shape()
-		p.add_child(cs)
+		part.add_collision(p)
 		var mi := MeshInstance3D.new()
 		mi.mesh = part.to_mesh(wood, fresh)
 		p.add_child(mi)
@@ -74,24 +126,20 @@ static func cut(g: Grabbable, n_world: Vector3, point_world: Vector3) -> Array:
 		p.angular_velocity = ang
 		made.append(p)
 		centres.append(c)
+	return {"pieces": made, "centres": centres, "holders": holders, "marks": marks}
 
-	if made.size() == 2:
-		var push := n_world.normalized()
-		made[0].global_position += push * SEPARATION     # made[0] is the +n side
-		made[1].global_position -= push * SEPARATION
-		made[0].linear_velocity += push * KICK_SPEED
-		made[1].linear_velocity -= push * KICK_SPEED
-	if marks.size() > 0 and made.size() == 2:
-		_distribute_marks(marks, n_l, d_l, made, centres)
-
-	if not holders.is_empty() and not made.is_empty():
-		var biggest: Grabbable = made[0] if made[0].mass >= made[-1].mass else made[-1]
-		for h in holders:
-			if is_instance_valid(h) and h.has_method("grab_object"):
-				h.grab_object(biggest)
-			elif is_instance_valid(h):
-				biggest.grab(h)
-	return made
+static func _hand_over(holders: Array, made: Array) -> void:
+	if holders.is_empty() or made.is_empty():
+		return
+	var biggest: Grabbable = made[0]
+	for p in made:
+		if p.mass > biggest.mass:
+			biggest = p
+	for h in holders:
+		if is_instance_valid(h) and h.has_method("grab_object"):
+			h.grab_object(biggest)
+		elif is_instance_valid(h):
+			biggest.grab(h)
 
 ## Slices out a real kerf: the wood within KERF_WIDTH of the plane becomes sawdust.
 ## Returns [positive piece, negative piece], or one element if nothing could be cut.
@@ -133,4 +181,35 @@ static func _distribute_marks(marks: Array, n: Vector3, d: float, pieces: Array,
 				shifted.append(pt - centres[i])
 			local.append(shifted)
 		pieces[i].set_meta("marks", local)
+		Marks.rebuild(pieces[i])
+
+## Marks after a path cut: each point stays with the piece whose surface it is closest to.
+static func _distribute_marks_by_solid(marks: Array, pieces: Array, centres: Array) -> void:
+	var out: Array = []
+	for i in pieces.size():
+		out.append([])
+	for stroke in marks:
+		var cur := PackedVector3Array()
+		var cur_i := -1
+		for p in stroke:
+			var best := -1
+			var best_d := INF
+			for i in pieces.size():
+				var d: float = (pieces[i].get_meta("solid") as ConvexSolid).sdf(p - centres[i])
+				if d < best_d:
+					best_d = d
+					best = i
+			if best_d > 0.002:
+				best = -1    # in the kerf or off the wood
+			if best != cur_i:
+				if cur_i >= 0 and cur.size() >= 2:
+					out[cur_i].append(cur)
+				cur = PackedVector3Array()
+				cur_i = best
+			if best >= 0:
+				cur.append(p - centres[best])
+		if cur_i >= 0 and cur.size() >= 2:
+			out[cur_i].append(cur)
+	for i in pieces.size():
+		pieces[i].set_meta("marks", out[i])
 		Marks.rebuild(pieces[i])
