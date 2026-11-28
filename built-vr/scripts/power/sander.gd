@@ -31,7 +31,7 @@ func _init() -> void:
 	ToolModels.box(self, Vector3(0.1, 0.05, 0.1), Vector3(0, 0.037, 0), orange)             # body
 	ToolModels.box(self, Vector3(0.05, 0.05, 0.05), Vector3(0, 0.1, -0.005), black)          # palm grip
 	ToolModels.box(self, Vector3(0.05, 0.035, 0.08), Vector3(0, 0.1, 0.07), ToolModels.material(Color(1.0, 0.8, 0.1)))   # battery
-	ToolModels.collider_box(self, PAD, Vector3(0, PAD.y * 0.5, 0))
+	ToolModels.base_plate(self, PAD, Vector3(0, PAD.y * 0.5, 0))
 	ToolModels.collider_box(self, Vector3(0.1, 0.05, 0.1), Vector3(0, 0.037, 0))
 	ToolModels.collider_box(self, Vector3(0.05, 0.05, 0.05), Vector3(0, 0.1, -0.005))
 	_dust = ToolModels.particles(self, Color(0.9, 0.78, 0.55), 40, 0.6, -1.5, 0.8, 0.006)

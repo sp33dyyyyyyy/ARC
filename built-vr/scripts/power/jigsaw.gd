@@ -5,14 +5,13 @@ extends Grabbable
 ## skate sideways. A cut parts the wood when you take it from one edge to another, or all the way round a shape.
 ## Local frame: the shoe's underside is Y = 0, forward (the teeth) is -Z, the blade hangs below the shoe.
 
-const BLADE_LEN := 0.08           # blade below the shoe (max wood thickness)
+const BLADE_LEN := 0.12           # blade below the shoe (max wood thickness: a 4x2 on edge is 97 mm)
 const BLADE_Z := -0.085
 const PORT_LOCAL := Vector3(0.0, 0.085, 0.11)
 const SPIN_UP_S := 0.35
 const MIN_SPIN := 0.9
 const STEP_M := 0.004             # a path point is added each time the blade has moved this far
-const BASE_FEED := 0.15           # m/s through 20 mm softwood at resistance 0.45
-const TEAR_OUT_M := 0.12          # a hand this far to the side (or up) of the saw tears the blade out of the cut
+const TEAR_OUT_M := 0.15          # a hand this far to the side of the saw tears the blade out of the cut
 const MAX_TILT_DEG := 20.0
 const MIN_LOOP_M := 0.12
 const LOOP_CLOSE_M := 0.012
@@ -34,7 +33,6 @@ var _piece: Grabbable
 var _axis_w := Vector3.DOWN
 var _path := PackedVector3Array()
 var _path_len := 0.0
-var _limit := 0.15
 var _groove: MeshInstance3D
 var _locked_out: Grabbable   # a piece the blade was torn out of: no cutting there until the blade is clear
 
@@ -51,7 +49,7 @@ func _init() -> void:
 	ToolModels.box(self, Vector3(0.04, 0.05, 0.2), Vector3(0, 0.118, 0.03), black)                        # top handle
 	ToolModels.box(self, Vector3(0.04, 0.09, 0.035), Vector3(0, 0.075, 0.115), black)                     # rear grip
 	ToolModels.box(self, Vector3(0.055, 0.045, 0.075), Vector3(0, 0.067, 0.115), ToolModels.material(Color(1.0, 0.8, 0.1)))   # battery
-	ToolModels.collider_box(self, Vector3(0.09, 0.006, 0.2), Vector3(0, 0.003, 0.0))
+	ToolModels.base_plate(self, Vector3(0.09, 0.006, 0.2), Vector3(0, 0.003, 0.0))
 	ToolModels.collider_box(self, Vector3(0.07, 0.07, 0.17), Vector3(0, 0.041, 0.0))
 	ToolModels.collider_box(self, Vector3(0.04, 0.09, 0.2), Vector3(0, 0.12, 0.03))
 	_blade = Node3D.new()
@@ -103,7 +101,9 @@ func path_length() -> float:
 func _entry_local() -> Vector3:
 	return Vector3(0, -0.005, BLADE_Z)
 
-# ---------------------------------------------------------------- holding: forward only, no skating
+# ---------------------------------------------------------------- holding: the saw can't skate sideways
+## You cut as fast as you move it. The blade only goes forward along its heading (so you steer by turning the saw);
+## a push to the side is mostly ignored, and a hard pull to the side tears the blade out of the cut.
 func _adjust_target(pos: Vector3, basis: Basis, _dt: float) -> Array:
 	if not is_cutting() or spin < MIN_SPIN:
 		return [pos, basis]
@@ -115,20 +115,15 @@ func _adjust_target(pos: Vector3, basis: Basis, _dt: float) -> Array:
 	heading = (heading - _axis_w * heading.dot(_axis_w)).normalized()
 	var f := plane_d.dot(heading)
 	var lateral := plane_d - heading * f
-	if lateral.length() > TEAR_OUT_M or along_axis.length() > TEAR_OUT_M:
+	if lateral.length() > TEAR_OUT_M:
 		_locked_out = _piece
-		_abort("Torn out of the cut")      # a hard sideways pull or lift rips the blade out
+		_abort("Torn out of the cut")      # a hard sideways pull rips the blade out
 		return [pos, basis]
-	var step := _limit * _dt_cache
-	f = clampf(f, -step, step)            # pushing harder only makes the saw lag behind the hand
-	lateral = lateral.limit_length(0.3 * maxf(f, 0.0) + 0.0008)
+	lateral = lateral.limit_length(0.35 * absf(f) + 0.002)
 	return [cur + heading * f + lateral + along_axis, basis]
-
-var _dt_cache := 1.0 / 72.0
 
 # ---------------------------------------------------------------- per frame
 func _physics_process(dt: float) -> void:
-	_dt_cache = dt
 	super._physics_process(dt)
 	_t += dt
 	var xf := global_transform
@@ -179,14 +174,21 @@ func cut_step(feed_m: float, dt: float) -> Dictionary:
 	var xf := global_transform
 	var entry := xf * _entry_local()
 	var best: Grabbable = null
-	for node in get_tree().get_nodes_in_group("cuttable"):
-		var g := node as Grabbable
-		if g == null or not is_instance_valid(g) or not g.is_inside_tree():
-			continue
-		if g.global_position.distance_to(xf.origin) > 3.6:
-			continue
-		if Cutter.solid_of(g).contains(g.global_transform.affine_inverse() * entry):
-			best = g
+	# the blade is judged to be in the wood if a point just under the shoe, or one a little deeper (the saw is not
+	# pressed hard onto the wood), is inside a piece
+	for probe in [_entry_local(), Vector3(0, -0.012, BLADE_Z)]:
+		var pw: Vector3 = xf * probe
+		for node in get_tree().get_nodes_in_group("cuttable"):
+			var g := node as Grabbable
+			if g == null or not is_instance_valid(g) or not g.is_inside_tree():
+				continue
+			if g.global_position.distance_to(xf.origin) > 3.6:
+				continue
+			if Cutter.solid_of(g).contains(g.global_transform.affine_inverse() * pw):
+				best = g
+				entry = pw
+				break
+		if best != null:
 			break
 	if best == null:
 		_locked_out = null
@@ -228,13 +230,11 @@ func cut_step(feed_m: float, dt: float) -> Dictionary:
 	last_status = "Cutting - %d cm, take it to an edge or all the way round" % roundi(_path_len * 100.0)
 	return result
 
-func _begin(g: Grabbable, axis_w: Vector3, thickness: float) -> void:
+func _begin(g: Grabbable, axis_w: Vector3, _thickness: float) -> void:
 	_piece = g
 	_axis_w = axis_w
 	_path = PackedVector3Array()
 	_path_len = 0.0
-	var res := float(MaterialDB.get_material(g.get_meta("material_id", "")).get("cutting_resistance", 0.5))
-	_limit = maxf(BASE_FEED * (0.02 / maxf(thickness, 0.008)) / (res / 0.45), 0.02)
 
 func _finish(closed: bool) -> Dictionary:
 	var result := {"engaged": false, "completed": false, "pieces": []}

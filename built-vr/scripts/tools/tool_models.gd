@@ -130,3 +130,23 @@ static func particles(parent: Node3D, color: Color, amount: int, speed: float, g
 	p.mesh = q
 	parent.add_child(p)
 	return p
+
+## A tool's flat base (saw shoe, sander pad, router plate): the collision is a slab whose edges slope up, so when it
+## meets the edge of a board it rides up onto it instead of shoving the board away. `size` is the slab, `pos` its centre.
+static func base_plate(body: Node3D, size: Vector3, pos: Vector3, bevel := 0.012) -> CollisionShape3D:
+	var hx := size.x * 0.5
+	var hz := size.z * 0.5
+	var b := minf(bevel, minf(hx, hz) * 0.9)
+	var pts := PackedVector3Array([
+		Vector3(-hx + b, -size.y * 0.5, -hz + b), Vector3(hx - b, -size.y * 0.5, -hz + b),
+		Vector3(hx - b, -size.y * 0.5, hz - b), Vector3(-hx + b, -size.y * 0.5, hz - b),
+		Vector3(-hx, size.y * 0.5, -hz), Vector3(hx, size.y * 0.5, -hz),
+		Vector3(hx, size.y * 0.5, hz), Vector3(-hx, size.y * 0.5, hz)])
+	var cs := CollisionShape3D.new()
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = pts
+	shape.margin = 0.0005     # a thin slab: the default margin would float it off the wood
+	cs.shape = shape
+	cs.position = pos
+	body.add_child(cs)
+	return cs

@@ -14,7 +14,8 @@ const BASE_FEED := 0.6          # m/s through 40 mm softwood at resistance 0.45
 const SPIN_UP_S := 0.4
 const MIN_SPIN := 0.9
 const MIN_FEED := 0.002
-const GUIDE := {"clamp_depth": false, "margin": 0.0, "lateral_release_m": 0.06, "tilt_release_deg": 25.0, "lift_release_m": 1.0e9}
+const LEAD := 0.04            # how far ahead of the cut the blade may be pushed
+const GUIDE := {"clamp_depth": true, "margin": 0.0, "lateral_release_m": 0.06, "tilt_release_deg": 25.0, "lift_release_m": 1.0e9}
 
 var battery := BatteryPort.new()
 var depth_index := -1      # -1 = automatic: the blade sets itself just deeper than the wood is thick (up to 65 mm)
@@ -34,6 +35,7 @@ var _guide_kerf: CutProgress
 var _locked_out: Grabbable
 var _idle := 0.0
 var _depth_btn_prev := false
+var _bog_left := 0.0       # seconds the saw has recently been held back by the cut (pushed too fast)
 
 func _init() -> void:
 	super._init()
@@ -47,7 +49,7 @@ func _init() -> void:
 	ToolModels.box(self, Vector3(0.05, 0.05, 0.14), Vector3(-0.075, 0.125, 0.04), black)           # top handle
 	ToolModels.box(self, Vector3(0.045, 0.1, 0.04), Vector3(-0.075, 0.1, 0.11), black)             # rear grip
 	ToolModels.box(self, Vector3(0.06, 0.05, 0.09), Vector3(-0.075, 0.05, 0.13), ToolModels.material(Color(1.0, 0.8, 0.1)))   # battery
-	ToolModels.collider_box(self, Vector3(0.15, 0.006, 0.27), Vector3(-0.035, 0.003, 0.02))
+	ToolModels.base_plate(self, Vector3(0.15, 0.006, 0.27), Vector3(-0.035, 0.003, 0.02))
 	ToolModels.collider_box(self, Vector3(0.09, 0.09, 0.15), Vector3(-0.075, 0.06, 0.0))
 	ToolModels.collider_box(self, Vector3(0.05, 0.1, 0.14), Vector3(-0.075, 0.12, 0.07))
 	_blade_pivot = Node3D.new()
@@ -106,7 +108,11 @@ func depth_label() -> String:
 
 ## What the label shows: a short "Cut through!" message stays up for a moment after a cut parts.
 func status_text() -> String:
-	return _flash_text if _flash_left > 0.0 else last_status
+	if _flash_left > 0.0:
+		return _flash_text
+	if _bog_left > 0.0 and is_guided():
+		return "Too fast - ease off"
+	return last_status
 
 func blade_center_y() -> float:
 	return BLADE_R - depth_m()
@@ -130,13 +136,18 @@ func blade_samples() -> Array:
 func _adjust_target(pos: Vector3, basis: Basis, _dt: float) -> Array:
 	if not is_guided():
 		return [pos, basis]
-	var r := KerfGuide.constrain(_guide_piece.global_transform, _guide_kerf, Transform3D(basis, pos), Vector3.ZERO, GUIDE)
+	var p := GUIDE.duplicate()
+	var lead: float = _guide_kerf.lead_offset
+	p["margin"] = (0.0 if is_nan(lead) else lead) + LEAD     # the blade may not get further ahead of the cut than this
+	var r := KerfGuide.constrain(_guide_piece.global_transform, _guide_kerf, Transform3D(basis, pos), Vector3(0, blade_center_y(), 0), p)
 	if r["released"]:
 		_locked_out = _guide_piece
 		_guide_piece = null
 		_guide_kerf = null
 		return [pos, basis]
 	var t: Transform3D = r["transform"]
+	if t.origin.distance_to(pos) > 0.015:
+		_bog_left = 0.3
 	return [t.origin, t.basis]
 
 func _overlaps(piece: Grabbable) -> bool:
@@ -193,6 +204,7 @@ func _physics_process(dt: float) -> void:
 	_dust.emitting = r["gained"] > 0.0
 	_label.visible = is_held()
 	_flash_left = maxf(_flash_left - dt, 0.0)
+	_bog_left = maxf(_bog_left - dt, 0.0)
 	var shown := msg if msg != "" else status_text()
 	_label.text = "18 V  %d%%\nDepth %s%s" % [battery.percent(), depth_label(), ("\n" + shown) if shown != "" else ""]
 
@@ -234,6 +246,16 @@ func cut_step(feed_m: float, dt: float) -> Dictionary:
 			best = g
 			best_inside = samples.size()
 			best_samples = samples
+	if best == null and is_guided() and _guide_kerf.depth >= 0.8 * _guide_kerf.extent and _guide_kerf.through:
+		var inv_g := _guide_piece.global_transform.affine_inverse()
+		var centre_l: Vector3 = inv_g * (xf * Vector3(0, blade_center_y(), 0))
+		if centre_l.dot(_guide_kerf.dir) >= _guide_kerf.s0 + _guide_kerf.extent - 0.03:
+			_guide_kerf.depth = _guide_kerf.extent       # the blade has come out of the far side: that is a finished cut
+			var done_piece := _guide_piece
+			var done_kerf := _guide_kerf
+			result.engaged = true
+			_part(done_piece, done_kerf, result)
+			return result
 	if best == null:
 		_idle += dt
 		if _idle > 0.3:
@@ -278,12 +300,15 @@ func cut_step(feed_m: float, dt: float) -> Dictionary:
 		for v in solid2.vertices():
 			lo = minf(lo, v.dot(dir_l))
 		kerf.back_gap = maxf(kerf.s0 - lo, 0.0)
+		kerf.lead_offset = (xb.affine_inverse() * (xf * Vector3(0, blade_center_y(), 0))).dot(dir_l) - kerf.s0
 		best.kerfs.append(kerf)
 		kerf_index = best.kerfs.size() - 1
 	if depth_index < 0 and best.kerfs.size() > 0 and kerf == best.kerfs[best.kerfs.size() - 1] and kerf.depth <= 0.0:
 		_auto_depth = clampf(thickness + 0.004, DEPTHS[0], DEPTHS[DEPTHS.size() - 1])   # set itself to the wood as the cut starts
 		_blade_pivot.position.y = blade_center_y()
 	kerf.through = depth_m() >= thickness - 0.002
+	if is_nan(kerf.lead_offset):     # picking up an old groove: stay where the saw is now
+		kerf.lead_offset = (xb.affine_inverse() * (xf * Vector3(0, blade_center_y(), 0))).dot(dir_l) - kerf.s0 - kerf.depth
 	_guide_piece = best
 	_guide_kerf = kerf
 	var res := float(MaterialDB.get_material(best.get_meta("material_id", "")).get("cutting_resistance", 0.5))
@@ -300,23 +325,27 @@ func cut_step(feed_m: float, dt: float) -> Dictionary:
 	if last_status == "":
 		last_status = "Cutting %d%%" % roundi(100.0 * kerf.depth / maxf(kerf.extent, 0.001))
 	if kerf.is_complete():
-		if not kerf.through:
-			last_status = "Blade too shallow to cut through - raise the depth (B)"
-		elif kerf.back_gap > 0.02:
-			last_status = "Start the cut at the edge to part it"
-		else:
-			var n_world := (best.global_transform.basis * kerf.n).normalized()
-			var p_world := best.to_global(kerf.n * kerf.d)
-			var pieces := Cutter.cut(best, n_world, p_world)
-			if pieces.size() > 0:
-				result.completed = true
-				result.pieces = pieces
-				last_status = "Cut through!"
-				_flash_text = "Cut through!"
-				_flash_left = 1.5
-				_guide_piece = null
-				_guide_kerf = null
-			else:
-				last_status = "Object limit reached - delete something" if ObjectBudget.active() >= ObjectBudget.limit else "The cut did not part the wood"
-				best.kerfs.erase(kerf)
+		_part(best, kerf, result)
 	return result
+
+## The cut has gone all the way: part the piece if the blade was deep enough and the cut began at an edge.
+func _part(piece: Grabbable, kerf: CutProgress, result: Dictionary) -> void:
+	if not kerf.through:
+		last_status = "Blade too shallow to cut through - raise the depth (B)"
+	elif kerf.back_gap > 0.02:
+		last_status = "Start the cut at the edge to part it"
+	else:
+		var n_world := (piece.global_transform.basis * kerf.n).normalized()
+		var p_world := piece.to_global(kerf.n * kerf.d)
+		var pieces := Cutter.cut(piece, n_world, p_world)
+		if pieces.size() > 0:
+			result.completed = true
+			result.pieces = pieces
+			last_status = "Cut through!"
+			_flash_text = "Cut through!"
+			_flash_left = 1.5
+			_guide_piece = null
+			_guide_kerf = null
+		else:
+			last_status = "Object limit reached - delete something" if ObjectBudget.active() >= ObjectBudget.limit else "The cut did not part the wood"
+			piece.kerfs.erase(kerf)

@@ -50,7 +50,7 @@ func _init() -> void:
 	ToolModels.box(self, Vector3(0.03, 0.03, 0.03), Vector3(-0.075, 0.115, 0), black)      # knobs
 	ToolModels.box(self, Vector3(0.03, 0.03, 0.03), Vector3(0.075, 0.115, 0), black)
 	ToolModels.box(self, Vector3(0.05, 0.03, 0.07), Vector3(0, 0.135, 0.06), ToolModels.material(Color(1.0, 0.8, 0.1)))   # battery
-	ToolModels.collider_box(self, Vector3(0.13, 0.012, 0.13), Vector3(0, 0.006, 0))
+	ToolModels.base_plate(self, Vector3(0.13, 0.012, 0.13), Vector3(0, 0.006, 0))
 	ToolModels.collider_box(self, Vector3(0.09, 0.13, 0.09), Vector3(0, 0.077, 0))
 	_bit = ToolModels.box(self, Vector3(BIT_R * 2.0, depth_m(), BIT_R * 2.0), Vector3(0, -depth_m() * 0.5, 0), steel)
 	_dust = ToolModels.particles(self, Color(0.9, 0.78, 0.55), 40, 0.8, -2.0, 0.7, 0.006)
