@@ -12,10 +12,9 @@ const TEETH := [
 	Vector3(0, TEETH_Y, -0.14), Vector3(0, TEETH_Y, -0.22), Vector3(0, TEETH_Y, -0.30),
 	Vector3(0, TEETH_Y, -0.38), Vector3(0, TEETH_Y, -0.46)]
 const REF_LOCAL := Vector3(0, TEETH_Y, -0.30)
-const BLADE_POINTS := [
-	Vector3(0, TEETH_Y, -0.06), Vector3(0, TEETH_Y, -0.2), Vector3(0, TEETH_Y, -0.35), Vector3(0, TEETH_Y, -0.49),
-	Vector3(0, 0.0, -0.06), Vector3(0, 0.0, -0.2), Vector3(0, 0.0, -0.35), Vector3(0, 0.0, -0.49),
-	Vector3(0, 0.04, -0.2), Vector3(0, 0.04, -0.35)]
+const BLADE_Z_FROM := -0.05
+const BLADE_Z_TO := -0.50
+const BLADE_STEP := 0.02     # denser than the narrowest board is thick, so the blade cannot slip between samples
 const REACH := 3.6
 const MAX_KERFS := 4
 const MIN_STROKE_TO_START := 0.002
@@ -31,6 +30,7 @@ var _label: Label3D
 var _guide_piece: Grabbable
 var _guide_kerf: CutProgress
 var _exceptions: Array = []
+var _locked_out: Grabbable   # a piece the saw was torn out of: no guiding or cutting there until the blade is clear of it
 
 func _init() -> void:
 	super._init()
@@ -94,7 +94,7 @@ func _adjust_target(pos: Vector3, basis: Basis, _dt: float) -> Array:
 		return [pos, basis]
 	var r := KerfGuide.constrain(_guide_piece.global_transform, _guide_kerf, Transform3D(basis, pos), REF_LOCAL, GUIDE)
 	if r["released"]:
-		_end_guide()
+		_end_guide(true)
 		return [pos, basis]
 	var t: Transform3D = r["transform"]
 	return [t.origin, t.basis]
@@ -108,7 +108,9 @@ func _begin_guide(piece: Grabbable, kerf: CutProgress) -> void:
 		add_collision_exception_with(piece)
 		_exceptions.append(piece)
 
-func _end_guide() -> void:
+func _end_guide(torn_out := false) -> void:
+	if torn_out and is_instance_valid(_guide_piece):
+		_locked_out = _guide_piece
 	_guide_piece = null
 	_guide_kerf = null
 
@@ -125,9 +127,12 @@ func _overlaps(piece: Grabbable) -> bool:
 	var solid := Cutter.solid_of(piece)
 	var inv := piece.global_transform.affine_inverse()
 	var xf := global_transform
-	for p in BLADE_POINTS:
-		if solid.contains(inv * (xf * p)):
-			return true
+	var z := BLADE_Z_FROM
+	while z >= BLADE_Z_TO:
+		for y in [TEETH_Y, -0.03, 0.0, 0.04]:
+			if solid.contains(inv * (xf * Vector3(0, y, z))):
+				return true
+		z -= BLADE_STEP
 	return false
 
 # ------------------------------------------------------------------ sawing
@@ -144,6 +149,7 @@ func _physics_process(dt: float) -> void:
 		_dust.emitting = false
 		_label.visible = false
 		_end_guide()
+		_locked_out = null
 		return
 	var r := saw_step(stroke)
 	_dust.emitting = r.gained > 0.0
@@ -163,6 +169,12 @@ func _physics_process(dt: float) -> void:
 func saw_step(stroke_m: float) -> Dictionary:
 	var result := {"engaged": false, "gained": 0.0, "completed": false, "pieces": []}
 	last_status = ""
+	if _locked_out != null:
+		if not is_instance_valid(_locked_out) or not _overlaps(_locked_out):
+			_locked_out = null
+		else:
+			last_status = "Pull the saw clear of the wood"
+			return result
 	var xf := global_transform
 	var best: Grabbable = null
 	var best_inside := 0
