@@ -89,6 +89,10 @@ static func _build_catalogue() -> void:
 				"size_text": "%d x %d x %d mm" % [int(sz.x), int(sz.y), t]})
 	_add_tools()
 
+static func fastener_defs() -> Array:
+	_load()
+	return _cache.get("fasteners", [])
+
 static func tool_def(tool_id: String) -> Dictionary:
 	_load()
 	for t in _cache.get("tools", []):

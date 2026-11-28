@@ -215,5 +215,55 @@
       "size_text": "900 x 450 x 750 mm",
       "description": "Standard trestle. Lay a bar across two of them to saw it with the offcut free to fall."
     }
+  ],
+  "fasteners": [
+    {
+      "id": "nail_50",
+      "name": "Round wire nail 50 x 2.8 mm",
+      "kind": "nail",
+      "length_mm": 50,
+      "diameter_mm": 2.8,
+      "head_mm": 6.0,
+      "shear_n": 380,
+      "withdrawal_n": 130,
+      "pitch_mm": 0,
+      "mass_g": 2.4
+    },
+    {
+      "id": "nail_75",
+      "name": "Round wire nail 75 x 3.1 mm",
+      "kind": "nail",
+      "length_mm": 75,
+      "diameter_mm": 3.1,
+      "head_mm": 6.6,
+      "shear_n": 520,
+      "withdrawal_n": 210,
+      "pitch_mm": 0,
+      "mass_g": 4.5
+    },
+    {
+      "id": "screw_4x40",
+      "name": "Wood screw 4.0 x 40 mm",
+      "kind": "screw",
+      "length_mm": 40,
+      "diameter_mm": 4.0,
+      "head_mm": 8.0,
+      "shear_n": 650,
+      "withdrawal_n": 750,
+      "pitch_mm": 1.75,
+      "mass_g": 4.0
+    },
+    {
+      "id": "screw_5x60",
+      "name": "Decking screw 5.0 x 60 mm",
+      "kind": "screw",
+      "length_mm": 60,
+      "diameter_mm": 5.0,
+      "head_mm": 10.0,
+      "shear_n": 950,
+      "withdrawal_n": 1150,
+      "pitch_mm": 2.3,
+      "mass_g": 9.0
+    }
   ]
 }

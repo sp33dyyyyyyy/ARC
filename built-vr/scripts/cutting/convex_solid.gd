@@ -95,6 +95,19 @@ func contains(p: Vector3) -> bool:
 			return false
 	return true
 
+## Distance from `origin` (inside or on the surface) along `dir` until the ray leaves the solid.
+func ray_exit(origin: Vector3, dir: Vector3) -> float:
+	var d := dir.normalized()
+	var best := INF
+	for f in faces:
+		var n := _normal(f)
+		var nd := n.dot(d)
+		if nd <= 1e-9:
+			continue
+		var t := (n.dot(f[0]) - n.dot(origin)) / nd
+		best = minf(best, maxf(t, 0.0))
+	return 0.0 if best == INF else best
+
 func translate(offset: Vector3) -> void:
 	for i in faces.size():
 		var f: PackedVector3Array = faces[i]
