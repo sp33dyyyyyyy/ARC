@@ -1,0 +1,185 @@
+class_name WristPanel
+extends Node3D
+## Wrist-mounted tablet: a SubViewport shown on a quad, clicked with a pointer ray from the
+## other controller (trigger = click, stick = scroll). Child of the wrist controller.
+
+const SIZE_M := Vector2(0.36, 0.27)
+const VP_SIZE := Vector2i(1024, 768)
+
+var viewport: SubViewport
+var catalogue: CatalogueTab
+var settings_tab: SettingsTab
+var quad: MeshInstance3D
+
+var _spawner: Spawner
+var _pointer: XRController3D
+var _rig: XRRig
+var _grab_fn: Callable
+var _line: MeshInstance3D
+var _trigger_down := false
+var _scroll_cooldown := 0.0
+var _open := true
+var _last_uv := PanelPointer.MISS
+
+func setup(spawner: Spawner, spawn_parent: Node3D, world: World, rig: XRRig, pointer: XRController3D, grab_fn: Callable) -> void:
+	_spawner = spawner
+	_rig = rig
+	_pointer = pointer
+	_grab_fn = grab_fn
+
+	viewport = SubViewport.new()
+	viewport.size = VP_SIZE
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport.transparent_bg = false
+	viewport.gui_disable_input = false
+	add_child(viewport)
+
+	var root := PanelContainer.new()
+	root.theme = UITheme.make()
+	root.add_theme_stylebox_override("panel", UITheme.panel_style())
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	viewport.add_child(root)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 18)
+	root.add_child(margin)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	margin.add_child(col)
+	var tabs := HBoxContainer.new()
+	var title := Label.new()
+	title.text = "BUILT VR"
+	title.modulate = UITheme.ORANGE
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tabs.add_child(title)
+	for t in ["catalogue", "settings"]:
+		var b := UITheme.button(t.capitalize(), 200)
+		b.pressed.connect(show_tab.bind(t))
+		tabs.add_child(b)
+	col.add_child(tabs)
+
+	var spawn_point := func() -> Vector3:
+		if _pointer == null or not _pointer.is_inside_tree():
+			return Vector3(0, 0.6, -1.2)
+		var p := _pointer.global_position + (-_pointer.global_basis.z) * 0.7
+		if catalogue != null and catalogue.spawn_in_hand:
+			p = _pointer.global_position
+		p.y = maxf(p.y, 0.4)
+		return p
+	catalogue = CatalogueTab.new()
+	catalogue.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	catalogue.setup(spawner, spawn_parent, spawn_point)
+	catalogue.spawned.connect(_on_spawned)
+	col.add_child(catalogue)
+	settings_tab = SettingsTab.new()
+	settings_tab.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	settings_tab.setup(world, self)
+	settings_tab.visible = false
+	col.add_child(settings_tab)
+
+	quad = MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = SIZE_M
+	quad.mesh = qm
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_texture = viewport.get_texture()
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	quad.material_override = mat
+	add_child(quad)
+
+	_line = MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.002
+	cm.bottom_radius = 0.002
+	cm.height = 1.0
+	_line.mesh = cm
+	var lm := StandardMaterial3D.new()
+	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lm.albedo_color = UITheme.ORANGE
+	_line.material_override = lm
+	_line.visible = false
+	_line.top_level = true
+	add_child(_line)
+
+func is_open() -> bool:
+	return _open
+
+func set_open(on: bool) -> void:
+	_open = on
+	visible = on
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	if not on:
+		_line.visible = false
+		if _rig != null:
+			_rig.input_blocked = false
+
+func show_tab(name: String) -> void:
+	catalogue.visible = name == "catalogue"
+	settings_tab.visible = name == "settings"
+
+func _on_spawned(objects: Array) -> void:
+	if catalogue.spawn_in_hand and not objects.is_empty() and _grab_fn.is_valid():
+		_grab_fn.call(objects[0])
+
+func _physics_process(dt: float) -> void:
+	if not _open or _pointer == null or not _pointer.get_is_active():
+		_line.visible = false
+		return
+	var origin := _pointer.global_position
+	var dir := -_pointer.global_basis.z
+	var uv := PanelPointer.hit_uv(origin, dir, quad.global_transform, SIZE_M)
+	var trigger := _pointer.get_float("trigger") > 0.7
+	var pressed_now := trigger and not _trigger_down
+	var released_now := (not trigger) and _trigger_down
+	_trigger_down = trigger
+	if _rig != null:
+		_rig.input_blocked = uv != PanelPointer.MISS
+	if uv == PanelPointer.MISS:
+		_line.visible = false
+		if _last_uv != PanelPointer.MISS:
+			_send_motion(Vector2(-10, -10))  # leave the panel: clear hover
+		_last_uv = uv
+		if pressed_now and catalogue.delete_mode:
+			_delete_at(origin, dir)
+		return
+	var pos := Vector2(uv.x * VP_SIZE.x, uv.y * VP_SIZE.y)
+	_send_motion(pos)
+	if pressed_now or released_now:
+		var ev := InputEventMouseButton.new()
+		ev.position = pos
+		ev.global_position = pos
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = pressed_now
+		ev.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed_now else 0
+		viewport.push_input(ev, true)
+		if pressed_now:
+			_pointer.trigger_haptic_pulse("haptic", 0.0, 0.3 * float(Settings.get_value("haptics")), 0.03, 0.0)
+	_scroll_cooldown -= dt
+	var sy := _pointer.get_vector2("primary").y
+	if absf(sy) > 0.5 and _scroll_cooldown <= 0.0:
+		_scroll_cooldown = 0.08
+		var w := InputEventMouseButton.new()
+		w.position = pos
+		w.button_index = MOUSE_BUTTON_WHEEL_UP if sy > 0 else MOUSE_BUTTON_WHEEL_DOWN
+		w.pressed = true
+		viewport.push_input(w, true)
+	_last_uv = uv
+	var hit_world := quad.global_transform * Vector3((uv.x - 0.5) * SIZE_M.x, (0.5 - uv.y) * SIZE_M.y, 0.0)
+	var length := origin.distance_to(hit_world)
+	_line.global_transform = Transform3D(Basis.looking_at(dir, Vector3.UP) * Basis(Vector3.RIGHT, PI / 2.0), origin + dir * length * 0.5)
+	_line.scale = Vector3(1, length, 1)
+	_line.visible = true
+
+func _send_motion(pos: Vector2) -> void:
+	var m := InputEventMouseMotion.new()
+	m.position = pos
+	m.global_position = pos
+	viewport.push_input(m, true)
+
+func _delete_at(origin: Vector3, dir: Vector3) -> void:
+	var q := PhysicsRayQueryParameters3D.create(origin, origin + dir * 5.0)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty() and hit["collider"] is Grabbable:
+		_spawner.delete(hit["collider"])
+		_pointer.trigger_haptic_pulse("haptic", 0.0, 0.6 * float(Settings.get_value("haptics")), 0.08, 0.0)

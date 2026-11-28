@@ -1,0 +1,27 @@
+extends RefCounted
+
+func run() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var world := World.new()
+	tree.root.add_child(world)
+	var parent := Node3D.new()
+	tree.root.add_child(parent)
+	var panel := WristPanel.new()
+	tree.root.add_child(panel)
+	panel.setup(Spawner.new(), parent, world, null, null, Callable())
+	T.truthy(panel.catalogue != null, "panel has a catalogue tab")
+	T.truthy(panel.settings_tab != null, "panel has a settings tab")
+	T.eq(panel.viewport.size, Vector2i(1024, 768), "panel render size")
+	T.eq(panel.is_open(), true, "panel starts open")
+	panel.set_open(false)
+	T.eq(panel.visible, false, "closed panel is hidden")
+	T.eq(panel.viewport.render_target_update_mode, SubViewport.UPDATE_DISABLED, "closed panel stops rendering")
+	panel.set_open(true)
+	T.eq(panel.viewport.render_target_update_mode, SubViewport.UPDATE_ALWAYS, "open panel renders")
+	panel.show_tab("settings")
+	T.eq(panel.settings_tab.visible, true, "settings tab shown")
+	T.eq(panel.catalogue.visible, false, "catalogue hidden while settings shown")
+	T.eq(PanelPointer.hit_uv(Vector3(0, 0, 1), Vector3(0, 0, -1), Transform3D.IDENTITY, WristPanel.SIZE_M), Vector2(0.5, 0.5), "panel size constant is usable for pointer maths")
+	panel.queue_free()
+	parent.queue_free()
+	world.queue_free()

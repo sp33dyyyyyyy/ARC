@@ -7,6 +7,7 @@ signal hand_added(hand: XRController3D)
 var camera: XRCamera3D
 var left: XRController3D
 var right: XRController3D
+var input_blocked := false   ## set by UI panels so the stick scrolls instead of turning
 var _snap_armed := true
 var _vignette_mat: ShaderMaterial
 var _vignette_amount := 0.0
@@ -59,7 +60,8 @@ func _physics_process(dt: float) -> void:
 			moved = true
 	else:
 		_update_teleport(move_c, stick)
-	_update_turn(turn_c.get_vector2("primary").x, dt)
+	if not input_blocked:
+		_update_turn(turn_c.get_vector2("primary").x, dt)
 	_vignette_amount = move_toward(_vignette_amount, 0.6 if moved else 0.0, dt * 2.0)
 	_vignette_mat.set_shader_parameter("strength", _vignette_amount)
 

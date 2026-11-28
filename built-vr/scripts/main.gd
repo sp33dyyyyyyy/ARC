@@ -4,9 +4,13 @@ extends Node3D
 
 var world: World
 var overlay: PerfOverlay
+var spawner := Spawner.new()
+var panel: WristPanel
+var hands := {}
 var _rig: Node3D
 var _xr_active := false
 var _toggle_latch := false
+var _panel_latch := false
 
 func _ready() -> void:
 	_xr_active = XRBootstrap.try_start(XRServer.find_interface("OpenXR"))
@@ -21,8 +25,17 @@ func _ready() -> void:
 		add_child(rig)
 		_rig = rig
 		head = rig.head()
-		for c in [rig.left, rig.right]:
-			_add_xr_hand(c)
+		hands[&"left"] = _add_xr_hand(rig.left)
+		hands[&"right"] = _add_xr_hand(rig.right)
+		var lefty: bool = Settings.get_value("left_handed")
+		var wrist: XRController3D = rig.right if lefty else rig.left
+		var pointer: XRController3D = rig.left if lefty else rig.right
+		var pointer_hand: Hand = hands[&"left"] if lefty else hands[&"right"]
+		panel = WristPanel.new()
+		wrist.add_child(panel)
+		panel.position = Vector3(0.0, 0.10, -0.02)
+		panel.rotation_degrees = Vector3(-60.0, 0.0, 0.0)
+		panel.setup(spawner, self, world, rig, pointer, pointer_hand.grab_object)
 	else:
 		var rig := DesktopRig.new()
 		add_child(rig)
@@ -35,13 +48,13 @@ func _ready() -> void:
 	overlay = PerfOverlay.new()
 	head.add_child(overlay)
 	_add_help_label()
-	_spawn_test_pieces()
 	Quality.apply(String(Settings.get_value("quality")), get_viewport(), world)
 
-func _add_xr_hand(c: XRController3D) -> void:
+func _add_xr_hand(c: XRController3D) -> Hand:
 	var h := Hand.new()
 	h.attach_xr(c)
 	_add_hand_model(h)
+	return h
 
 func _add_hand_model(parent: Node3D) -> void:
 	var m := MeshInstance3D.new()
@@ -57,7 +70,7 @@ func _add_hand_model(parent: Node3D) -> void:
 
 func _add_help_label() -> void:
 	var l := Label3D.new()
-	l.text = "BUILT VR  (early build)\nGrip: grab   Left stick: move   Right stick: turn\nBoth stick clicks: stats\nGrab the timber, feel the weight, throw it."
+	l.text = "BUILT VR  (early build)\nGrip: grab   Left stick: move   Right stick: turn\nX (left controller): show/hide the spawner tablet\nRight trigger: click the tablet   Both stick clicks: stats"
 	l.font_size = 48
 	l.pixel_size = 0.002
 	l.modulate = Color(0.95, 0.95, 0.95)
@@ -65,27 +78,25 @@ func _add_help_label() -> void:
 	l.position = Vector3(0.0, 1.7, -2.8)
 	add_child(l)
 
-func _spawn_test_pieces() -> void:
-	var specs := [
-		[TimberFactory.build("c16", "4x2", 2400.0), Vector3(-0.8, 0.1, -1.6)],
-		[TimberFactory.build("cls", "3x2", 1800.0), Vector3(-0.2, 0.1, -1.6)],
-		[TimberFactory.build("c24", "4x4", 1200.0), Vector3(0.4, 0.1, -1.6)],
-		[TimberFactory.sheet("plywood", 18.0), Vector3(0.0, 0.3, -2.6)],
-	]
-	for s in specs:
-		var piece: Grabbable = s[0]
-		if piece != null:
-			piece.position = s[1]
-			add_child(piece)
-
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and event.keycode == KEY_F3:
-		overlay.visible = not overlay.visible
+	if event is InputEventKey and event.pressed:
+		match event.keycode:
+			KEY_F3:
+				overlay.visible = not overlay.visible
+			KEY_1, KEY_2, KEY_3:  # desktop testing: spawn a C16 4x2, a CLS 3x2 or an 18 mm plywood sheet
+				var id: String = {KEY_1: "timber:c16:4x2", KEY_2: "timber:cls:3x2", KEY_3: "sheet:plywood:18"}[event.keycode]
+				var at: Vector3 = _rig.global_position + (-_rig.global_basis.z) * 1.5 + Vector3(0, 0.6, 0)
+				spawner.spawn(ItemDB.catalogue_entry(id), 2400.0, 1, self, at)
 
 func _physics_process(_dt: float) -> void:
 	if not _xr_active:
 		return
 	var rig := _rig as XRRig
+	var wrist_hand: XRController3D = rig.right if Settings.get_value("left_handed") else rig.left
+	var toggle_now: bool = wrist_hand.is_button_pressed("ax_button")
+	if toggle_now and not _panel_latch and panel != null:
+		panel.set_open(not panel.is_open())
+	_panel_latch = toggle_now
 	var both: bool = rig.left.is_button_pressed("primary_click") and rig.right.is_button_pressed("primary_click")
 	if both and not _toggle_latch:
 		overlay.visible = not overlay.visible

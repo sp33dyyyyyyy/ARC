@@ -40,6 +40,13 @@ func _physics_process(_dt: float) -> void:
 		_held = null
 	_was_gripping = gripping
 
+## Used by the spawner to place a new piece straight into this hand.
+func grab_object(g: Grabbable) -> void:
+	_release()
+	_held = g
+	g.grab(self)
+	_pulse(clampf(0.2 + g.mass / 40.0, 0.0, 1.0), 0.08)
+
 func _try_grab() -> void:
 	var best: Grabbable = null
 	var best_d := INF
