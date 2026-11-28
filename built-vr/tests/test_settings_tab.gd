@@ -32,6 +32,10 @@ func run() -> void:
 	tab.toggles["seated"].pressed.emit()
 	T.eq(Settings.get_value("seated"), before, "seated toggles back")
 
+	T.eq(Settings.get_value("battery_infinite"), false, "batteries drain by default")
+	tab.toggles["battery_infinite"].pressed.emit()
+	T.eq(Settings.get_value("battery_infinite"), true, "infinite batteries toggles on")
+	tab.toggles["battery_infinite"].pressed.emit()
 	T.eq(Settings.get_value("inspection"), false, "stress view starts off")
 	tab.toggles["inspection"].pressed.emit()
 	T.eq(Settings.get_value("inspection"), true, "stress view toggles on")

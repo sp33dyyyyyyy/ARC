@@ -24,5 +24,13 @@ Nominal vs finished sizes use common UK stock sizes (CLS 38 x 63/89 mm; regulari
 - Joints: one fastener leaves rotation about its own axis free (a hinge); two at least 30 mm apart lock all rotation. Joint load is the weight of the part that loses all support if that joint fails, plus things resting on it, times 1.5 while moving fast. It does not share load between parallel paths, so redundant paths read as zero load, and it does not model bending moments or fastener rotation: a rigid joint holds as long as its total capacity is not exceeded.
 - Not yet modelled: pilot holes, drill torque, bolts and brackets, glued joints, impact damage from falling pieces, splitting along the grain from driving, creaking and warning sounds.
 
+## Power tools and the saw rework (milestone 4): approximations
+- Hand saw: the blade collides with timber, so it rests on the wood. A groove starts on a push stroke with the teeth on the surface (within 4 mm); from then on the saw is steered by the groove (plane and depth) and released only by lifting out or a 6 cm / 28 degree pull. Progress needs the teeth at the bottom of the cut.
+- Smooth materials: boards, sheets and equipment follow the hand with a critically damped spring (gain 12 per second light, 6 heavy), acceleration-limited (60 m/s2 light, 25 heavy) and the same weight-based speed cap. Tools keep the stiff grip.
+- Battery: a full 2 Ah pack gives 720 s of full trigger; 4 Ah doubles it. Charger 1% per second. These are game values.
+- Drilling: 14 mm/s x trigger x sqrt(6 mm / bit diameter) / (cutting resistance / 0.45). Not measured against real drills. Holes are cylinders recorded on the piece with a dark mouth drawn; they are lost if the piece is cut. A pilot hole 45-90% of a screw's diameter prevents splitting and keeps full hold; bigger than the screw leaves it loose (40%).
+- Drill driver 8 turns per second at full trigger; manual screwdriver 3 turns per second. Both stop with the screw head flush.
+- Circular saw: feed limit 0.6 m/s x (40 mm / thickness) / (resistance / 0.45); the blade plane through its origin; the cut parts the piece only if the blade depth is at least the wood thickness and the cut started within 2 cm of the piece's end (a travelling cut cannot yet part a piece from the middle). A jigsaw is not included: curved cuts need non-convex pieces, which the cutting system does not support yet.
+
 ## Not yet researched
 Hand saw mechanics, screw/nail behaviour, structural limits and tool animations are researched when those systems are built (later plans).

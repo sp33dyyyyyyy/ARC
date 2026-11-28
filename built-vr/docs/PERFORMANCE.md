@@ -33,3 +33,6 @@ Saw (1.6k vertices) and tape measure (1.5k vertices) use 1024 px PBR textures (a
 
 ## Fasteners and joints (milestone 3)
 Embedded fasteners are plain meshes on their host piece (no physics body each). A joint is one 6DOF joint per pair of connected pieces, however many fasteners. Pieces with joints keep contact reporting on and stay awake; the load estimate runs 4 times a second over the (small) joint graph. Nothing measured on a headset yet.
+
+## Power tools (milestone 4)
+The drill model is about 2.9k triangles with 1k textures. Battery packs and the charger are boxes. The hand saw and circular saw scan only the timber pieces within 3.6 m each physics frame (a handful of box-solid containment tests). Nothing measured on a headset yet.

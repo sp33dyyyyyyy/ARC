@@ -80,6 +80,25 @@ func run() -> void:
 	T.truthy(tab.info_text().contains("nail"), "hammer info mentions nails")
 	tab.set_mode("equipment")
 	T.eq(tab.visible_entries().size(), 5, "bench page: workbench, sawhorse and three test weights")
+	tab.set_mode("power")
+	T.eq(tab.visible_entries().size(), 10, "power page: drill, circular saw, two batteries, charger, five bits")
+	tab.select_entry("tool:power_drill")
+	T.truthy(tab.info_text().contains("bit"), "drill info explains the bits")
+	T.eq(tab.length_row_visible(), false, "power tools hide the length controls")
+	T.truthy(tab._preview.has_model(), "drill preview builds")
+	tab.select_entry("tool:circular_saw")
+	T.truthy(tab._preview.has_model(), "circular saw preview builds")
+	tab.select_entry("tool:battery_4ah")
+	T.truthy(tab._preview.has_model(), "battery preview builds")
+	tab.select_entry("tool:bit_twist_6")
+	tab.set_quantity(3)
+	tab.spawn_button.pressed.emit()
+	var bits := 0
+	for c in parent.get_children():
+		if c is BitItem:
+			bits += 1
+	T.eq(bits, 3, "three bits spawn side by side")
+	tab.set_quantity(1)
 	tab.set_mode("favourites")
 	T.eq(tab.visible_entries().size(), 0, "no favourites yet")
 	tab.favourite_button.pressed.emit()
@@ -87,7 +106,7 @@ func run() -> void:
 	tab.set_mode("favourites")
 	T.eq(tab.visible_entries().size(), 1, "favourite appears in the list")
 	tab.set_mode("recents")
-	T.eq(tab.visible_entries().size(), 2, "the pencil and the nails are in recents")
+	T.eq(tab.visible_entries().size(), 3, "the pencil, the nails and the bits are in recents")
 
 	tab.set_mode("search")
 	T.eq(tab._search_box.visible, true, "search shows the keyboard")

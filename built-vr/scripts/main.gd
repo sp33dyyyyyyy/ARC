@@ -92,10 +92,10 @@ func _add_help_label() -> void:
 	_sign_text(sign_root, "BUILT VR", Vector3(0, 2.82, z), 130, 0.0034, UITheme.ORANGE, HORIZONTAL_ALIGNMENT_CENTER)
 	_sign_text(sign_root, "Standalone construction sandbox  -  early build", Vector3(0, 2.42, z), 44, 0.0028, Color(0.85, 0.85, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
 	_sign_text(sign_root, "GETTING STARTED", Vector3(-1.0, 2.1, z), 48, 0.0028, UITheme.ORANGE, HORIZONTAL_ALIGNMENT_LEFT)
-	_sign_text(sign_root, "1. Press X on your left controller\n    to open the tablet\n2. Point the right controller at it,\n    trigger to click\n3. Pick timber, tools, nails, screws\n4. Hammer: swing it face-first\n5. Bench page: bench, test weights", Vector3(-1.0, 1.52, z), 36, 0.0026, UITheme.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+	_sign_text(sign_root, "1. Press X on your left controller\n    to open the tablet\n2. Point the right controller at it,\n    trigger to click\n3. Pick timber, tools, power tools\n4. Hammer: swing it face-first\n5. Saw: teeth on the wood, push", Vector3(-1.0, 1.52, z), 36, 0.0026, UITheme.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
 	_sign_text(sign_root, "CONTROLS", Vector3(1.0, 2.1, z), 48, 0.0028, UITheme.ORANGE, HORIZONTAL_ALIGNMENT_LEFT)
-	_sign_text(sign_root, "Grip: grab and hold\nTwo hands: carry heavy things\nLeft stick: move\nRight stick: turn\nTrigger: use tool, grip bit, claw\nX: show or hide the tablet\nClick both sticks: FPS stats", Vector3(1.0, 1.52, z), 36, 0.0026, UITheme.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
-	_sign_text(sign_root, "SAWING: teeth in the wood, push, keep the blade straight.\nNAILING: stand a nail on the wood and hit it face-first. Claw + trigger pulls it.\nSettings > Stress view shows how hard every joint is working.", Vector3(0, 0.98, z), 34, 0.0026, Color(1.0, 0.78, 0.45), HORIZONTAL_ALIGNMENT_CENTER)
+	_sign_text(sign_root, "Grip: grab and hold\nTwo hands: carry heavy things\nLeft stick: move   Right stick: turn\nTrigger: use the tool in your hand\nB / Y: reverse drill, saw depth\nX: show or hide the tablet\nClick both sticks: FPS stats", Vector3(1.0, 1.52, z), 36, 0.0026, UITheme.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+	_sign_text(sign_root, "SAWING: rest the teeth on the wood and push to start a groove; it then holds the line.\nPull it out by lifting it, or yank it sideways hard.\nBATTERIES: touch a held pack to a tool's battery to swap. Charge flat ones on the charger.", Vector3(0, 0.98, z), 34, 0.0026, Color(1.0, 0.78, 0.45), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _sign_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> void:
 	var mi := MeshInstance3D.new()

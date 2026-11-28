@@ -1,4 +1,4 @@
-# Testing status (milestone 3: spawner, measuring, hand-saw cutting, workbench, fasteners and joints)
+# Testing status (milestone 4: + guided saw, powered screwdriver, power tools, smooth materials)
 
 | Area | Automated (headless Godot) | Desktop run | On a real Quest 3 |
 |---|---|---|---|
@@ -36,6 +36,12 @@
 | Overload: shelf on two shallow nails holds 10 kg, fails under 50 kg and falls; failure announced; stress view marker | yes (physics sim) | n/a | not done |
 | Supports and loads read from contact direction (ground listed as support) | yes | n/a | not done |
 | Hammer and screwdriver model placement (face, claw, tip) | yes | yes (rendered) | not done |
+| Saw rework: blade rests on wood, stays on its line against 3 cm drift and 12 degree twist, torn out by a hard yank, resumes the same kerf, freed by lifting (physics sims with a fake hand) | yes | n/a | **not done: real arm movement** |
+| Smooth hold maths: no overshoot, accel under 90 m/s2, gentler first frame, heavy eases slower | yes | n/a | **not done: how it feels** |
+| Powered screwdriver: trigger spins, half trigger half speed, flush stop, reverse, back on the bit | yes | n/a | not done |
+| Batteries (drain, swap, flat, infinite), charger, bits (load, angle, eject), drilling (rate, through hole, misaligned, flat), pilot holes, drill driving screws | yes | n/a | not done |
+| Circular saw: depth steps, spin gating, parts a sheet from its edge, too shallow, mid-board start, speed limit | yes | n/a | not done |
+| Drill and circular saw models in tool space (rendered) | yes | yes | not done |
 | Wrist tablet readability, pointing accuracy, scrolling, delete-by-aim | **not done** | **not done** | **not done** |
 | Whole scene runs 300 frames without script errors | n/a | yes (headless, no GPU) | not done |
 | APK builds, manifest has VR/OpenXR/quest3 entries, signed, arm64 only | yes (aapt2, apksigner) | n/a | not done |
