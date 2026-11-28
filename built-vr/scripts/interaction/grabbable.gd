@@ -8,6 +8,7 @@ const MAX_THROW_SPEED := 12.0
 var holders: Array[Node3D] = []
 var support_bodies: Array = []   # bodies under this one (contact normal pointing up); filled when contact_monitor is on
 var load_bodies: Array = []      # bodies resting on this one
+var smooth_hold := false        # materials glide to the hand; tools keep the stiff grip so swings stay accurate
 var kerfs: Array = []   # CutProgress records for saw kerfs in this piece (cuttable pieces only)
 var _grip_offsets: Dictionary = {}
 var _saved_gravity_scale := 1.0
@@ -45,6 +46,11 @@ func release(hand: Node3D) -> void:
 		gravity_scale = _saved_gravity_scale
 		linear_velocity = clamp_throw_velocity(linear_velocity)
 
+## Tools can steer where the held body is allowed to go (a saw staying in its kerf).
+## Returns [position, basis].
+func _adjust_target(pos: Vector3, basis: Basis, _dt: float) -> Array:
+	return [pos, basis]
+
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if not contact_monitor:
 		return
@@ -78,7 +84,14 @@ func _physics_process(dt: float) -> void:
 		var qa := poses[0].basis.get_rotation_quaternion()
 		var qb := poses[1].basis.get_rotation_quaternion()
 		target_basis = Basis(qa.slerp(qb, 0.5))
+	var adj := _adjust_target(target_pos, target_basis, dt)
+	target_pos = adj[0]
+	target_basis = adj[1]
 	var n := holders.size()
 	var feel := clampf(float(Settings.get_value("weight_feel")), 0.5, 2.0)
-	linear_velocity = HoldController.hold_velocity(global_position, target_pos, mass, n, dt, feel)
-	angular_velocity = HoldController.hold_angular_velocity(global_basis, target_basis, mass, n, dt, feel)
+	if smooth_hold:
+		linear_velocity = HoldController.follow_velocity(global_position, target_pos, linear_velocity, mass, n, dt, feel)
+		angular_velocity = HoldController.follow_angular(global_basis, target_basis, angular_velocity, mass, n, dt, feel)
+	else:
+		linear_velocity = HoldController.hold_velocity(global_position, target_pos, mass, n, dt, feel)
+		angular_velocity = HoldController.hold_angular_velocity(global_basis, target_basis, mass, n, dt, feel)
