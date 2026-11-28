@@ -223,3 +223,126 @@ static func _prism_part(part: ConvexSolid, poly: PackedVector2Array, u: Vector3,
 		elif m.dot(cur.centroid()) - c < 0.0:
 			return null
 	return cur
+
+## Routs a groove: the wood within `width` of the path is removed from the surface down `depth` (along `axis`, the way
+## the bit points). Returns the grooved solid (one piece, usually compound) or null if nothing could be cut.
+static func groove(solid: ConvexSolid, axis: Vector3, path: PackedVector3Array, width: float, depth: float) -> ConvexSolid:
+	var a := axis.normalized()
+	var ref := Vector3.UP if absf(a.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT
+	var u := a.cross(ref).normalized()
+	var v := a.cross(u)
+	var pts: Array = []
+	for p in path:
+		pts.append(Vector2(p.dot(u), p.dot(v)))
+	pts = _simplify(pts, 0.0012, false)
+	if pts.size() < 2:
+		return null
+	var strips: Array = []     # the groove's outline(s)
+	var holes: Array = []      # islands left inside a groove that closes on itself
+	var closed := pts.size() >= 4 and (pts[0] as Vector2).distance_to(pts[-1]) < 0.015
+	if closed:
+		var loop := PackedVector2Array(pts.slice(0, pts.size() - 1))
+		if _area(loop) < 0.0:
+			loop.reverse()
+		for s in Geometry2D.offset_polygon(loop, width * 0.5, Geometry2D.JOIN_SQUARE):
+			if _area(s) > 0.0:
+				strips.append(s)
+		for s in Geometry2D.offset_polygon(loop, -width * 0.5, Geometry2D.JOIN_SQUARE):
+			if _area(s) > 1e-8:
+				holes.append(s)
+	else:
+		for s in Geometry2D.offset_polyline(PackedVector2Array(pts), width * 0.5, Geometry2D.JOIN_SQUARE, Geometry2D.END_ROUND):
+			if _area(s) > 0.0:
+				strips.append(s)
+			elif absf(_area(s)) > 1e-8:
+				var hp: PackedVector2Array = s
+				hp.reverse()
+				holes.append(hp)
+	if strips.is_empty():
+		return null
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for q in solid.vertices():
+		var p2 := Vector2(q.dot(u), q.dot(v))
+		lo = lo.min(p2)
+		hi = hi.max(p2)
+	var pad := 0.25
+	var s_lo := Vector2(INF, INF)
+	var s_hi := Vector2(-INF, -INF)
+	for s in strips:
+		for p2 in s:
+			s_lo = s_lo.min(p2)
+			s_hi = s_hi.max(p2)
+	var c := (s_lo + s_hi) * 0.5
+	var l := lo - Vector2(pad, pad)
+	var h := hi + Vector2(pad, pad)
+	# four quadrants meeting at the groove's centre: the groove always crosses their dividing lines, so no region has a hole
+	var quads := [
+		PackedVector2Array([Vector2(l.x, l.y), Vector2(c.x, l.y), Vector2(c.x, c.y), Vector2(l.x, c.y)]),
+		PackedVector2Array([Vector2(c.x, l.y), Vector2(h.x, l.y), Vector2(h.x, c.y), Vector2(c.x, c.y)]),
+		PackedVector2Array([Vector2(c.x, c.y), Vector2(h.x, c.y), Vector2(h.x, h.y), Vector2(c.x, h.y)]),
+		PackedVector2Array([Vector2(l.x, c.y), Vector2(c.x, c.y), Vector2(c.x, h.y), Vector2(l.x, h.y)]),
+	]
+	var regions: Array = []       # wood left whole (outside the groove, and any island inside it)
+	var strip_pieces: Array = []  # the groove itself, where the wood below the floor stays
+	for qd in quads:
+		var rs: Array = [qd]
+		for s in strips:
+			rs = _subtract(rs, s)
+		regions.append_array(rs)
+		for hp in holes:
+			for isle in Geometry2D.intersect_polygons(qd, hp):
+				if _area(isle) > 1e-8:
+					regions.append(isle)
+		for s in strips:
+			var sp: Array = []
+			for piece in Geometry2D.intersect_polygons(qd, s):
+				if _area(piece) > 1e-8:
+					sp.append(piece)
+			for hp in holes:
+				sp = _subtract(sp, hp)
+			strip_pieces.append_array(sp)
+	var sources: Array = solid.part_list() if solid is CompoundSolid else [solid]
+	var top := INF
+	for q in solid.vertices():
+		top = minf(top, q.dot(a))
+	var parts: Array = []
+	for poly in regions:
+		for conv in _convex_parts(poly):
+			for src in sources:
+				var piece := _prism_part(src, conv, u, v)
+				if piece != null and piece.volume() > ConvexSolid.MIN_VOLUME:
+					parts.append(piece)
+	var floor_d := top + depth
+	for s in strip_pieces:
+		for conv in _convex_parts(s):
+			for src in sources:
+				var piece := _prism_part(src, conv, u, v)
+				if piece == null:
+					continue
+				var r := piece.slice(a, floor_d)       # keep the wood below the groove floor
+				var keep: ConvexSolid = null
+				if r.size() == 2:
+					keep = r[0]
+				elif a.dot(piece.centroid()) - floor_d >= 0.0:
+					keep = r[0]
+				if keep != null and keep.volume() > ConvexSolid.MIN_VOLUME:
+					parts.append(keep)
+	if parts.is_empty():
+		return null
+	return CompoundSolid.from_parts(parts)
+
+static func _convex_parts(poly: PackedVector2Array) -> Array:
+	var polygon := poly
+	if _area(polygon) < 0.0:
+		polygon.reverse()
+	var convex: Array = Geometry2D.decompose_polygon_in_convex(polygon)
+	if convex.is_empty():
+		convex = [polygon]
+	var out: Array = []
+	for cp in convex:
+		var cc: PackedVector2Array = cp
+		if _area(cc) < 0.0:
+			cc.reverse()
+		out.append(cc)
+	return out

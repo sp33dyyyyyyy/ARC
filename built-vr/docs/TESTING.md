@@ -1,4 +1,4 @@
-# Testing status (milestone 7: + spatial audio, ladders and scaffolding, jigsaw and curved cuts)
+# Testing status (milestone 8: + framing snap, tie-off strap, impact driver, nail gun, grinder, sander, router)
 
 | Area | Automated (headless Godot) | Desktop run | On a real Quest 3 |
 |---|---|---|---|
@@ -48,6 +48,9 @@
 | Compound solids (hidden internal walls, volume, centroid, slice, ray, translate) | yes | n/a | not done |
 | Path cuts: S curve, closed loop (cut-out disc), straight path, mid-board and unfinished paths do not part the wood, recut of a curved piece, kerf volume, pencil marks follow their pieces | yes | n/a | not done |
 | Jigsaw: spin gating, S curve and circle through a sheet (simulated hand), tear-out, feed limit, blade length | yes (physics sims with a fake hand) | n/a | **not done: steering by hand, feel of the feed limit** |
+| Framing snap: stud, rafter pitch, sheathing, tack, grab frees it, switched off, spacing maths | yes (headless, pieces placed by hand) | n/a | **not done: whether it feels helpful or grabby when placing real framing** |
+| Tie-off strap: two clicks, joint holds, cut, dies with its bodies | yes (physics sim) | n/a | not done |
+| Impact driver, nail gun (joins boards, flush, reload, angle/battery/empty refusals), angle grinder (cuts nail, timing, sparks), sander (rate, smoothness, carried through cuts), router (groove volume, shape, sawable afterwards, circular groove with an island) | yes | n/a | **not done: feel, sparks and dust, how the router follows a hand** |
 | Wrist tablet readability, pointing accuracy, scrolling, delete-by-aim | **not done** | **not done** | **not done** |
 | Whole scene runs 300 frames without script errors | n/a | yes (headless, no GPU) | not done |
 | APK builds, manifest has VR/OpenXR/quest3 entries, signed, arm64 only | yes (aapt2, apksigner) | n/a | not done |

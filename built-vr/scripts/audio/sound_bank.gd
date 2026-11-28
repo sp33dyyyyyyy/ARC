@@ -4,8 +4,8 @@ extends RefCounted
 ## One-shots are short decaying tones/noise; loops are built from whole cycles so they join cleanly.
 
 const RATE := 22050
-const ONE_SHOTS := [&"thud", &"knock", &"clack", &"tink", &"clang", &"click", &"pop", &"snap", &"beep", &"clunk"]
-const LOOPS := [&"saw", &"drill", &"circ", &"jig"]
+const ONE_SHOTS := [&"thud", &"knock", &"clack", &"tink", &"clang", &"click", &"pop", &"snap", &"beep", &"clunk", &"thwack"]
+const LOOPS := [&"saw", &"drill", &"circ", &"jig", &"grind", &"sand", &"router"]
 
 static var _cache: Dictionary = {}
 
@@ -62,6 +62,24 @@ static func _build(name: StringName) -> AudioStreamWAV:
 		&"clunk":
 			return _wav(_one_shot(0.24, func(t: float, n: float) -> float:
 				return sin(TAU * 260.0 * t) * exp(-t * 24.0) * 0.7 + sin(TAU * 130.0 * t) * exp(-t * 20.0) * 0.5 + n * exp(-t * 90.0) * 0.35, rng, 0.6), false)
+		&"thwack":   # nail gun: a sharp crack over a low thump
+			return _wav(_one_shot(0.2, func(t: float, n: float) -> float:
+				return n * exp(-t * 70.0) * 0.9 + sin(TAU * 140.0 * t) * exp(-t * 35.0) * 0.8 + sin(TAU * 1500.0 * t) * exp(-t * 60.0) * 0.3, rng, 0.8), false)
+		&"grind":   # angle grinder: 1200 Hz whine over bright noise
+			return _wav(_loop(11025, rng, func(t: float, n: float) -> float:
+				var v := 0.0
+				for h in range(1, 4):
+					v += sin(TAU * 1200.0 * h * t) / float(h)
+				return v * 0.25 + n * 0.5, 0.8), true)
+		&"sand":   # orbital sander: 90 Hz buzz and soft hiss
+			return _wav(_loop(11025, rng, func(t: float, n: float) -> float:
+				return sin(TAU * 90.0 * t) * 0.3 + sin(TAU * 180.0 * t) * 0.12 + n * 0.45, 0.25), true)
+		&"router":   # router: 500 Hz whine
+			return _wav(_loop(11025, rng, func(t: float, n: float) -> float:
+				var v := 0.0
+				for h in range(1, 5):
+					v += sin(TAU * 500.0 * h * t) / float(h)
+				return v * 0.3 + n * 0.2, 0.5), true)
 		&"saw":   # 0.4 s of rasp with a 5 Hz stroke rhythm
 			return _wav(_loop(8800, rng, func(t: float, n: float) -> float:
 				return n * (0.55 + 0.45 * sin(TAU * 5.0 * t)) * 0.9, 0.55), true)

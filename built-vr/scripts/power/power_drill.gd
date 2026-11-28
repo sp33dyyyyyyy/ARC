@@ -22,8 +22,9 @@ var _spin_angle := 0.0
 func _init() -> void:
 	super._init()
 	mass = 1.4
-	for c in get_children():   # replace the screwdriver's visuals and colliders
-		c.free()
+	for c in get_children():   # replace the screwdriver's visuals and colliders (keeping its motor sound)
+		if not (c is AudioStreamPlayer3D):
+			c.free()
 	var model := ToolModels.load_model("res://assets/models/drill_01/Drill_01.gltf",
 		Vector3(0, -90, 0), Vector3(1, 1, 1), Vector3(-0.0026, -0.09, 0.01))   # x shift centres the chuck on the tool axis
 	if model != null:

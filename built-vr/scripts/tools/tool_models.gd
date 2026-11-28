@@ -94,3 +94,39 @@ static func merged_boxes(parent: Node3D, boxes: Array, mat: Material) -> MeshIns
 	mi.material_override = mat
 	parent.add_child(mi)
 	return mi
+
+## A small floating status text above a tool (battery, state), hidden until the tool is held.
+static func status_label(parent: Node3D, pos: Vector3) -> Label3D:
+	var l := Label3D.new()
+	l.pixel_size = 0.0006
+	l.font_size = 40
+	l.outline_size = 10
+	l.modulate = Color(1.0, 0.6, 0.15)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.position = pos
+	l.visible = false
+	parent.add_child(l)
+	return l
+
+## Orange sparks (or dust) that emit from a point while switched on.
+static func particles(parent: Node3D, color: Color, amount: int, speed: float, gravity: float, life: float, size := 0.006) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = life
+	p.emitting = false
+	p.local_coords = false
+	p.direction = Vector3(0, 1, 0)
+	p.spread = 70.0
+	p.initial_velocity_min = speed * 0.5
+	p.initial_velocity_max = speed
+	p.gravity = Vector3(0, gravity, 0)
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	var m := material(color)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	q.material = m
+	p.mesh = q
+	parent.add_child(p)
+	return p

@@ -28,6 +28,7 @@ Apps > top-right dropdown > **Unknown Sources** > **BUILT VR**.
 | Both stick clicks | Toggle performance stats |
 | Two hands on one object | Carry heavy items more easily |
 | Grip on a ladder / scaffold | Climb it (add the trigger to carry it instead) |
+| Trigger + B / Y | Power tool reverse or depth (drill, impact driver, circular saw, router) |
 | Desktop fallback | WASD move, mouse look, left mouse = grab, right mouse = trigger, F3 = stats, keys 1-7 spawn C16 4x2 / CLS 3x2 / 18 mm ply / saw / tape / pencil / level |
 
 ## The spawner tablet
@@ -64,11 +65,25 @@ Batteries: each tool carries an 18 V pack that drains while the trigger is pulle
 
 - **Jigsaw (curved cuts):** rest the shoe flat on the wood with the blade at your line (draw it with the pencil first), hold the trigger until the blade is up to speed, and push forward. **You steer by turning the saw**: it only cuts forwards and can't skate sideways, and it advances at a limited speed (about 0.17 m/s in 18 mm ply, slower in thick wood), so pushing harder just makes the saw lag behind your hand. A dark line on the wood shows the cut so far. The cut parts the wood when you take it **from one edge to another**, or **all the way round a shape** back to where you started (that cuts the shape out, leaving a hole). Run out of the wood mid-board and nothing is cut ("did not part the wood"). A hard sideways pull or lift tears the blade out and loses the cut. The blade is 80 mm long, so it handles wood up to about 78 mm. Pieces from a curved cut can be cut again with any saw.
 
+- **Impact driver:** a compact driver with the bit already fitted; a magnetic tip picks screws up. Hold the trigger with the screw pressed square to the wood: it drives at 14 turns a second (the drill does 8). B / Y reverses.
+- **Nail gun (60-nail magazine, starts with 30 x 75 mm):** press the nose square against the wood (within about 35 degrees) and pull the trigger: one nail, driven flush, and it joins the pieces like a hammered one (strength rules are the same). It won't fire in the air, and kicks back when it does. **Touch loose nails to the magazine on its side to reload** (an empty magazine takes any nail; otherwise only the same kind).
+- **Angle grinder:** spin it up and touch the disc to a **nail or screw sticking out of the wood**: sparks fly and it cuts the fastener off flush in about 0.6 s (screws take longer), which also removes the joint it made. It throws sparks off steel (scaffold, the straight ladder) too. It is not for timber.
+- **Orbital sander:** rest the pad flat on timber and move it about with the trigger held (it needs a steady pace, not a hold-still): the wood gets smoother, paler and less rough, up to 100%. Sanding stays on a piece through cuts.
+- **Router:** rest the base plate flat, spin the bit up (half a second) and move it about: it routs a 6 mm wide groove along your hand's path, 3, 6 or 9 mm deep (B / Y). The dark line on the wood shows the path; the groove is cut when the bit leaves the wood or you let go of the trigger. It moves slowly (about 0.1 m/s), so a harder push only makes it lag. The grooved board is a real shape: you can saw it afterwards, and you can route a groove all the way round (it leaves an island). It won't go deeper than the wood is thick minus 3 mm.
+
 ## Access: ladders and scaffolding (Access page)
 - **Climbing:** **grip a standing ladder or scaffold to climb it** and pull yourself up hand over hand (move a gripping hand down and you rise; both hands share the work). Let go and you drop straight down unless there is something to stand on. **Hold the trigger while you grip** to pick the thing up and carry it instead. A ladder or scaffold section that is left standing still freezes in place, so it never slides while you climb; picking it up frees it.
 - **Standing on things:** a probe under your head finds the flat top of a deck, board, sheet or stepladder platform within 50 cm of your feet and lifts you onto it (so lay boards and sheets as a floor and walk on them). Step off the edge and you fall to whatever is below. Held or fast-moving pieces don't count.
 - **Stepladders (1.3 m and 1.7 m)** and a **straight ladder (2.1 m)**: Poly Haven CC0 models. The straight ladder appears leaning back and standing still; pick it up, stand it where you want it and let go.
 - **Scaffold section (1.2 x 0.7 x 2.0 m, 32 kg):** self-standing frame with ladder rungs on both ends and deck ledges every 0.5 m. **Let one go just above another and it snaps on and locks**; let a **scaffold deck** go over a ledge and it snaps into place and locks. Pick a locked piece up to pull it free (everything joined to it comes loose). Climb the rungs and step onto a deck at the top.
+- **Tie-off strap:** touch its hook to the first thing (a ladder) and pull the trigger, touch the second thing (the scaffold) and pull again: an orange strap ties them together with a rigid joint, so they move as one and the ladder cannot slide off. To cut a strap, pull the trigger with the hook at one of its ends while the strap tool is idle.
+
+## Framing (Settings > Framing snap, on by default)
+Let a piece of timber go near another and it lines up the way a carpenter would place it, and a **temporary tack** holds it there until you nail or screw it (the real joint replaces the tack) or pick it up. Turn it off in Settings if it gets in the way; **Stud spacing** (300 / 400 / 500 / 600 mm) sets the pitch.
+- **Studs, joists, noggins:** a bar crossways to another with its end within 7 cm of the other's face snaps square against that face, centred, at the stud spacing along the plate (measured from its start; it goes flush with the far end if you are close to it).
+- **Rafters:** a bar tilted 15 to 60 degrees with its lower end on a horizontal plate snaps to the nearest standard pitch (25, 30, 35, 40 or 45 degrees), square to the plate, its foot resting on the plate's top face.
+- **Sheathing:** a sheet (plywood, OSB, MDF) let go within 5 cm of a stud's face, over it, lies flat against the face and squares up to it.
+- The tack is rigid but not strong: it is there so a frame stands while you fasten it. Nails and screws make the real, load-rated joints.
 
 ## Sound
 All sounds are generated in code at first use (no audio files): knocks and thuds when things hit (louder and lower for heavy pieces, a ring for metal), hammer blows, saw rasp that follows your stroke, drill and screwdriver whine that follows the trigger, circular saw and jigsaw motors, a snap when a cut parts, a pop when something spawns, a click on the tablet. At most 12 sounds play at once. **Settings > Volume** sets the master level.

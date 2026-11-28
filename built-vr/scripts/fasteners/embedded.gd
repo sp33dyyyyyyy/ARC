@@ -90,6 +90,18 @@ func update_visual() -> void:
 		basis = Basis(axis_local, spin) * basis
 	node.transform = Transform3D(basis, (tip_local() + head_local()) * 0.5)
 
+## Removes it for good (ground off flush): no loose fastener comes back.
+func destroy() -> void:
+	var manager := StructureManager.instance
+	if manager != null:
+		manager.remove_fastener(self)
+	if is_instance_valid(node):
+		node.queue_free()
+	registry.erase(self)
+	if is_instance_valid(host):
+		var n := int(host.get_meta("fastener_count", 1)) - 1
+		host.set_meta("fastener_count", maxi(n, 0))
+
 ## Takes it out of the wood and puts a loose fastener back in the world at the head position.
 func pull_out(parent: Node) -> FastenerItem:
 	var item := FastenerItem.build(spec["id"])

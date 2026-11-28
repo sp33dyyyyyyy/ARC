@@ -79,6 +79,30 @@ static func cut_path(g: Grabbable, axis_world: Vector3, path_world: PackedVector
 	_hand_over(made["holders"], pieces)
 	return pieces
 
+## Routs a groove along a path (a router): returns the replacement piece (the board is rebuilt with the groove in
+## it), or null if nothing was cut.
+static func groove(g: Grabbable, axis_world: Vector3, path_world: PackedVector3Array, width: float, depth: float) -> Grabbable:
+	if not is_instance_valid(g) or not g.is_inside_tree() or path_world.size() < 2:
+		return null
+	if int(g.get_meta("fastener_count", 0)) > 0:
+		return null
+	var inv := g.global_transform.affine_inverse()
+	var axis_l := (g.global_transform.basis.transposed() * axis_world).normalized()
+	var path_l := PackedVector3Array()
+	for p in path_world:
+		path_l.append(inv * p)
+	var solid := PathCut.groove(solid_of(g), axis_l, path_l, width, depth)
+	if solid == null:
+		return null
+	var made := _replace(g, [solid])
+	var pieces: Array = made["pieces"]
+	if pieces.is_empty():
+		return null
+	if made["marks"].size() > 0:
+		_distribute_marks_by_solid(made["marks"], pieces, made["centres"])
+	_hand_over(made["holders"], pieces)
+	return pieces[0]
+
 ## Swaps `g` for rigid bodies built from the solids in `parts`. Returns {pieces, centres, holders, marks}.
 static func _replace(g: Grabbable, parts: Array) -> Dictionary:
 	var xf := g.global_transform
@@ -90,6 +114,7 @@ static func _replace(g: Grabbable, parts: Array) -> Dictionary:
 	var ang := g.angular_velocity
 	var phys_mat := g.physics_material_override
 	var marks: Array = g.get_meta("marks", [])
+	var smooth := Sanding.smoothness(g)
 
 	for h in holders:
 		g.release(h)
@@ -118,6 +143,8 @@ static func _replace(g: Grabbable, parts: Array) -> Dictionary:
 		p.add_child(mi)
 		p.set_meta("solid", part)
 		p.set_meta("material_id", material_id)
+		if smooth > 0.0:
+			Sanding.set_smoothness(p, smooth)
 		p.add_to_group("cuttable")
 		p.tree_exiting.connect(ObjectBudget.release, CONNECT_ONE_SHOT)
 		parent.add_child(p)

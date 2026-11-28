@@ -283,6 +283,46 @@
    "description": "Curved cuts. Rest the shoe flat on the wood, hold the trigger to spin the blade up, then steer along your line by turning the saw: it only cuts forwards, and slows in thick wood. Take the cut from one edge to another, or all the way round a shape to cut it out. Draw your line with the pencil first."
   },
   {
+   "id": "impact_driver",
+   "name": "Impact driver 18 V",
+   "category": "Power tools",
+   "mass_kg": 1.1,
+   "size_text": "hex bit fitted, 14 turns a second",
+   "description": "Drives screws fast. Touch a screw head with the tip to pick it up (magnetic), press it square to the wood and hold the trigger. B / Y reverses."
+  },
+  {
+   "id": "nail_gun",
+   "name": "Nail gun 18 V",
+   "category": "Power tools",
+   "mass_kg": 2.4,
+   "size_text": "60-nail magazine, 75 mm nails",
+   "description": "Press the nose square against the wood and pull the trigger: one nail, driven flush, joining the pieces like a hammered one. Touch loose nails to the magazine on its side to reload. Recoils."
+  },
+  {
+   "id": "angle_grinder",
+   "name": "Angle grinder 18 V",
+   "category": "Power tools",
+   "mass_kg": 2.0,
+   "size_text": "115 mm cutting disc",
+   "description": "Spin it up and touch the disc to a nail or screw sticking out of the wood to cut it off flush (sparks). It also throws sparks off steel. Not for timber."
+  },
+  {
+   "id": "sander",
+   "name": "Orbital sander 18 V",
+   "category": "Power tools",
+   "mass_kg": 1.6,
+   "size_text": "115 mm pad",
+   "description": "Rest the pad flat on timber, hold the trigger and move it about: the wood gets smoother and paler the more you sand. Sanding stays on a piece through cuts."
+  },
+  {
+   "id": "router",
+   "name": "Router 18 V",
+   "category": "Power tools",
+   "mass_kg": 2.4,
+   "size_text": "6 mm straight bit, depth 3 / 6 / 9 mm",
+   "description": "Rest the base flat on the wood, spin the bit up and move it about: it routs a groove along your path, finished when the bit comes out of the wood. B / Y sets the depth. Slow in hard wood."
+  },
+  {
    "id": "battery_2ah",
    "name": "Battery pack 18 V 2 Ah",
    "category": "Power tools",
