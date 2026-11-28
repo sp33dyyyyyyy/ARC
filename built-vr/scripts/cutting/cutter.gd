@@ -1,7 +1,9 @@
 class_name Cutter
 extends RefCounted
 
-const KERF_WIDTH := 0.0025   # metres of wood a hand saw turns to sawdust
+const KERF_WIDTH := 0.003    # metres of wood the saw turns to sawdust
+const SEPARATION := 0.002    # each half is shifted this much further apart when it parts
+const KICK_SPEED := 0.45     # and pushed apart at this speed, so a finished cut is unmistakable
 ## Turns a completed saw cut into two real rigid bodies: recentred, remassed, with convex collision.
 
 static func solid_of(g: Grabbable) -> ConvexSolid:
@@ -72,6 +74,12 @@ static func cut(g: Grabbable, n_world: Vector3, point_world: Vector3) -> Array:
 		made.append(p)
 		centres.append(c)
 
+	if made.size() == 2:
+		var push := n_world.normalized()
+		made[0].global_position += push * SEPARATION     # made[0] is the +n side
+		made[1].global_position -= push * SEPARATION
+		made[0].linear_velocity += push * KICK_SPEED
+		made[1].linear_velocity -= push * KICK_SPEED
 	if marks.size() > 0 and made.size() == 2:
 		_distribute_marks(marks, n_l, d_l, made, centres)
 

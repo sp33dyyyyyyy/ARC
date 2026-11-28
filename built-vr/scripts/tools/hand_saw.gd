@@ -23,6 +23,7 @@ const BOTTOM_TOL := 0.008     # teeth must be at the bottom of the cut to deepen
 const GUIDE := {"clamp_depth": true, "margin": 0.006, "lateral_release_m": 0.06, "tilt_release_deg": 28.0, "lift_release_m": 0.03}
 
 var last_status := ""
+var _flash_left := 0.0
 var _prev_origin := Vector3.ZERO
 var _prev_valid := false
 var _dust: CPUParticles3D
@@ -80,7 +81,7 @@ func teeth_height() -> float:
 	return -TEETH_Y
 
 func status_text() -> String:
-	return last_status
+	return "Cut through!" if _flash_left > 0.0 else last_status
 
 func is_guided() -> bool:
 	return _guide_kerf != null and is_instance_valid(_guide_piece)
@@ -139,6 +140,7 @@ func _overlaps(piece: Grabbable) -> bool:
 func _physics_process(dt: float) -> void:
 	super._physics_process(dt)
 	_update_exceptions()
+	_flash_left = maxf(_flash_left - dt, 0.0)
 	var xf := global_transform
 	var stroke := 0.0
 	if _prev_valid:
@@ -153,8 +155,8 @@ func _physics_process(dt: float) -> void:
 		return
 	var r := saw_step(stroke)
 	_dust.emitting = r.gained > 0.0
-	_label.text = last_status
-	_label.visible = last_status != ""
+	_label.text = status_text()
+	_label.visible = status_text() != ""
 	var hand := holders[0]
 	if hand.has_method("pulse"):
 		if r.completed:
@@ -277,9 +279,11 @@ func saw_step(stroke_m: float) -> Dictionary:
 			result.completed = true
 			result.pieces = pieces
 			last_status = "Cut through!"
+			_flash_left = 1.5
 			_end_guide()
 		else:
-			best.kerfs.erase(kerf)   # could not part it (object cap): leave the wood intact
+			last_status = "Object limit reached - delete something" if ObjectBudget.active() >= ObjectBudget.limit else "The cut did not part the wood"
+			best.kerfs.erase(kerf)   # could not part it: leave the wood intact
 	return result
 
 func _drop_weakest_kerf(g: Grabbable) -> void:

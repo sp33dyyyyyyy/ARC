@@ -14,6 +14,16 @@ func _aabb(n: Node, xf: Transform3D) -> AABB:
 				first = false
 	return out
 
+func _collect(n: Node, xf: Transform3D, out: Array) -> void:
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+		var mesh: Mesh = (n as MeshInstance3D).mesh
+		for si in mesh.get_surface_count():
+			for v in mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+				out.append(xf * v)
+	for c in n.get_children():
+		if c is Node3D:
+			_collect(c, xf * (c as Node3D).transform, out)
+
 func _model_box(tool_id: String) -> AABB:
 	var t := ToolFactory.build_preview(tool_id)
 	var m := t.get_node("Model")
@@ -89,6 +99,23 @@ func run() -> void:
 	T.truthy(hammer.end.y > Hammer.FACE_LOCAL.y and hammer.position.y < 0.0, "hammer head is up the handle (+y), grip at the origin")
 	var driver := _model_box("screwdriver")
 	T.truthy(absf(driver.position.z + Screwdriver.TIP_OFFSET) < 0.008, "screwdriver tip is at -z, model min z=%f" % driver.position.z)
+	# the chuck: the front disc of the drill model must be centred on where the bit goes
+	var dp := ToolFactory.build_preview("power_drill")
+	var pts: Array = []
+	_collect(dp.get_node("Model"), (dp.get_node("Model") as Node3D).transform, pts)
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	var n_in := 0
+	for p in pts:
+		if p.z >= PowerDrill.BIT_ORIGIN.z - 0.002 and p.z < PowerDrill.BIT_ORIGIN.z + 0.010:   # the chuck's front 12 mm
+			lo = lo.min(Vector2(p.x, p.y))
+			hi = hi.max(Vector2(p.x, p.y))
+			n_in += 1
+	dp.free()
+	T.truthy(n_in > 50, "found the chuck vertices, %d" % n_in)
+	var chuck_c := (lo + hi) * 0.5
+	T.truthy(absf(chuck_c.x - PowerDrill.BIT_ORIGIN.x) < 0.001, "the bit is centred on the chuck sideways, off by %f mm" % ((chuck_c.x - PowerDrill.BIT_ORIGIN.x) * 1000.0))
+	T.truthy(absf(chuck_c.y - PowerDrill.BIT_ORIGIN.y) < 0.001, "and up and down, off by %f mm" % ((chuck_c.y - PowerDrill.BIT_ORIGIN.y) * 1000.0))
 	var level := _model_box("spirit_level")
 	T.truthy(absf(level.size.x - 0.6) < 0.01, "level is 600 mm long along x, got %f" % level.size.x)
 	ObjectBudget.reset()

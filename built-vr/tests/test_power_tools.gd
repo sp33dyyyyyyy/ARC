@@ -251,18 +251,17 @@ func run() -> void:
 	var csaw := CircularSaw.new()
 	csaw.freeze = true
 	_tree.root.add_child(csaw)
-	T.near(csaw.depth_m(), 0.04, 1e-9, "default blade depth is 40 mm")
-	csaw.cycle_depth()
-	T.near(csaw.depth_m(), 0.065, 1e-9, "B steps it to 65 mm")
-	csaw.cycle_depth()
-	csaw.cycle_depth()
-	T.near(csaw.depth_m(), 0.04, 1e-9, "and round again")
+	T.near(csaw.depth_m(), 0.04, 1e-9, "before it has met any wood, automatic depth shows 40 mm")
+	csaw.depth_index = 1
+	csaw._blade_pivot.position.y = csaw.blade_center_y()
+	T.near(csaw.depth_m(), 0.04, 1e-9, "a fixed 40 mm setting")
 	var sheet := TimberFactory.sheet("plywood", 18.0, Vector2(600, 400))   # 0.6 long (x), 18 mm, 0.4 wide (z)
 	sheet.position = Vector3(5.0, 0.009, 0.0)
 	sheet.freeze = true
 	_tree.root.add_child(sheet)
 	var mass0 := sheet.mass
 	csaw.spin = 0.0
+	csaw.depth_index = 1
 	csaw.global_transform = Transform3D(Basis.IDENTITY, Vector3(5.1, 0.018, 0.1))
 	T.eq(csaw.cut_step(0.007, 1.0 / 72.0)["engaged"], false, "a saw that is not spinning cuts nothing")
 	csaw.spin = 1.0

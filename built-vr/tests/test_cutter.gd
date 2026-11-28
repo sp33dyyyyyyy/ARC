@@ -32,8 +32,8 @@ func run() -> void:
 	T.truthy(m < mass0 and m > mass0 - 0.01, "cut removes only a 2.5 mm kerf of wood, lost %f kg" % (mass0 - m))
 	T.near(pieces[0].mass, mass0 * 0.25, 0.01, "short offcut is a quarter of the mass")
 	T.eq(_shape_kind(pieces[0]), "ConvexPolygonShape3D", "cut piece collides with a convex shape")
-	T.near(pieces[0].global_position.z, 0.9, 2e-3, "short piece sits at its own centre")
-	T.near(pieces[1].global_position.z, -0.3, 2e-3, "long piece sits at its own centre")
+	T.near(pieces[0].global_position.z, 0.9, 6e-3, "short piece sits at its own centre")
+	T.near(pieces[1].global_position.z, -0.3, 6e-3, "long piece sits at its own centre")
 	T.truthy(pieces[0].is_in_group("cuttable"), "offcuts are cuttable")
 	T.eq(pieces[0].smooth_hold, true, "offcuts glide to the hand too")
 

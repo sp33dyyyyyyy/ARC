@@ -6,7 +6,7 @@ extends Screwdriver
 ## your free hand to take the bit out. Visual: CC0 "Drill 01" by Poly Haven.
 
 const DRIVER_RPS := 8.0
-const BIT_ORIGIN := Vector3(0, 0.053, -0.115)    # centre of the chuck face
+const BIT_ORIGIN := Vector3(0, 0.0665, -0.110)   # centre of the chuck face (measured from the model)
 const PORT_LOCAL := Vector3(0, -0.075, 0.0)      # the battery at the base
 const SHANK_IN_CHUCK := 15.0                      # mm of the bit held inside the chuck
 const LOAD_REACH := 0.03
@@ -25,12 +25,12 @@ func _init() -> void:
 	for c in get_children():   # replace the screwdriver's visuals and colliders
 		c.free()
 	var model := ToolModels.load_model("res://assets/models/drill_01/Drill_01.gltf",
-		Vector3(0, -90, 0), Vector3(1, 1, 1), Vector3(0, -0.09, 0.01))
+		Vector3(0, -90, 0), Vector3(1, 1, 1), Vector3(-0.0026, -0.09, 0.01))   # x shift centres the chuck on the tool axis
 	if model != null:
 		add_child(model)
 	else:
-		ToolModels.box(self, Vector3(0.06, 0.07, 0.17), Vector3(0, 0.055, -0.04), ToolModels.material(Color(0.8, 0.9, 0.2)))
-	ToolModels.collider_box(self, Vector3(0.06, 0.08, 0.2), Vector3(0, 0.055, -0.03))
+		ToolModels.box(self, Vector3(0.06, 0.07, 0.17), Vector3(0, 0.0665, -0.03), ToolModels.material(Color(0.8, 0.9, 0.2)))
+	ToolModels.collider_box(self, Vector3(0.06, 0.08, 0.2), Vector3(0, 0.0665, -0.02))
 	ToolModels.collider_box(self, Vector3(0.045, 0.1, 0.05), Vector3(0, -0.01, 0.0))
 	ToolModels.collider_box(self, Vector3(0.06, 0.05, 0.095), Vector3(0, -0.075, 0.0))
 	_label = Label3D.new()
@@ -40,7 +40,7 @@ func _init() -> void:
 	_label.modulate = Color(1.0, 0.85, 0.2)
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.no_depth_test = true
-	_label.position = Vector3(0, 0.17, -0.03)
+	_label.position = Vector3(0, 0.18, -0.03)
 	_label.visible = false
 	add_child(_label)
 

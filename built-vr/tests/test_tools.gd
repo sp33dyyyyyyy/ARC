@@ -166,6 +166,7 @@ func run() -> void:
 	T.eq(is_instance_valid(bar), false, "the bar was replaced")
 	T.near(done.pieces[0].mass + done.pieces[1].mass, 4.17, 0.05, "wood was conserved")
 	T.near(absf(done.pieces[0].mass - done.pieces[1].mass), 0.0, 0.05, "cut in the middle gives equal halves")
+	T.eq(saw2.status_text(), "Cut through!", "the saw announces the cut and keeps the message up")
 	var away := saw2.saw_step(0.5)
 	T.eq(away.engaged, false, "once the wood is gone the saw is free")
 	Settings.load_from("user://__none__.cfg")

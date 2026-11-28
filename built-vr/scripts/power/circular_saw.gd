@@ -17,7 +17,10 @@ const MIN_FEED := 0.002
 const GUIDE := {"clamp_depth": false, "margin": 0.0, "lateral_release_m": 0.06, "tilt_release_deg": 25.0, "lift_release_m": 1.0e9}
 
 var battery := BatteryPort.new()
-var depth_index := 1
+var depth_index := -1      # -1 = automatic: the blade sets itself just deeper than the wood is thick (up to 65 mm)
+var _auto_depth := 0.04
+var _flash_text := ""
+var _flash_left := 0.0
 var spin := 0.0
 var last_status := ""
 var _blade_pivot: Node3D
@@ -94,13 +97,20 @@ func _init() -> void:
 	add_child(_label)
 
 func depth_m() -> float:
-	return DEPTHS[depth_index]
+	return _auto_depth if depth_index < 0 else DEPTHS[depth_index]
+
+func depth_label() -> String:
+	return "Auto" if depth_index < 0 else "%d mm" % roundi(DEPTHS[depth_index] * 1000.0)
+
+## What the label shows: a short "Cut through!" message stays up for a moment after a cut parts.
+func status_text() -> String:
+	return _flash_text if _flash_left > 0.0 else last_status
 
 func blade_center_y() -> float:
 	return BLADE_R - depth_m()
 
 func cycle_depth() -> void:
-	depth_index = (depth_index + 1) % DEPTHS.size()
+	depth_index = (depth_index + 2) % (DEPTHS.size() + 1) - 1   # auto, 20, 40, 65, auto ...
 	_blade_pivot.position.y = blade_center_y()
 
 func is_guided() -> bool:
@@ -177,7 +187,9 @@ func _physics_process(dt: float) -> void:
 				hand.pulse(0.06 + (0.25 if r["gained"] > 0.0 else 0.0), 0.02)
 	_dust.emitting = r["gained"] > 0.0
 	_label.visible = is_held()
-	_label.text = "18 V  %d%%\nDepth %d mm%s" % [battery.percent(), roundi(depth_m() * 1000.0), ("\n" + (msg if msg != "" else last_status)) if (msg != "" or last_status != "") else ""]
+	_flash_left = maxf(_flash_left - dt, 0.0)
+	var shown := msg if msg != "" else status_text()
+	_label.text = "18 V  %d%%\nDepth %s%s" % [battery.percent(), depth_label(), ("\n" + shown) if shown != "" else ""]
 
 ## One cutting step: the saw moved `feed_m` forward along its blade plane in `dt` seconds.
 ## Returns {engaged, gained, completed, pieces}.
@@ -263,6 +275,9 @@ func cut_step(feed_m: float, dt: float) -> Dictionary:
 		kerf.back_gap = maxf(kerf.s0 - lo, 0.0)
 		best.kerfs.append(kerf)
 		kerf_index = best.kerfs.size() - 1
+	if depth_index < 0 and best.kerfs.size() > 0 and kerf == best.kerfs[best.kerfs.size() - 1] and kerf.depth <= 0.0:
+		_auto_depth = clampf(thickness + 0.004, DEPTHS[0], DEPTHS[DEPTHS.size() - 1])   # set itself to the wood as the cut starts
+		_blade_pivot.position.y = blade_center_y()
 	kerf.through = depth_m() >= thickness - 0.002
 	_guide_piece = best
 	_guide_kerf = kerf
@@ -292,8 +307,11 @@ func cut_step(feed_m: float, dt: float) -> Dictionary:
 				result.completed = true
 				result.pieces = pieces
 				last_status = "Cut through!"
+				_flash_text = "Cut through!"
+				_flash_left = 1.5
 				_guide_piece = null
 				_guide_kerf = null
 			else:
+				last_status = "Object limit reached - delete something" if ObjectBudget.active() >= ObjectBudget.limit else "The cut did not part the wood"
 				best.kerfs.erase(kerf)
 	return result
