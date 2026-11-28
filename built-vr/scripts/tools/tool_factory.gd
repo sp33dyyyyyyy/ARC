@@ -18,6 +18,7 @@ static func _instance(tool_id: String) -> Grabbable:
 		"charger": return Charger.new()
 		"scaffold_section": return ScaffoldSection.new()
 		"scaffold_deck": return ScaffoldDeck.new()
+		"tie_strap": return TieStrap.new()
 		"ladder_step_1m3", "ladder_step_1m7", "ladder_straight_2m1":
 			var lad := Ladder.new()
 			lad.setup(tool_id)

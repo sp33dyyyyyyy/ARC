@@ -246,7 +246,7 @@ func run() -> void:
 	var tab := CatalogueTab.new()
 	tab.setup(Spawner.new(), parent, func(): return Vector3(0, 1, -2))
 	tab.set_mode("access")
-	T.eq(tab.visible_entries().size(), 5, "access page: three ladders, scaffold section and deck")
+	T.eq(tab.visible_entries().size(), 6, "access page: three ladders, scaffold section, deck and tie-off strap")
 	for id in ["tool:ladder_step_1m3", "tool:ladder_straight_2m1", "tool:scaffold_section", "tool:scaffold_deck"]:
 		tab.select_entry(id)
 		T.truthy(tab._preview.has_model(), "%s preview builds" % id)

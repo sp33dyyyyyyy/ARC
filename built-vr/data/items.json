@@ -403,6 +403,16 @@
    "ground": false,
    "size_text": "1090 x 580 x 40 mm timber board panel",
    "description": "Drops onto a scaffold ledge and locks there. You can stand on it. Pick it up to pull it free."
+  },
+  {
+   "id": "tie_strap",
+   "name": "Tie-off strap",
+   "category": "Access",
+   "mass_kg": 0.5,
+   "spacing_m": 0.4,
+   "ground": false,
+   "size_text": "ratchet strap with hook",
+   "description": "Ties two things together so they cannot slide apart, such as a ladder to scaffold. Touch the hook to the first thing and pull the trigger, touch the second and pull again. To undo, pull the trigger with the hook at the end of a strap."
   }
  ],
  "fasteners": [
