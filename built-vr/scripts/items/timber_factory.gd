@@ -35,8 +35,11 @@ static func _make(material_id: String, size_mm: Vector3) -> Grabbable:
 	var size_m := size_mm / 1000.0
 	var g := Grabbable.new()
 	g.mass = ItemDB.piece_mass_kg(material_id, size_mm)
+	g.smooth_hold = true     # boards glide to the hand instead of snapping to it
+	g.linear_damp = 0.08
+	g.angular_damp = 0.8
 	var pm := PhysicsMaterial.new()
-	pm.friction = float(m.get("friction_static", 0.5))
+	pm.friction = float(m.get("friction_static", 0.5)) * 0.85   # slides a little easier along the ground
 	g.physics_material_override = pm
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()

@@ -8,6 +8,8 @@ var _side := 0.1
 func setup(mass_kg: int) -> void:
 	kg = mass_kg
 	mass = float(mass_kg)
+	smooth_hold = true
+	angular_damp = 0.8
 	_side = pow(float(mass_kg) / 7850.0, 1.0 / 3.0)
 	var pm := PhysicsMaterial.new()
 	pm.friction = 0.7

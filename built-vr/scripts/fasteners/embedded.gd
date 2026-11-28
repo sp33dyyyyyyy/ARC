@@ -10,6 +10,7 @@ var entry_local: Vector3      # where it went in, on the host's surface
 var axis_local: Vector3       # direction into the wood
 var depth_mm := 0.0
 var bent_deg := 0.0
+var spin := 0.0               # radians the screw has been turned (shown as the slot turning)
 var quality := 1.0            # drops for splitting, bending, overdriving
 var split := false
 var other: Grabbable          # the second piece it has reached through the host (or null)
@@ -81,6 +82,8 @@ func update_visual() -> void:
 	if bent_deg > 0.5:
 		var side := axis_local.cross(up).normalized()
 		basis = Basis(side, deg_to_rad(minf(bent_deg, 80.0))) * basis
+	if spin != 0.0:
+		basis = Basis(axis_local, spin) * basis
 	node.transform = Transform3D(basis, (tip_local() + head_local()) * 0.5)
 
 ## Takes it out of the wood and puts a loose fastener back in the world at the head position.

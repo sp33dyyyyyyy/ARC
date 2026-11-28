@@ -38,6 +38,22 @@ func run() -> void:
 	T.eq(ItemDB.catalogue_entry("tool:hand_saw").get("category", ""), "Tools", "tools are in the catalogue")
 	T.eq(ItemDB.catalogue_entry("tool:tape").get("kind", ""), "tool", "tool entries have kind tool")
 
+	# ---- materials glide to the hand, tools keep a stiff grip
+	var board := TimberFactory.build("c16", "4x2", 1200.0)
+	T.eq(board.smooth_hold, true, "timber is held with the smooth grip")
+	T.truthy(board.angular_damp > 0.3, "and settles instead of spinning on")
+	board.free()
+	var sheet := TimberFactory.sheet("plywood", 12.0)
+	T.eq(sheet.smooth_hold, true, "sheets too")
+	sheet.free()
+	var hammer_t := ToolFactory.build("hammer")
+	T.eq(hammer_t.smooth_hold, false, "a hammer keeps the stiff grip so swings stay accurate")
+	hammer_t.free()
+	var bench_t := ToolFactory.build("workbench")
+	T.eq(bench_t.smooth_hold, true, "equipment glides")
+	bench_t.free()
+	ObjectBudget.reset()
+
 	# ---- spirit level
 	var level: SpiritLevelTool = ToolFactory.build("spirit_level")
 	parent.add_child(level)

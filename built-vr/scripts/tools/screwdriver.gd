@@ -1,11 +1,12 @@
 class_name Screwdriver
 extends Grabbable
 ## Phillips screwdriver with a magnetic tip. Touch a loose screw head with the tip to pick it up, press the screw
-## to timber and twist: hold the trigger to grip, turn clockwise to drive, release and turn back to re-grip.
-## Anticlockwise on a driven screw backs it out. Local frame: handle at the origin, tip toward -Z.
+## to timber and hold the trigger: it spins the screw in by itself (half trigger = half speed) and stops flush.
+## Hold B / Y to reverse and back a screw out. Local frame: handle at the origin, tip toward -Z.
 ## Visual: CC0 screwdriver from "Low Poly Tools" (Squareish Design).
 
 const TIP_OFFSET := 0.195
+const SPIN_RPS := 3.0          # turns per second at full trigger
 const PICKUP_REACH := 0.015
 const ENGAGE_REACH := 0.012
 const PICKUP_MAX_DEG := 35.0
@@ -46,32 +47,32 @@ func screw_tip_world() -> Vector3:
 
 func _physics_process(dt: float) -> void:
 	super._physics_process(dt)
-	var basis_now := global_basis.orthonormalized()
-	var delta := 0.0
-	if _prev_valid:
-		var q := basis_now.get_rotation_quaternion() * _prev_basis.get_rotation_quaternion().inverse()
-		var axis_dir := -basis_now.z
-		var angle := q.get_angle()
-		var ax := q.get_axis() if angle > 1e-6 else Vector3.ZERO
-		if angle > PI:
-			angle -= TAU
-		delta = angle * ax.dot(axis_dir)   # positive = clockwise looking from the handle toward the tip
-	_prev_basis = basis_now
-	_prev_valid = true
 	if not is_held():
 		return
 	var hand := holders[0]
-	var gripping: bool = hand.has_method("trigger_value") and hand.trigger_value() > 0.6
 	if _held.is_empty():
 		for n in get_tree().get_nodes_in_group("fasteners_loose"):
 			var f := n as FastenerItem
 			if f != null and is_instance_valid(f) and pickup(f):
 				break
-	if gripping and absf(delta) > 0.0005:
-		var point := screw_tip_world() if (not _held.is_empty() and delta > 0.0) else tip_world()
-		var r := twist_step(delta, point, -global_basis.z)
+	var trigger: float = hand.trigger_value() if hand.has_method("trigger_value") else 0.0
+	if trigger > 0.15:
+		var reverse: bool = hand.has_method("reverse_pressed") and hand.reverse_pressed()
+		var r := spin_step(trigger, reverse, dt)
 		if r["hit"] and hand.has_method("pulse"):
-			hand.pulse(0.15, 0.02)
+			hand.pulse(0.1 + 0.15 * trigger, 0.02)
+
+## Powered turning for `dt` seconds at `trigger` (0..1); `reverse` backs screws out.
+func spin_step(trigger: float, reverse: bool, dt: float) -> Dictionary:
+	if trigger <= 0.0:
+		return {"hit": false}
+	var delta := TAU * SPIN_RPS * trigger * dt * (-1.0 if reverse else 1.0)
+	var axis_dir := -global_basis.z
+	var point := screw_tip_world() if (not _held.is_empty() and delta > 0.0) else tip_world()
+	var r := twist_step(delta, point, axis_dir, true)
+	if r["hit"] and is_instance_valid(_held_node):
+		_held_node.rotate_object_local(Vector3(0, 0, 1), delta)
+	return r
 
 ## Magnetic pickup of a loose screw whose head is at the tip. Returns true if it jumped onto the bit.
 func pickup(item: FastenerItem) -> bool:
@@ -105,7 +106,7 @@ func _drop_held() -> void:
 ## A twist of `delta_rad` (clockwise positive) with the bit pointing along `axis_dir`.
 ## `point_world` is the screw tip when starting a held screw, otherwise the head being turned.
 ## Returns {hit, depth_mm, record}.
-func twist_step(delta_rad: float, point_world: Vector3, axis_dir: Vector3) -> Dictionary:
+func twist_step(delta_rad: float, point_world: Vector3, axis_dir: Vector3, stop_flush := false) -> Dictionary:
 	var none := {"hit": false}
 	last_status = ""
 	# 1. turning a driven screw
@@ -117,8 +118,12 @@ func twist_step(delta_rad: float, point_world: Vector3, axis_dir: Vector3) -> Di
 			if adv <= 0.0:
 				last_status = "Keep the driver in line with the screw"
 				return none
-			var limit := float(rec.spec["length_mm"]) + 2.0
+			var limit := float(rec.spec["length_mm"]) + (0.0 if stop_flush else 2.0)
+			if stop_flush and rec.depth_mm >= limit - 0.001:
+				last_status = "Flush"
+				return none   # the clutch clicks: the head is down
 			rec.depth_mm = minf(rec.depth_mm + adv, limit)
+			rec.spin += delta_rad
 			if rec.depth_mm > float(rec.spec["length_mm"]) + 0.5 and rec.quality > 0.7:
 				rec.quality = 0.6   # overdriven: head pulled below the surface, thread stripped
 				last_status = "Overdriven - the hold is weaker"
@@ -127,6 +132,7 @@ func twist_step(delta_rad: float, point_world: Vector3, axis_dir: Vector3) -> Di
 			if out <= 0.0:
 				return none
 			rec.depth_mm = maxf(rec.depth_mm - out, 0.0)
+			rec.spin += delta_rad
 			if rec.depth_mm <= 0.001:
 				var spec := rec.spec
 				if StructureManager.instance != null:
@@ -158,6 +164,7 @@ func twist_step(delta_rad: float, point_world: Vector3, axis_dir: Vector3) -> Di
 	var started := Embedded.create(_held, host, found["entry_local"], axis_local)
 	_drop_held()
 	started.depth_mm = minf(adv0, float(started.spec["length_mm"]))
+	started.spin = delta_rad
 	started.update_visual()
 	if StructureManager.instance != null:
 		StructureManager.instance.update_fastener(started)

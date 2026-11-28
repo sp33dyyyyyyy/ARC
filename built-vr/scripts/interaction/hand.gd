@@ -74,6 +74,12 @@ func trigger_value() -> float:
 		return controller.get_float("trigger") if controller.get_is_active() else 0.0
 	return 1.0 if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) else 0.0
 
+## Reverse button (B / Y on the controller, R on desktop) for power tools.
+func reverse_pressed() -> bool:
+	if controller != null:
+		return controller.get_is_active() and controller.is_button_pressed("by_button")
+	return Input.is_key_pressed(KEY_R)
+
 func held() -> Grabbable:
 	return _held if is_instance_valid(_held) else null
 

@@ -51,6 +51,9 @@ static func cut(g: Grabbable, n_world: Vector3, point_world: Vector3) -> Array:
 		part.translate(-c)
 		var p := Grabbable.new()
 		p.mass = maxf(density * part.volume(), 0.001)
+		p.smooth_hold = true
+		p.linear_damp = 0.08
+		p.angular_damp = 0.8
 		p.physics_material_override = phys_mat
 		var cs := CollisionShape3D.new()
 		cs.shape = part.to_shape()

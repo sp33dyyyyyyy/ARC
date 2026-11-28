@@ -157,6 +157,37 @@ func run() -> void:
 			break
 	T.truthy(not Embedded.registry.has(srec), "backing it out takes it out of the wood")
 	T.eq(sd.held_spec_id(), "screw_4x40", "and it goes back on the magnetic bit")
+	# the screwdriver is powered: holding the trigger spins the screw in (no wrist twisting needed)
+	var held := sd.held_spec_id() == "screw_4x40"
+	T.eq(held, true, "screw is back on the bit for the powered test")
+	sd.global_transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3.RIGHT), Vector3(0, 0.047 + sd.tip_offset() + 0.04 + 0.0005, 0))
+	T.eq(sd.spin_step(0.0, false, 0.5)["hit"], false, "trigger not pulled: nothing spins")
+	var spun := sd.spin_step(1.0, false, 0.5)
+	T.eq(spun["hit"], true, "full trigger spins the screw in")
+	var prec: Embedded = Embedded.registry[Embedded.registry.size() - 1]
+	T.near(prec.depth_mm, Screwdriver.SPIN_RPS * 0.5 * 1.75, 0.01, "half a second at full trigger drives %f turns" % (Screwdriver.SPIN_RPS * 0.5))
+	var half := prec.depth_mm
+	sd.spin_step(0.5, false, 0.5)
+	T.near(prec.depth_mm - half, Screwdriver.SPIN_RPS * 0.25 * 1.75, 0.01, "half trigger spins at half speed")
+	var spin_steps := 0
+	var driver_basis := Basis.looking_at(Vector3.DOWN, Vector3.RIGHT)
+	while prec.depth_mm < 40.0 and spin_steps < 100:
+		# a hand presses the driver down after the screw as it goes in
+		sd.global_transform = Transform3D(driver_basis, prec.head_world() + Vector3.UP * sd.tip_offset())
+		sd.spin_step(1.0, false, 0.25)
+		spin_steps += 1
+	T.near(prec.depth_mm, 40.0, 0.01, "it stops with the head flush, it does not drive on")
+	T.eq(sd.spin_step(1.0, false, 0.25)["hit"], false, "a flush screw does not spin further (clutch)")
+	T.truthy(prec.spin > 5.0, "the screw visibly turned as it went in (%f rad)" % prec.spin)
+	sd.global_transform = Transform3D(driver_basis, prec.head_world() + Vector3.UP * sd.tip_offset())
+	sd.spin_step(1.0, true, 0.5)
+	T.truthy(prec.depth_mm < 40.0 - 2.0, "reverse backs the screw out, depth %f" % prec.depth_mm)
+	spin_steps = 0
+	while Embedded.registry.has(prec) and spin_steps < 100:
+		sd.global_transform = Transform3D(driver_basis, prec.head_world() + Vector3.UP * sd.tip_offset())
+		sd.spin_step(1.0, true, 0.25)
+		spin_steps += 1
+	T.eq(sd.held_spec_id(), "screw_4x40", "backed all the way out it is back on the bit")
 	sd.free()
 	plank.free()
 

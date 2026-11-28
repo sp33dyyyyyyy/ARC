@@ -35,6 +35,7 @@ func run() -> void:
 	T.near(pieces[0].global_position.z, 0.9, 2e-3, "short piece sits at its own centre")
 	T.near(pieces[1].global_position.z, -0.3, 2e-3, "long piece sits at its own centre")
 	T.truthy(pieces[0].is_in_group("cuttable"), "offcuts are cuttable")
+	T.eq(pieces[0].smooth_hold, true, "offcuts glide to the hand too")
 
 	var long_piece: Grabbable = pieces[1]
 	var before := long_piece.mass

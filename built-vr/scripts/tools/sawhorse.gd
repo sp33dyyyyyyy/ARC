@@ -8,6 +8,9 @@ const SPLAY_DEG := 14.0
 func _init() -> void:
 	super._init()
 	mass = 9.0
+	smooth_hold = true
+	linear_damp = 0.08
+	angular_damp = 0.8
 	var pm := PhysicsMaterial.new()
 	pm.friction = 0.9
 	physics_material_override = pm
