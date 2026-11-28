@@ -14,6 +14,7 @@ static func _instance(tool_id: String) -> Grabbable:
 		"screwdriver": return Screwdriver.new()
 		"power_drill": return PowerDrill.new()
 		"circular_saw": return CircularSaw.new()
+		"jigsaw": return Jigsaw.new()
 		"charger": return Charger.new()
 		"scaffold_section": return ScaffoldSection.new()
 		"scaffold_deck": return ScaffoldDeck.new()

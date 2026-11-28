@@ -275,6 +275,14 @@
    "description": "Rest the shoe on the wood, hold the trigger and let the blade spin up, then push forward along your line. B / Y changes depth. It follows its groove; push too fast and it bogs. Start at the board's edge, with the depth at least as deep as the wood is thick, to part it."
   },
   {
+   "id": "jigsaw",
+   "name": "Jigsaw 18 V",
+   "category": "Power tools",
+   "mass_kg": 2.0,
+   "size_text": "80 mm blade, up to 78 mm wood",
+   "description": "Curved cuts. Rest the shoe flat on the wood, hold the trigger to spin the blade up, then steer along your line by turning the saw: it only cuts forwards, and slows in thick wood. Take the cut from one edge to another, or all the way round a shape to cut it out. Draw your line with the pencil first."
+  },
+  {
    "id": "battery_2ah",
    "name": "Battery pack 18 V 2 Ah",
    "category": "Power tools",

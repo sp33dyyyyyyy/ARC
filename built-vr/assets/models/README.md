@@ -6,10 +6,11 @@
 | `low_poly_tools/pencil02.gltf`, `leveling01.gltf`, `hammer05.gltf` (claw hammer), `screwdriver01.gltf` | https://opengameart.org/content/low-poly-tools | Squareish Design | CC0 1.0 (see `Licence.txt`) |
 | `bench_vice_01/*` (1k textures) | https://polyhaven.com/a/bench_vice_01 | Poly Haven | CC0 1.0 |
 | `drill_01/*` (1k textures) | https://polyhaven.com/a/Drill_01 | Poly Haven | CC0 1.0 |
+| `wooden_ladder/*`, `wooden_ladder_02/*`, `ladder_sectioned_01/*` (1k textures) | https://polyhaven.com/a/wooden_ladder , /wooden_ladder_02 , /ladder_sectioned_01 | Poly Haven | CC0 1.0 |
 
 CC0 needs no attribution; it is given here for traceability. The tape measure case carries the brand text "MALAMUTE 25'" in its texture.
 Collision, mass, moving parts and behaviour are written by this project; only the visual meshes come from these files.
 
 ## Searched but not used
-Items with no suitable CC0 model found (still built from primitives, tuned in-engine): circular saw, tool battery packs, charger, drill/driver bits, nails and screws, sawhorse, test weights.
+Items with no suitable CC0 model found (still built from primitives, tuned in-engine): circular saw, jigsaw, scaffold section and deck, tool battery packs, charger, drill/driver bits, nails and screws, sawhorse, test weights.
 Checked and rejected: OpenGameArt "Cordless Drill" (5.5 MB, no battery, worse than Drill 01), "Battery (for RC cars)" (a LiPo pack with wires, not a tool battery), "Vintage Dumbbell 3D" (lopsided mesh), Poly Haven `WoodenTable_03` (a drawer cabinet, not a bench).

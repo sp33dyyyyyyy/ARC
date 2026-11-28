@@ -27,16 +27,17 @@ Apps > top-right dropdown > **Unknown Sources** > **BUILT VR**.
 | Right trigger | Click on the tablet. Point the right controller at it (an orange line shows the aim) |
 | Both stick clicks | Toggle performance stats |
 | Two hands on one object | Carry heavy items more easily |
+| Grip on a ladder / scaffold | Climb it (add the trigger to carry it instead) |
 | Desktop fallback | WASD move, mouse look, left mouse = grab, right mouse = trigger, F3 = stats, keys 1-7 spawn C16 4x2 / CLS 3x2 / 18 mm ply / saw / tape / pencil / level |
 
 ## The spawner tablet
 The tablet floats above your left wrist (X shows or hides it). Point your right controller at it and pull the trigger to click; the right stick scrolls lists while you are pointing at it.
-- **Rail on the left:** Timber, Sheets, Tools, Fasteners, Bench, Saved (favourites), Recent, Search, Settings.
+- **Rail on the left:** Timber, Sheets, Tools, Fasteners, Power, Bench, Access (ladders, scaffold), Saved (favourites), Recent, Search, Settings.
 - **Timber and Sheets:** pick a material (CLS / C16 / C24, or Plywood / OSB / MDF) and then a size button. Changing material keeps your size.
 - **Tools and the other pages** show cards with the name, size and weight. **Search** has an on-screen keyboard.
 - **Detail pane:** a spinning 3D preview (drag it to turn it), name, material, density, size, mass, then length (-100 / +100 or 0.6 to 6.0 m), quantity (1 to 50) and a big **Spawn** button. Several pieces spawn as stacks four high; spawning stops at the object cap and says so.
 - **Bottom bar:** Undo, Redo, **Delete: ON** (aim at an object and pull the trigger), **In hand** (spawn straight into your pointing hand), **Clear all** (asks first).
-- **Settings:** locomotion, turning, seated, handedness, units, move speed, haptics, weight feel, time of day, Low / Balanced / High graphics.
+- **Settings:** locomotion, turning, seated, handedness, units, stress view, infinite batteries, move speed, **volume**, haptics, weight feel, cut speed, time of day, Low / Balanced / High graphics.
 
 ## The tools (Tools page) and equipment (Bench page)
 Models are CC0 meshes; how they work is this project's own code.
@@ -60,6 +61,17 @@ Models are CC0 meshes; how they work is this project's own code.
 Batteries: each tool carries an 18 V pack that drains while the trigger is pulled (a 2 Ah pack lasts about 12 minutes of full trigger). **Touch a held battery pack to the tool's battery** to swap them (the tool gets the pack's charge, the pack gets the tool's). Put a flat pack on the **charger** (1% a second). **Settings > Infinite batteries** turns draining off.
 - **Cordless drill/driver:** no bit to start with. Touch a bit's back end to the chuck, pointing the same way, and it loads; **grip the chuck with your free hand** to take it out. With a **twist bit** (3, 4, 6, 8 mm) hold the trigger with the bit square to the wood to drill: a 6 mm bit drills about 14 mm a second in softwood, holes stay in the wood and can go right through, and you must follow the bit down with your hand. With the **PH2 driver bit** it drives screws like the screwdriver but at 8 turns a second. B / Y reverses. The label above shows battery and bit.
 - **Circular saw (190 mm):** rest the shoe on the wood, hold the trigger and wait for the blade to spin up (under half a second), then push forward along your line, starting at the board's edge. B / Y cycles the blade depth 20 / 40 / 65 mm; the depth must be at least the wood's thickness to part it. It follows its groove like the hand saw (yank hard sideways to tear it out), and bogs down if you push too fast. It will not cut backwards.
+
+- **Jigsaw (curved cuts):** rest the shoe flat on the wood with the blade at your line (draw it with the pencil first), hold the trigger until the blade is up to speed, and push forward. **You steer by turning the saw**: it only cuts forwards and can't skate sideways, and it advances at a limited speed (about 0.17 m/s in 18 mm ply, slower in thick wood), so pushing harder just makes the saw lag behind your hand. A dark line on the wood shows the cut so far. The cut parts the wood when you take it **from one edge to another**, or **all the way round a shape** back to where you started (that cuts the shape out, leaving a hole). Run out of the wood mid-board and nothing is cut ("did not part the wood"). A hard sideways pull or lift tears the blade out and loses the cut. The blade is 80 mm long, so it handles wood up to about 78 mm. Pieces from a curved cut can be cut again with any saw.
+
+## Access: ladders and scaffolding (Access page)
+- **Climbing:** **grip a standing ladder or scaffold to climb it** and pull yourself up hand over hand (move a gripping hand down and you rise; both hands share the work). Let go and you drop straight down unless there is something to stand on. **Hold the trigger while you grip** to pick the thing up and carry it instead. A ladder or scaffold section that is left standing still freezes in place, so it never slides while you climb; picking it up frees it.
+- **Standing on things:** a probe under your head finds the flat top of a deck, board, sheet or stepladder platform within 50 cm of your feet and lifts you onto it (so lay boards and sheets as a floor and walk on them). Step off the edge and you fall to whatever is below. Held or fast-moving pieces don't count.
+- **Stepladders (1.3 m and 1.7 m)** and a **straight ladder (2.1 m)**: Poly Haven CC0 models. The straight ladder appears leaning back and standing still; pick it up, stand it where you want it and let go.
+- **Scaffold section (1.2 x 0.7 x 2.0 m, 32 kg):** self-standing frame with ladder rungs on both ends and deck ledges every 0.5 m. **Let one go just above another and it snaps on and locks**; let a **scaffold deck** go over a ledge and it snaps into place and locks. Pick a locked piece up to pull it free (everything joined to it comes loose). Climb the rungs and step onto a deck at the top.
+
+## Sound
+All sounds are generated in code at first use (no audio files): knocks and thuds when things hit (louder and lower for heavy pieces, a ring for metal), hammer blows, saw rasp that follows your stroke, drill and screwdriver whine that follows the trigger, circular saw and jigsaw motors, a snap when a cut parts, a pop when something spawns, a click on the tablet. At most 12 sounds play at once. **Settings > Volume** sets the master level.
 
 ## Rebuilding from source
 ```

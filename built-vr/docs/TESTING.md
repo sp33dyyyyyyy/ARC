@@ -1,4 +1,4 @@
-# Testing status (milestone 4: + guided saw, powered screwdriver, power tools, smooth materials)
+# Testing status (milestone 7: + spatial audio, ladders and scaffolding, jigsaw and curved cuts)
 
 | Area | Automated (headless Godot) | Desktop run | On a real Quest 3 |
 |---|---|---|---|
@@ -42,6 +42,12 @@
 | Batteries (drain, swap, flat, infinite), charger, bits (load, angle, eject), drilling (rate, through hole, misaligned, flat), pilot holes, drill driving screws | yes | n/a | not done |
 | Circular saw: depth steps, spin gating, parts a sheet from its edge, too shallow, mid-board start, speed limit | yes | n/a | not done |
 | Drill and circular saw models in tool space (rendered) | yes | yes | not done |
+| Sounds: every one builds, is audible, loops join cleanly, voice pool never exceeds 12, impacts and volume setting | yes | n/a | **not done: how it sounds, spatial placement, loudness** |
+| Climbing maths and rig: hand pull lifts the rig, hand stays put, letting go drops you, stands on boards and decks, steps off and falls | yes (headless rig with simulated hands) | n/a | **not done: real arm climbing, comfort of falling and stepping up** |
+| Ladders (CC0 models, hull collision, sizes, lean spawn, auto-freeze) and scaffold (sections, decks, snap-locking, joints, unlocking when grabbed, trigger+grip carries) | yes (physics sims) | yes (assembled items rendered) | **not done: leaning ladders by hand, tall towers (a joined tower of several sections can tip)** |
+| Compound solids (hidden internal walls, volume, centroid, slice, ray, translate) | yes | n/a | not done |
+| Path cuts: S curve, closed loop (cut-out disc), straight path, mid-board and unfinished paths do not part the wood, recut of a curved piece, kerf volume, pencil marks follow their pieces | yes | n/a | not done |
+| Jigsaw: spin gating, S curve and circle through a sheet (simulated hand), tear-out, feed limit, blade length | yes (physics sims with a fake hand) | n/a | **not done: steering by hand, feel of the feed limit** |
 | Wrist tablet readability, pointing accuracy, scrolling, delete-by-aim | **not done** | **not done** | **not done** |
 | Whole scene runs 300 frames without script errors | n/a | yes (headless, no GPU) | not done |
 | APK builds, manifest has VR/OpenXR/quest3 entries, signed, arm64 only | yes (aapt2, apksigner) | n/a | not done |
