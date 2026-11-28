@@ -18,6 +18,7 @@ func _ready() -> void:
 	s.shape = sph
 	_area.add_child(s)
 	_area.monitoring = true
+	_area.collision_mask = 3   # layer 1 = objects, layer 2 = tools
 	add_child(_area)
 
 func attach_xr(c: XRController3D) -> void:
@@ -51,7 +52,7 @@ func _try_grab() -> void:
 	var best: Grabbable = null
 	var best_d := INF
 	for b in _area.get_overlapping_bodies():
-		if b is Grabbable:
+		if b is Grabbable and b.can_grab(self):
 			var d := global_position.distance_to(b.global_position)
 			if d < best_d:
 				best = b
@@ -66,6 +67,12 @@ func _release() -> void:
 	if _held != null and is_instance_valid(_held):
 		_held.release(self)
 	_held = null
+
+## Trigger strength 0..1 (right mouse button on desktop). Tools read this for their "use" action.
+func trigger_value() -> float:
+	if controller != null:
+		return controller.get_float("trigger") if controller.get_is_active() else 0.0
+	return 1.0 if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) else 0.0
 
 func held() -> Grabbable:
 	return _held if is_instance_valid(_held) else null

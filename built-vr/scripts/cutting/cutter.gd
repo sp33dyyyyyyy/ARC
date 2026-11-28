@@ -1,5 +1,7 @@
 class_name Cutter
 extends RefCounted
+
+const KERF_WIDTH := 0.0025   # metres of wood a hand saw turns to sawdust
 ## Turns a completed saw cut into two real rigid bodies: recentred, remassed, with convex collision.
 
 static func solid_of(g: Grabbable) -> ConvexSolid:
@@ -18,7 +20,7 @@ static func cut(g: Grabbable, n_world: Vector3, point_world: Vector3) -> Array:
 	var n_l := (xf.basis.transposed() * n_world).normalized()
 	var d_l := n_l.dot(xf.affine_inverse() * point_world)
 	var solid := solid_of(g)
-	var parts := solid.slice(n_l, d_l)
+	var parts := _kerf_slice(solid, n_l, d_l)
 	if parts.size() < 2:
 		return []
 
@@ -76,6 +78,17 @@ static func cut(g: Grabbable, n_world: Vector3, point_world: Vector3) -> Array:
 			elif is_instance_valid(h):
 				biggest.grab(h)
 	return made
+
+## Slices out a real kerf: the wood within KERF_WIDTH of the plane becomes sawdust.
+## Returns [positive piece, negative piece], or one element if nothing could be cut.
+static func _kerf_slice(solid: ConvexSolid, n: Vector3, d: float) -> Array:
+	var a := solid.slice(n, d + KERF_WIDTH * 0.5)
+	if a.size() < 2:
+		return a
+	var c: Array = (a[1] as ConvexSolid).slice(n, d - KERF_WIDTH * 0.5)
+	if c.size() < 2:
+		return c
+	return [a[0], c[1]]
 
 static func _distribute_marks(marks: Array, n: Vector3, d: float, pieces: Array, centres: Array) -> void:
 	var out: Array = [[], []]   # [positive-side strokes, negative-side strokes], in the old local frame

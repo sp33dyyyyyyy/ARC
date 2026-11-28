@@ -1,16 +1,201 @@
 {
   "timber_grades": {
-    "cls": {"name": "CLS", "material": "cls", "sizes_mm": {
-      "2x1": [19, 38], "2x2": [38, 38], "3x2": [38, 63], "4x2": [38, 89], "6x2": [38, 140], "8x2": [38, 184], "4x4": [89, 89]}},
-    "c16": {"name": "C16 regularised", "material": "c16", "sizes_mm": {
-      "2x1": [22, 47], "2x2": [47, 47], "3x2": [47, 75], "4x2": [47, 100], "6x2": [47, 150], "8x2": [47, 200], "4x4": [100, 100]}},
-    "c24": {"name": "C24 regularised", "material": "c24", "sizes_mm": {
-      "2x1": [22, 47], "2x2": [47, 47], "3x2": [47, 75], "4x2": [47, 100], "6x2": [47, 150], "8x2": [47, 200], "4x4": [100, 100]}}
+    "cls": {
+      "name": "CLS",
+      "material": "cls",
+      "sizes_mm": {
+        "2x1": [
+          19,
+          38
+        ],
+        "2x2": [
+          38,
+          38
+        ],
+        "3x2": [
+          38,
+          63
+        ],
+        "4x2": [
+          38,
+          89
+        ],
+        "6x2": [
+          38,
+          140
+        ],
+        "8x2": [
+          38,
+          184
+        ],
+        "4x4": [
+          89,
+          89
+        ]
+      }
+    },
+    "c16": {
+      "name": "C16 regularised",
+      "material": "c16",
+      "sizes_mm": {
+        "2x1": [
+          22,
+          47
+        ],
+        "2x2": [
+          47,
+          47
+        ],
+        "3x2": [
+          47,
+          75
+        ],
+        "4x2": [
+          47,
+          100
+        ],
+        "6x2": [
+          47,
+          150
+        ],
+        "8x2": [
+          47,
+          200
+        ],
+        "4x4": [
+          100,
+          100
+        ]
+      }
+    },
+    "c24": {
+      "name": "C24 regularised",
+      "material": "c24",
+      "sizes_mm": {
+        "2x1": [
+          22,
+          47
+        ],
+        "2x2": [
+          47,
+          47
+        ],
+        "3x2": [
+          47,
+          75
+        ],
+        "4x2": [
+          47,
+          100
+        ],
+        "6x2": [
+          47,
+          150
+        ],
+        "8x2": [
+          47,
+          200
+        ],
+        "4x4": [
+          100,
+          100
+        ]
+      }
+    }
   },
   "sheets": {
-    "plywood": {"name": "Plywood", "material": "plywood", "size_mm": [2440, 1220], "thicknesses_mm": [3, 6, 9, 12, 15, 18, 22, 25]},
-    "osb":     {"name": "OSB",     "material": "osb",     "size_mm": [2440, 1220], "thicknesses_mm": [9, 11, 15, 18, 22]},
-    "mdf":     {"name": "MDF",     "material": "mdf",     "size_mm": [2440, 1220], "thicknesses_mm": [3, 6, 9, 12, 15, 18, 22, 25]}
+    "plywood": {
+      "name": "Plywood",
+      "material": "plywood",
+      "size_mm": [
+        2440,
+        1220
+      ],
+      "thicknesses_mm": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        22,
+        25
+      ]
+    },
+    "osb": {
+      "name": "OSB",
+      "material": "osb",
+      "size_mm": [
+        2440,
+        1220
+      ],
+      "thicknesses_mm": [
+        9,
+        11,
+        15,
+        18,
+        22
+      ]
+    },
+    "mdf": {
+      "name": "MDF",
+      "material": "mdf",
+      "size_mm": [
+        2440,
+        1220
+      ],
+      "thicknesses_mm": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        22,
+        25
+      ]
+    }
   },
-  "standard_lengths_mm": [300, 600, 900, 1200, 1800, 2400, 3000, 3600, 4800, 6000]
+  "standard_lengths_mm": [
+    300,
+    600,
+    900,
+    1200,
+    1800,
+    2400,
+    3000,
+    3600,
+    4800,
+    6000
+  ],
+  "tools": [
+    {
+      "id": "hand_saw",
+      "name": "Hand saw (560 mm)",
+      "mass_kg": 0.5,
+      "size_text": "560 mm blade, 8 teeth per inch",
+      "description": "Crosscut and rip saw. Hold the blade upright along the line you want and push. The push stroke cuts; the pull barely does. Twisting the blade makes it bind."
+    },
+    {
+      "id": "tape",
+      "name": "Tape measure (5 m)",
+      "mass_kg": 0.4,
+      "size_text": "5 m blade, locking",
+      "description": "Hold the case in one hand and pull the hook with the other. Trigger locks the blade. Reads metric or imperial (Settings)."
+    },
+    {
+      "id": "pencil",
+      "name": "Carpenter's pencil",
+      "mass_kg": 0.02,
+      "size_text": "175 mm, flat",
+      "description": "Hold the trigger while touching timber to draw a persistent line. Marks travel with the wood when you cut it."
+    },
+    {
+      "id": "spirit_level",
+      "name": "Spirit level (600 mm)",
+      "mass_kg": 0.9,
+      "size_text": "600 mm, level and plumb vials",
+      "description": "The bubble moves to the high end; centred means level. Stand it upright to check plumb with the end vial."
+    }
+  ]
 }

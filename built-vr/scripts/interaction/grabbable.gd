@@ -6,6 +6,7 @@ extends RigidBody3D
 const MAX_THROW_SPEED := 12.0
 
 var holders: Array[Node3D] = []
+var kerfs: Array = []   # CutProgress records for saw kerfs in this piece (cuttable pieces only)
 var _grip_offsets: Dictionary = {}
 var _saved_gravity_scale := 1.0
 
@@ -15,6 +16,10 @@ static func clamp_throw_velocity(v: Vector3) -> Vector3:
 func _init() -> void:
 	continuous_cd = true
 	can_sleep = true
+
+## Tools may refuse to be picked up (e.g. a docked tape hook).
+func can_grab(_hand: Node3D) -> bool:
+	return true
 
 func is_held() -> bool:
 	return not holders.is_empty()

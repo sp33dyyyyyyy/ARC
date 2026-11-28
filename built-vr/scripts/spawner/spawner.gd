@@ -113,6 +113,8 @@ func _build(entry: Dictionary, length_mm: float) -> Grabbable:
 	if entry.get("kind", "") == "sheet":
 		var full := ItemDB.sheet_size_mm(entry["sheet_id"])
 		return TimberFactory.sheet(entry["sheet_id"], entry["thickness_mm"], Vector2(clampf(length_mm, 100.0, full.x), full.y))
+	if entry.get("kind", "") == "tool":
+		return ToolFactory.build(entry["tool_id"])
 	return null
 
 func _free(g) -> void:

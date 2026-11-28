@@ -87,6 +87,20 @@ static func _build_catalogue() -> void:
 				"name": "%s %d mm (%d x %d)" % [_cache["sheets"][sheet_id]["name"], t, int(sz.x), int(sz.y)],
 				"material": sheet_material(sheet_id), "default_length_mm": sz.x,
 				"size_text": "%d x %d x %d mm" % [int(sz.x), int(sz.y), t]})
+	_add_tools()
+
+static func tool_def(tool_id: String) -> Dictionary:
+	_load()
+	for t in _cache.get("tools", []):
+		if t["id"] == tool_id:
+			return t
+	return {}
+
+static func _add_tools() -> void:
+	for t in _cache.get("tools", []):
+		_add({"id": "tool:" + t["id"], "kind": "tool", "category": "Tools", "tool_id": t["id"],
+			"name": t["name"], "material": "", "default_length_mm": 0.0,
+			"size_text": t["size_text"], "description": t["description"], "mass_kg": float(t["mass_kg"])})
 
 static func _add(entry: Dictionary) -> void:
 	_catalogue.append(entry)

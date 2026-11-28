@@ -47,6 +47,7 @@ func _build_sun() -> void:
 func _build_ground() -> void:
 	var body := StaticBody3D.new()
 	body.name = "Ground"
+	body.collision_layer = 5   # layer 1 (objects collide) + layer 3 (tools collide)
 	var col := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(GROUND_SIZE, 1.0, GROUND_SIZE)
