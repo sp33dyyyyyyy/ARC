@@ -1,4 +1,4 @@
-# Testing status (milestone 1a, foundation)
+# Testing status (milestone 1b: foundation + spawner)
 
 | Area | Automated (headless Godot) | Desktop run | On a real Quest 3 |
 |---|---|---|---|
@@ -11,6 +11,13 @@
 | Hold speed vs weight, throw clamp, drop-to-ground rest | yes | n/a | not done |
 | Timber/sheet factory (sizes, clamps, budget) | yes | n/a | not done |
 | Quality presets, stats text | yes | n/a | not done |
+| Catalogue (42 entries), search, favourites, recents, stack layout | yes | n/a | not done |
+| Spawn/undo/redo/delete/clear, object cap, budget returns to zero | yes | n/a | not done |
+| Panel pointer maths (ray to UV) | yes | n/a | not done |
+| Catalogue tab buttons, confirm-before-clear, length/quantity clamps | yes | n/a | not done |
+| Settings tab (presets, weight feel, time of day, toggles) | yes | n/a | not done |
+| Main scene boots and spawner works inside it | yes | yes (headless) | not done |
+| Wrist tablet readability, pointing accuracy, scrolling, delete-by-aim | **not done** | **not done** | **not done** |
 | Whole scene runs 300 frames without script errors | n/a | yes (headless, no GPU) | not done |
 | APK builds, manifest has VR/OpenXR/quest3 entries, signed, arm64 only | yes (aapt2, apksigner) | n/a | not done |
 | APK installs and launches | **not done** | n/a | **not done** |

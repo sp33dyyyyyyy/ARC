@@ -21,13 +21,20 @@ Apps > top-right dropdown > **Unknown Sources** > **BUILT VR**.
 | Input | Action |
 |---|---|
 | Grip (either hand) | Grab the nearest object within reach; release to let go / throw |
-| Left stick | Move (head-relative); push forward and release for teleport if smooth locomotion is turned off |
-| Right stick | Snap turn (30 degrees) |
+| Left stick | Move (head-relative); teleport instead if you switch Locomotion to Teleport in Settings |
+| Right stick | Snap turn (30 degrees). While pointing at the tablet it scrolls the list instead |
+| X (left controller) | Show / hide the spawner tablet on your left wrist (A on the right controller if left-handed) |
+| Right trigger | Click on the tablet. Point the right controller at it (an orange line shows the aim) |
 | Both stick clicks | Toggle performance stats |
 | Two hands on one object | Carry heavy items more easily |
-| Desktop fallback | WASD move, mouse look, left mouse = grab, F3 = stats |
+| Desktop fallback | WASD move, mouse look, left mouse = grab, F3 = stats, keys 1/2/3 spawn a C16 4x2 / CLS 3x2 / 18 mm plywood |
 
-Settings (smooth vs teleport, snap vs smooth turn, seated, left-handed, speed, quality) are stored in `user://settings.cfg`; an in-VR settings panel arrives with the spawner/UI plan.
+## The spawner tablet
+- **Catalogue tab:** filter All / Timber / Sheets / Fav / Recent, **Keys** opens an on-screen keyboard for search. Tap an item to see its name, size, material, density and mass.
+- Set **length** (-100 / +100 or presets 0.6 to 6.0 m) and **quantity** (1 to 50), then **Spawn**. Several pieces spawn as a stack of 4 high. Spawning stops at the object cap and the panel tells you.
+- **Star** favourites the item. **In hand** spawns the piece straight into your pointing hand.
+- **Undo / Redo** the last spawn batch. **Delete: ON** then pull the trigger while aiming at an object to delete it. **Clear all** asks for confirmation.
+- **Settings tab:** locomotion, turning, seated, handedness, units, move speed, haptics, **weight feel** (0.5 = lighter, 2.0 = much heavier), time of day, and Low / Balanced / High graphics. Everything saves immediately.
 
 ## Rebuilding from source
 ```
