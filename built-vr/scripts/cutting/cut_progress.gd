@@ -5,11 +5,12 @@ extends RefCounted
 
 const KERF_RATE := 0.012          # metres of depth per metre of stroke, divided by cutting resistance
 const BACK_STROKE_FACTOR := 0.25  # a hand saw cuts on the push stroke; the pull barely cuts
-const ALIGN_OK_DEG := 2.0
-const ALIGN_BIND_DEG := 6.0
-const BIND_FACTOR := 0.3
-const OFFSET_TOL_M := 0.004
+const ALIGN_OK_DEG := 4.0
+const ALIGN_BIND_DEG := 10.0
+const BIND_FACTOR := 0.4
+const OFFSET_TOL_M := 0.012
 const RIP_FACTOR := 0.6
+const KERF_WIDTH := 0.0025
 
 var n: Vector3
 var d: float

@@ -34,6 +34,7 @@ func setup(world: World, root: Node) -> void:
 	var w := _stepper_row("weight_feel", "Weight feel", 0.5, 2.0, 0.25, "%.2f")
 	weight_minus = w[0]
 	weight_plus = w[1]
+	_stepper_row("cut_speed", "Cut speed", 0.5, 4.0, 0.5, "%.1fx")
 	var t := _stepper_row("time_of_day", "Time of day", 0.0, 24.0, 1.0, "%.0f:00", true)
 	time_minus = t[0]
 	time_plus = t[1]

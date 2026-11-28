@@ -3,8 +3,8 @@ extends RefCounted
 ## Pencil marks: strokes of points in a piece's local space, stored in the piece's "marks" meta
 ## and drawn as thin ribbons lying on the nearest face.
 
-const WIDTH := 0.0025
-const LIFT := 0.0005
+const WIDTH := 0.004
+const LIFT := 0.0012
 const MAX_POINTS := 4000
 
 static func add_point(g: Grabbable, local_p: Vector3, new_stroke: bool) -> void:

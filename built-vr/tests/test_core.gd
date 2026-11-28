@@ -8,6 +8,7 @@ func run() -> void:
 	T.eq(s.get_value("snapping"), false, "assists default off")
 	T.eq(s.get_value("max_objects"), 300, "object cap default")
 	T.near(s.get_value("weight_feel"), 1.0, 0.0001, "weight feel default")
+	T.near(s.get_value("cut_speed"), 2.5, 0.0001, "cut speed default")
 	s.set_value("move_speed", 3.5)
 	T.eq(s.save_to(TMP), true, "save succeeds")
 	var s2 = SettingsScript.new()

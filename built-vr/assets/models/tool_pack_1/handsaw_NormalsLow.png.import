@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://d2g626t05vl71"
+path="res://.godot/imported/handsaw_NormalsLow.png-f0c9646ec5d10b51882732ed19a21b52.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "39d75b4b42e7d9c098622b1879cdc7f8"
+}
+
+[deps]
+
+source_file="res://assets/models/tool_pack_1/handsaw_NormalsLow.png"
+dest_files=["res://.godot/imported/handsaw_NormalsLow.png-f0c9646ec5d10b51882732ed19a21b52.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

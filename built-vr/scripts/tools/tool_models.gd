@@ -41,3 +41,21 @@ static func label(parent: Node3D, pos: Vector3, rot_deg: Vector3, px := 0.0005, 
 	l.rotation_degrees = rot_deg
 	parent.add_child(l)
 	return l
+
+## Loads a CC0 model file as a visual-only child. Transform applied = offset * rotation * scale.
+## Returns null if the file is missing so callers can fall back to primitives.
+static func load_model(path: String, rot_deg: Vector3, scale: Vector3, offset: Vector3) -> Node3D:
+	var packed = load(path)
+	if packed == null:
+		return null
+	var inst: Node = packed.instantiate()
+	if not (inst is Node3D):
+		inst.free()
+		return null
+	var holder := Node3D.new()
+	holder.name = "Model"
+	holder.add_child(inst)
+	inst.rotation_degrees = rot_deg
+	inst.scale = scale
+	inst.position = offset
+	return holder

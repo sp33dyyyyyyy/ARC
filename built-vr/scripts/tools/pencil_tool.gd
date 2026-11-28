@@ -1,9 +1,13 @@
 class_name PencilTool
 extends Grabbable
 ## Carpenter's pencil: hold the trigger with the tip on timber to draw a persistent mark.
+## The collision box ends exactly at the tip, so the tip rests on the wood instead of hovering.
 
-const TIP := Vector3(0, 0, -0.0885)
+const TIP := Vector3(0, 0, -0.088)
+const LENGTH := 0.176
 const CONTINUE_DISTANCE := 0.05
+const REACH_BEHIND := 0.012   # ray starts this far up the pencil
+const REACH_AHEAD := 0.008    # and reaches this far past the tip
 
 var _drawing := false
 var _last_collider: Grabbable
@@ -14,18 +18,14 @@ var _dirty: Grabbable
 func _init() -> void:
 	super._init()
 	mass = 0.02
-	ToolModels.box(self, Vector3(0.009, 0.02, 0.14), Vector3(0, 0, 0.0), ToolModels.material(Color(0.9, 0.2, 0.12), 0.0, 0.5))
-	var cone := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.height = 0.0185
-	cm.top_radius = 0.0
-	cm.bottom_radius = 0.0045
-	cone.mesh = cm
-	cone.material_override = ToolModels.material(Color(0.82, 0.65, 0.42))
-	cone.rotation_degrees = Vector3(-90, 0, 0)
-	cone.position = Vector3(0, 0, -0.07925)
-	add_child(cone)
-	ToolModels.collider_box(self, Vector3(0.012, 0.022, 0.17), Vector3(0, 0, -0.01))
+	# CC0 model (Squareish Design), scaled from 110 mm to a 176 mm carpenter's pencil; +Y tip -> -Z
+	var model := ToolModels.load_model("res://assets/models/low_poly_tools/pencil02.gltf",
+		Vector3(-90, 0, 0), Vector3(1.6, 1.6, 1.6), Vector3(0, 0, 0.0752))
+	if model != null:
+		add_child(model)
+	else:
+		ToolModels.box(self, Vector3(0.009, 0.02, LENGTH), Vector3.ZERO, ToolModels.material(Color(0.9, 0.2, 0.12), 0.0, 0.5))
+	ToolModels.collider_box(self, Vector3(0.014, 0.022, LENGTH), Vector3.ZERO)
 
 func _physics_process(dt: float) -> void:
 	super._physics_process(dt)
@@ -46,9 +46,8 @@ func mark_step(pressed: bool) -> bool:
 		_dirty = null
 		return false
 	var xf := global_transform
-	var tip := xf * TIP
-	var back := xf * (TIP + Vector3(0, 0, 0.01))
-	var ahead := xf * (TIP + Vector3(0, 0, -0.004))
+	var back := xf * (TIP + Vector3(0, 0, REACH_BEHIND))
+	var ahead := xf * (TIP + Vector3(0, 0, -REACH_AHEAD))
 	var q := PhysicsRayQueryParameters3D.create(back, ahead, 1)
 	q.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)

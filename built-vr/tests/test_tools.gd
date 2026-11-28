@@ -108,19 +108,31 @@ func run() -> void:
 	pencil.free()
 
 	# ---- hand saw, end to end (strokes fed directly)
+	Settings.set_value("cut_speed", 1.0)   # unscaled rate so the stroke length is the physical one
 	var saw2: HandSaw = ToolFactory.build("hand_saw")
 	parent.add_child(saw2)
-	saw2.global_transform = Transform3D(Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-1, 0, 0)), Vector3(-0.30, 1.047 + 0.0635, 0))
+	saw2.global_transform = Transform3D(Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-1, 0, 0)), Vector3(-0.30, 1.047 + saw2.teeth_height(), 0))
 	var miss := saw2.saw_step(0.1)
 	T.eq(miss.engaged, true, "teeth inside the bar means engaged")
 	var r0 := saw2.saw_step(0.0)
 	T.eq(r0.gained, 0.0, "no stroke, no gain")
 	T.eq(bar.kerfs.size(), 1, "a kerf was started")
 	T.truthy(bar.get_node_or_null("Kerf0") != null, "kerf is visible on the bar")
+	T.eq(saw2.status_text().begins_with("Cutting"), true, "the saw tells you the cut is progressing")
 	var partial: float = bar.kerfs[0].depth
 	T.truthy(partial > 0.0, "the first stroke cut something")
 	saw2.saw_step(0.0)
 	T.near(bar.kerfs[0].depth, partial, 1e-9, "a partial cut stays put")
+	for i in 12:
+		saw2.saw_step(0.02)
+	var kmesh := (bar.get_node("Kerf0") as MeshInstance3D).mesh
+	var kv: PackedVector3Array = kmesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var top_seen := false
+	for v in kv:
+		if v.y > 0.0494:
+			top_seen = true
+	T.truthy(kv.size() >= 18, "the kerf is drawn as grooves on at least three faces, got %d vertices" % kv.size())
+	T.truthy(top_seen, "the kerf groove shows on the top face where the saw went in")
 	var stroke_total := 0.1
 	var done: Dictionary = {}
 	for i in 2000:
@@ -136,6 +148,7 @@ func run() -> void:
 	T.near(absf(done.pieces[0].mass - done.pieces[1].mass), 0.0, 0.05, "cut in the middle gives equal halves")
 	var away := saw2.saw_step(0.5)
 	T.eq(away.engaged, false, "once the wood is gone the saw is free")
+	Settings.load_from("user://__none__.cfg")
 
 	for c in parent.get_children():
 		c.free()
