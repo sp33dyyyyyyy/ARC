@@ -1,0 +1,23 @@
+extends RefCounted
+
+func run() -> void:
+	var b := Quality.preset("balanced")
+	T.eq(b["shadow_distance_m"], 40.0, "balanced shadow distance")
+	T.eq(b["shadow_cascades"], 2, "balanced cascades")
+	T.eq(b["msaa"], 2, "balanced msaa")
+	T.eq(b["foveation_level"], 2, "balanced foveation")
+	T.eq(b["render_scale"], 1.0, "balanced render scale")
+	T.eq(b["max_objects"], 300, "balanced object cap")
+	var lo := Quality.preset("low")
+	T.eq(lo["max_objects"], 150, "low object cap")
+	T.eq(lo["render_scale"], 0.8, "low render scale")
+	var hi := Quality.preset("high")
+	T.eq(hi["max_objects"], 500, "high object cap")
+	T.eq(Quality.preset("nonsense"), b, "unknown preset equals balanced")
+	T.truthy(hi["max_objects"] > b["max_objects"] and b["max_objects"] > lo["max_objects"], "caps ordered low<balanced<high")
+	var text := PerfOverlay.format_stats(72.0, 11.5, 140, 23, 52428800)
+	T.truthy(text.contains("72 FPS"), "overlay shows fps")
+	T.truthy(text.contains("11.5 ms"), "overlay shows frame time")
+	T.truthy(text.contains("140"), "overlay shows draw calls")
+	T.truthy(text.contains("23"), "overlay shows object count")
+	T.truthy(text.contains("50.0 MB"), "overlay shows memory in MB")

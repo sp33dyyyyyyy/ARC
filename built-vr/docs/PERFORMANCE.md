@@ -1,0 +1,29 @@
+# Performance notes (milestone 1a)
+
+Target: 72 FPS sustained on Quest 3. **Nothing has been measured on a headset yet.**
+
+## Techniques in this build
+- Forward Mobile (Vulkan) renderer, ASTC/ETC2 texture import enabled, XR shaders enabled.
+- Foveated rendering via OpenXR (level per preset) with dynamic foveation, and per-preset render scale.
+- Variable rate shading mode set for XR.
+- 72 Hz display refresh requested at startup when the runtime offers it.
+- Jolt physics at 72 ticks/second; bodies can sleep; continuous collision on all grabbables.
+- Held objects are driven by capped velocity (no joints), with hand-held speed clamped by weight.
+- `ObjectBudget` hard cap on spawned bodies (150 / 300 / 500 for Low / Balanced / High).
+- Directional shadow distance and cascades per preset (20 m x1, 40 m x2, 60 m x4).
+- Shared, cached materials per timber species; box meshes and box collision shapes (cheap).
+
+## Presets
+| | Low | Balanced | High |
+|---|---|---|---|
+| Shadow distance / cascades | 20 m / 1 | 40 m / 2 | 60 m / 4 |
+| MSAA | off | 2x | 4x |
+| Foveation level | 3 | 2 | 1 |
+| Render scale | 0.8 | 1.0 | 1.2 |
+| Max bodies | 150 | 300 | 500 |
+
+## Stats overlay
+Click both thumbsticks (F3 on desktop): FPS, frame ms, draw calls, spawned bodies, static memory.
+
+## Known approximations
+Hold speed vs weight is gameplay tuning, not real physics: a controller cannot push back, so weight is shown as lag and haptics.
