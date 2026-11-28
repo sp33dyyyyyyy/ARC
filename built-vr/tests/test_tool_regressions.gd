@@ -60,7 +60,7 @@ func _saw_through_bar_with_wobble(tree: SceneTree, wobble_mm: float, wobble_deg:
 	var saw: HandSaw = ToolFactory.build("hand_saw")
 	saw.gravity_scale = 0.0
 	tree.root.add_child(saw)
-	var base := Transform3D(Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-1, 0, 0)), Vector3(-0.30, 0.05 + 0.047 + saw.teeth_height() - 0.001, 0))
+	var base := Transform3D(Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-1, 0, 0)), Vector3(-0.30, 0.10 + saw.teeth_height(), 0))
 	saw.global_transform = base
 	var hand := _fake_hand(tree)
 	hand.global_transform = base
@@ -80,7 +80,12 @@ func _saw_through_bar_with_wobble(tree: SceneTree, wobble_mm: float, wobble_deg:
 		nr = lerpf(nr, rng.randf_range(-1, 1) * deg_to_rad(wobble_deg), 0.08)
 		ny = lerpf(ny, rng.randf_range(-1, 1) * deg_to_rad(wobble_deg), 0.08)
 		var x := -0.30 + 0.15 * sin(TAU * 1.2 * t)   # 30 cm strokes, 1.2 per second
-		hand.global_transform = Transform3D(base.basis * Basis.from_euler(Vector3(nr, ny, 0)), Vector3(x, base.origin.y, nz))
+		var depth := 0.0
+		if is_instance_valid(bar) and bar.kerfs.size() > 0:
+			depth = bar.kerfs[0].depth
+		# a real hand rests the teeth on the wood to start, then presses down a bit beyond the bottom of the cut
+		var hand_y := base.origin.y - 0.001 - (depth + 0.012 if depth > 0.0 else 0.0)
+		hand.global_transform = Transform3D(base.basis * Basis.from_euler(Vector3(nr, ny, 0)), Vector3(x, hand_y, nz))
 		if is_instance_valid(bar):
 			max_kerfs = maxi(max_kerfs, bar.kerfs.size())
 		else:
@@ -123,7 +128,7 @@ func run() -> void:
 	ObjectBudget.reset()
 	var r := await _saw_through_bar_with_wobble(tree, 10.0, 5.0, 12.0)
 	T.truthy(r.done_at > 0.0 and r.done_at < 10.0, "a wobbly hand still saws a 2x4 through in under 10 s, took %f" % r.done_at)
-	T.truthy(r.max_kerfs <= 2, "wobble must not spawn a pile of separate kerfs, got %d" % r.max_kerfs)
+	T.truthy(r.max_kerfs <= 1, "wobble must not spawn a pile of separate kerfs, got %d" % r.max_kerfs)
 	T.eq(r.pieces, 2, "the cut gives two pieces")
 	T.truthy(r.mass_diff >= 0.0 and r.mass_diff < 0.15, "cut stays on the original line despite wobble, halves differ by %f kg" % r.mass_diff)
 	ObjectBudget.reset()

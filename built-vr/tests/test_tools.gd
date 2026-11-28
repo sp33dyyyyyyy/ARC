@@ -24,7 +24,7 @@ func run() -> void:
 	T.truthy(saw is HandSaw, "factory builds a hand saw")
 	T.near(saw.mass, 0.5, 0.001, "saw mass")
 	T.eq(saw.collision_layer, 2, "saw is on its own layer")
-	T.eq(saw.collision_mask, 4, "saw only collides with the ground")
+	T.eq(saw.collision_mask, 5, "saw collides with the ground and with timber, so it cannot pass through wood")
 	T.eq(ToolFactory.build("nope"), null, "unknown tool is null")
 	ObjectBudget.reset()
 	ObjectBudget.limit = 1
@@ -112,6 +112,7 @@ func run() -> void:
 	var saw2: HandSaw = ToolFactory.build("hand_saw")
 	parent.add_child(saw2)
 	saw2.global_transform = Transform3D(Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-1, 0, 0)), Vector3(-0.30, 1.047 + saw2.teeth_height(), 0))
+	var base_y := 1.047 + saw2.teeth_height()
 	var miss := saw2.saw_step(0.1)
 	T.eq(miss.engaged, true, "teeth inside the bar means engaged")
 	var r0 := saw2.saw_step(0.0)
@@ -125,6 +126,7 @@ func run() -> void:
 	T.near(bar.kerfs[0].depth, partial, 1e-9, "a partial cut stays put")
 	for i in 12:
 		saw2.saw_step(0.02)
+		saw2.global_position.y = base_y - bar.kerfs[0].depth   # a hand presses the saw down as the cut deepens
 	var kmesh := (bar.get_node("Kerf0") as MeshInstance3D).mesh
 	var kv: PackedVector3Array = kmesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var top_seen := false
@@ -137,6 +139,8 @@ func run() -> void:
 	var done: Dictionary = {}
 	for i in 2000:
 		done = saw2.saw_step(0.02)
+		if is_instance_valid(bar) and bar.kerfs.size() > 0:
+			saw2.global_position.y = base_y - bar.kerfs[0].depth
 		stroke_total += 0.02
 		if done.completed:
 			break

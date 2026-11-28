@@ -1,29 +1,42 @@
 class_name HandSaw
 extends Grabbable
 ## Hand saw. Local frame: origin at the grip, blade runs along -Z (push direction), teeth point down (-Y),
-## the blade plane is local X = 0. The saw passes through timber (own collision layer); how far a
-## cut has got is tracked per kerf in the timber, driven by how far you push the blade.
-## Visual mesh: CC0 "Tool Pack 1" hand saw (LonesomeDucky), scaled 1.3x, handle at the origin.
+## the blade plane is local X = 0.
+## It collides with timber, so it rests on the wood until a cut is started (push strokes with the teeth on
+## the surface). From then on it follows the groove: it sinks as the cut deepens and cannot leave the cut's
+## plane until you pull it out sideways with force or lift it clear. Visual: CC0 "Tool Pack 1" hand saw
+## (LonesomeDucky), scaled 1.3x, handle at the origin.
 
 const TEETH_Y := -0.067
 const TEETH := [
 	Vector3(0, TEETH_Y, -0.14), Vector3(0, TEETH_Y, -0.22), Vector3(0, TEETH_Y, -0.30),
 	Vector3(0, TEETH_Y, -0.38), Vector3(0, TEETH_Y, -0.46)]
+const REF_LOCAL := Vector3(0, TEETH_Y, -0.30)
+const BLADE_POINTS := [
+	Vector3(0, TEETH_Y, -0.06), Vector3(0, TEETH_Y, -0.2), Vector3(0, TEETH_Y, -0.35), Vector3(0, TEETH_Y, -0.49),
+	Vector3(0, 0.0, -0.06), Vector3(0, 0.0, -0.2), Vector3(0, 0.0, -0.35), Vector3(0, 0.0, -0.49),
+	Vector3(0, 0.04, -0.2), Vector3(0, 0.04, -0.35)]
 const REACH := 3.6
 const MAX_KERFS := 4
 const MIN_STROKE_TO_START := 0.002
+const TOUCH := 0.004          # teeth within this of the wood count as touching it
+const BOTTOM_TOL := 0.008     # teeth must be at the bottom of the cut to deepen it
+const GUIDE := {"clamp_depth": true, "margin": 0.006, "lateral_release_m": 0.06, "tilt_release_deg": 28.0, "lift_release_m": 0.03}
 
 var last_status := ""
 var _prev_origin := Vector3.ZERO
 var _prev_valid := false
 var _dust: CPUParticles3D
 var _label: Label3D
+var _guide_piece: Grabbable
+var _guide_kerf: CutProgress
+var _exceptions: Array = []
 
 func _init() -> void:
 	super._init()
 	mass = 0.5
 	collision_layer = 2
-	collision_mask = 4
+	collision_mask = 5   # ground and timber/objects: the blade cannot pass through wood unless it is in a cut
 	var model := ToolModels.load_model("res://assets/models/tool_pack_1/handsaw.glb",
 		Vector3(0, -90, 0), Vector3(1.3, 1.3, 1.3), Vector3(0, -0.06, -0.50))
 	if model != null:
@@ -32,7 +45,7 @@ func _init() -> void:
 		ToolModels.box(self, Vector3(0.0015, 0.11, 0.45), Vector3(0, -0.012, -0.275), ToolModels.material(Color(0.72, 0.74, 0.77), 0.9, 0.35))
 		ToolModels.box(self, Vector3(0.032, 0.13, 0.115), Vector3(0, 0.0, 0.0), ToolModels.material(Color(0.95, 0.45, 0.1)))
 	ToolModels.collider_box(self, Vector3(0.045, 0.13, 0.115), Vector3(0, 0.0, 0.0))
-	ToolModels.collider_box(self, Vector3(0.014, 0.11, 0.45), Vector3(0, -0.012, -0.275))
+	ToolModels.collider_box(self, Vector3(0.006, 0.11, 0.45), Vector3(0, -0.012, -0.275))
 	_dust = CPUParticles3D.new()
 	_dust.amount = 40
 	_dust.lifetime = 0.8
@@ -69,8 +82,58 @@ func teeth_height() -> float:
 func status_text() -> String:
 	return last_status
 
+func is_guided() -> bool:
+	return _guide_kerf != null and is_instance_valid(_guide_piece)
+
+func guide_kerf() -> CutProgress:
+	return _guide_kerf
+
+# ------------------------------------------------------------------ staying in the groove
+func _adjust_target(pos: Vector3, basis: Basis, _dt: float) -> Array:
+	if not is_guided():
+		return [pos, basis]
+	var r := KerfGuide.constrain(_guide_piece.global_transform, _guide_kerf, Transform3D(basis, pos), REF_LOCAL, GUIDE)
+	if r["released"]:
+		_end_guide()
+		return [pos, basis]
+	var t: Transform3D = r["transform"]
+	return [t.origin, t.basis]
+
+func _begin_guide(piece: Grabbable, kerf: CutProgress) -> void:
+	if _guide_kerf == kerf and _guide_piece == piece:
+		return
+	_guide_piece = piece
+	_guide_kerf = kerf
+	if not (piece in _exceptions):
+		add_collision_exception_with(piece)
+		_exceptions.append(piece)
+
+func _end_guide() -> void:
+	_guide_piece = null
+	_guide_kerf = null
+
+# The saw stops colliding with a piece while it is in its cut, and only starts again once it is clear of it.
+func _update_exceptions() -> void:
+	for e in _exceptions.duplicate():
+		if not is_instance_valid(e):
+			_exceptions.erase(e)
+		elif e != _guide_piece and not _overlaps(e):
+			remove_collision_exception_with(e)
+			_exceptions.erase(e)
+
+func _overlaps(piece: Grabbable) -> bool:
+	var solid := Cutter.solid_of(piece)
+	var inv := piece.global_transform.affine_inverse()
+	var xf := global_transform
+	for p in BLADE_POINTS:
+		if solid.contains(inv * (xf * p)):
+			return true
+	return false
+
+# ------------------------------------------------------------------ sawing
 func _physics_process(dt: float) -> void:
 	super._physics_process(dt)
+	_update_exceptions()
 	var xf := global_transform
 	var stroke := 0.0
 	if _prev_valid:
@@ -80,6 +143,7 @@ func _physics_process(dt: float) -> void:
 	if not is_held():
 		_dust.emitting = false
 		_label.visible = false
+		_end_guide()
 		return
 	var r := saw_step(stroke)
 	_dust.emitting = r.gained > 0.0
@@ -104,6 +168,7 @@ func saw_step(stroke_m: float) -> Dictionary:
 	var best_inside := 0
 	var best_entry := Vector3.ZERO
 	var best_dir := Vector3.ZERO
+	var best_samples: Array = []
 	for node in get_tree().get_nodes_in_group("cuttable"):
 		var g := node as Grabbable
 		if g == null or not is_instance_valid(g) or not g.is_inside_tree():
@@ -116,19 +181,22 @@ func saw_step(stroke_m: float) -> Dictionary:
 		var inside := 0
 		var entry := Vector3.ZERO
 		var entry_h := INF
+		var samples: Array = []
 		for s in TEETH:
 			var lp: Vector3 = inv * (xf * s)
-			if solid.contains(lp):
+			if solid.contains(lp) or solid.contains(lp + dir_l * TOUCH):   # in the wood, or touching its surface
 				inside += 1
+				samples.append(lp)
 				var h := lp.dot(dir_l)
 				if h < entry_h:
 					entry_h = h
 					entry = lp
-		if inside > best_inside:
+		if inside > best_inside or (inside == best_inside and inside > 0 and g == _guide_piece):
 			best = g
 			best_inside = inside
 			best_entry = entry
 			best_dir = dir_l
+			best_samples = samples
 	if best == null:
 		return result
 	result.engaged = true
@@ -161,18 +229,29 @@ func saw_step(stroke_m: float) -> Dictionary:
 		kerf = CutProgress.create(solid2, n_l, d_l, best_dir, best_entry)
 		best.kerfs.append(kerf)
 		kerf_index = best.kerfs.size() - 1
+	_begin_guide(best, kerf)
+
+	# the teeth have to be down at the bottom of the cut to deepen it
+	var reach := -INF
+	for lp in best_samples:
+		reach = maxf(reach, lp.dot(kerf.dir))
+	var at_bottom := reach >= kerf.s0 + kerf.depth - BOTTOM_TOL
 	var mat := MaterialDB.get_material(best.get_meta("material_id", ""))
 	var resistance := float(mat.get("cutting_resistance", 0.5))
 	var grain := CutProgress.grain_factor(kerf.n, _grain_local(best, mat))
 	var speed := clampf(float(Settings.get_value("cut_speed")), 0.25, 5.0)
-	var gained := kerf.advance(stroke_m, resistance, speed, align_deg, grain)
+	var gained := 0.0
+	if at_bottom:
+		gained = kerf.advance(stroke_m, resistance, speed, align_deg, grain)
 	result.gained = gained
 	if kerf.drawn_depth < 0.0 or kerf.depth - kerf.drawn_depth >= 0.0015 or kerf.is_complete():
-		_draw_kerf(best, solid2, kerf, kerf_index)
+		KerfVisual.draw(best, solid2, kerf, kerf_index)
 	if kerf.binding:
 		last_status = "Binding - straighten the blade"
 	elif align_deg >= CutProgress.ALIGN_BIND_DEG:
 		last_status = "Blade twisted - straighten it"
+	elif not at_bottom:
+		last_status = "Press the saw down into the cut"
 	elif kerf.depth > 0.0:
 		last_status = "Cutting %d%%" % roundi(100.0 * kerf.depth / kerf.extent)
 	else:
@@ -186,6 +265,7 @@ func saw_step(stroke_m: float) -> Dictionary:
 			result.completed = true
 			result.pieces = pieces
 			last_status = "Cut through!"
+			_end_guide()
 		else:
 			best.kerfs.erase(kerf)   # could not part it (object cap): leave the wood intact
 	return result
@@ -221,68 +301,3 @@ func _extent(solid: ConvexSolid) -> Vector3:
 		lo = lo.min(v)
 		hi = hi.max(v)
 	return hi - lo
-
-## Draws the kerf as a dark groove where the cut plane meets the piece's faces, down to the current depth.
-func _draw_kerf(piece: Grabbable, solid: ConvexSolid, kerf: CutProgress, index: int) -> void:
-	kerf.drawn_depth = kerf.depth
-	var node_name := "Kerf%d" % index
-	var old := piece.get_node_or_null(node_name)
-	if old != null:
-		piece.remove_child(old)
-		old.free()
-	var verts := PackedVector3Array()
-	var norms := PackedVector3Array()
-	var lo := kerf.s0 - 0.01    # include the surface the saw entered through
-	var hi := kerf.s0 + kerf.depth
-	var side := kerf.n * (CutProgress.KERF_WIDTH * 0.5)
-	for f in solid.faces:
-		var on: PackedVector3Array = ConvexSolid.clip_polygon(f, kerf.n, kerf.d)[2]
-		var uniq: Array = []
-		for p in on:
-			var dup := false
-			for q in uniq:
-				if q.distance_to(p) < 1e-5:
-					dup = true
-			if not dup:
-				uniq.append(p)
-		if uniq.size() != 2:
-			continue
-		var a: Vector3 = uniq[0]
-		var b: Vector3 = uniq[1]
-		var sa := a.dot(kerf.dir)
-		var sb := b.dot(kerf.dir)
-		var t0 := 0.0
-		var t1 := 1.0
-		if absf(sb - sa) < 1e-9:
-			if sa < lo or sa > hi:
-				continue
-		else:
-			var ta := (lo - sa) / (sb - sa)
-			var tb := (hi - sa) / (sb - sa)
-			t0 = maxf(t0, minf(ta, tb))
-			t1 = minf(t1, maxf(ta, tb))
-			if t1 <= t0:
-				continue
-		var pa := a.lerp(b, t0)
-		var pb := a.lerp(b, t1)
-		var nrm := ConvexSolid._normal(f)
-		var lift := nrm * 0.0006
-		var quad := [pa - side + lift, pa + side + lift, pb + side + lift, pb - side + lift]
-		for idx in [0, 1, 2, 0, 2, 3]:
-			verts.append(quad[idx])
-			norms.append(nrm)
-	if verts.is_empty():
-		return
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_NORMAL] = norms
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var mat := ToolModels.material(Color(0.07, 0.045, 0.03), 0.0, 1.0)
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mesh.surface_set_material(0, mat)
-	var mi := MeshInstance3D.new()
-	mi.name = node_name
-	mi.mesh = mesh
-	piece.add_child(mi)
