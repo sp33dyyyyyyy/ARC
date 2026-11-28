@@ -7,7 +7,7 @@ const GREY := Color("#3a3a3a")
 const GREY_LIGHT := Color("#555555")
 const WHITE := Color("#f2f2f2")
 const ORANGE := Color("#ff7a1a")
-const FONT_SIZE := 28
+const FONT_SIZE := 30
 const BUTTON_HEIGHT := 64.0
 
 static func make() -> Theme:

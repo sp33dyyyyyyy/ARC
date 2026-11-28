@@ -37,7 +37,7 @@ func _enter_tree() -> void:
 	_attach_hook.call_deferred()
 
 func _attach_hook() -> void:
-	if not is_inside_tree() or hook.is_inside_tree():
+	if not is_inside_tree() or hook == null or hook.is_inside_tree():
 		return
 	get_parent().add_child(hook)
 	hook.global_position = mouth_world()
