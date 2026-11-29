@@ -18,8 +18,10 @@ func setup(len_m: float) -> void:
 	physics_material_override = pm
 	var steel := TimberFactory._wood_material("steel")
 	ToolModels.box(self, Vector3(DIAMETER, DIAMETER, len_m), Vector3.ZERO, steel)
-	for i in int(len_m / 0.08):       # ribs
-		ToolModels.box(self, Vector3(DIAMETER * 1.25, DIAMETER * 0.5, 0.008), Vector3(0, 0, -len_m * 0.5 + 0.04 + i * 0.08), steel)
+	var ribs: Array = []       # all the ribs in one mesh: one draw call however long the bar is
+	for i in int(len_m / 0.08):
+		ribs.append([Transform3D(Basis.IDENTITY, Vector3(0, 0, -len_m * 0.5 + 0.04 + i * 0.08)), Vector3(DIAMETER * 1.25, DIAMETER * 0.5, 0.008)])
+	ToolModels.merged_boxes(self, ribs, steel)
 	ToolModels.collider_box(self, Vector3(DIAMETER * 1.2, DIAMETER * 1.2, len_m), Vector3.ZERO)
 	set_meta("material_id", "steel")
 	add_to_group("rebar")

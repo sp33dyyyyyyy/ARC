@@ -32,6 +32,8 @@
 | Fastener capacity, embedment, load angle, damage; hammer and screw driving rules; structure solver (chains, branches, loops, resting loads, no NaN) | yes | n/a | not done |
 | Nail driven through a board into another by hammer strikes: embed, ~10 mm per blow, joint forms, hinge vs rigid, holds under a shove | yes (physics sim) | n/a | not done |
 | Crooked blow bends; soft tap ignored; nothing under the tip ignored; claw pulls nails and frees the joint; fastened piece refuses the saw | yes | n/a | not done |
+| More screws and lag screws (hex head, thread and tip visuals, power-only driving, hex socket bit, pilot hole and edge rules, joining through a stack of boards, 120 mm lag capacity) | yes | yes (rendered) | **not done: driving a 300 mm lag by hand-held tool** |
+| Start sign and tablet layout (text blocks wrap inside columns, card text fits or ellipsises, settings fit the panel) | n/a | yes (rendered at 1600x1000 and 1280x960) | **not done: legibility inside the headset** |
 | Screwdriver: magnetic pickup, drives one pitch per turn, refuses a misaligned driver, backs out onto the bit | yes (twist fed in directly) | n/a | **not done: real wrist twisting** |
 | Overload: shelf on two shallow nails holds 10 kg, fails under 50 kg and falls; failure announced; stress view marker | yes (physics sim) | n/a | not done |
 | Supports and loads read from contact direction (ground listed as support) | yes | n/a | not done |
@@ -67,3 +69,6 @@
 Visual output (sky, grass, timber look, hand models, comfort vignette shader, Label3D text) has never been rendered by the developer tooling: this environment has no GPU or display. Treat all visuals and the vignette shader as unverified until run on the headset.
 
 Run the suite: `bash built-vr/tests/run.sh` (exit code 1 on any failure).
+
+## Analysis pass (m16)
+Run in this container, software-rendered (no headset): every catalogue entry (120) spawned into the real scene and settled (none fell through the floor, flew off, had no collider, a zero mass or a NaN position); six full spawn-everything / clear-all cycles with node count, object count and memory flat (no leak, object budget back to 0); per-item node and mesh counts ranked (the heaviest was 2.4 m rebar at 31 meshes, now merged to 2); the start sign and every tablet page rendered and read for overlapping or clipped text; a randomised cutting check (`tests/test_cut_fuzz.gd`: 400 random multi-slice cases conserve volume and space, 60 random jigsaw paths never create material) and a scan for missing resource paths, dead assets and stale feature references (none found). Frame rate on the Quest itself, and how any of it feels in the hand, are **not** measured.

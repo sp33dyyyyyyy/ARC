@@ -64,6 +64,12 @@ func has_twist_bit() -> bool:
 func chuck_world() -> Vector3:
 	return to_global(BIT_ORIGIN)
 
+func drive_problem(spec: Dictionary) -> String:
+	var want: String = spec.get("drive", "ph")
+	if bit.get("drive", "ph") != want:
+		return "This screw needs the %s bit" % ("hex socket" if want == "hex" else "Phillips PH2")
+	return ""
+
 func pickup(item: FastenerItem) -> bool:
 	return has_driver_bit() and super.pickup(item)
 
@@ -78,7 +84,7 @@ func _motor_pitch() -> float:
 
 func _can_spin(trigger: float, dt: float) -> bool:
 	if not has_driver_bit():
-		last_status = "Fit a driver bit (PH2)"
+		last_status = "Fit a driver bit (PH2 or hex socket)"
 		return false
 	if not battery.has_power():
 		last_status = "Battery flat"

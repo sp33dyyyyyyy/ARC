@@ -72,7 +72,10 @@ func _add_hand_model(parent: Node3D) -> void:
 	m.material_override = mat
 	parent.add_child(m)
 
-## A big sign standing 3.5 m ahead of the spawn point: what this is, how to start, what the buttons do.
+## A big sign standing 3.6 m ahead of the spawn point: what this is, how to start, what the buttons do.
+## Layout (metres, sign space): title block at the top, two columns of numbered steps / controls, then a
+## two-column tips block. Every text block is top-aligned at an explicit y and wraps inside its column width, so
+## blocks cannot run into each other; the board is sized so the tallest block still ends above its bottom edge.
 func _add_help_label() -> void:
 	var sign_root := Node3D.new()
 	sign_root.name = "WelcomeSign"
@@ -85,18 +88,26 @@ func _add_help_label() -> void:
 	orange.albedo_color = UITheme.ORANGE
 	orange.roughness = 0.7
 	var post_mat := TimberFactory._wood_material("c16")
-	for x in [-1.7, 1.7]:
-		_sign_box(sign_root, Vector3(0.12, 2.0, 0.12), Vector3(x, 1.0, 0.0), post_mat)
-	_sign_box(sign_root, Vector3(4.16, 2.56, 0.05), Vector3(0, 1.95, -0.03), orange)
-	_sign_box(sign_root, Vector3(4.0, 2.4, 0.08), Vector3(0, 1.95, 0.0), dark)
+	for x in [-2.2, 2.2]:   # posts stand behind the board so they never cover the writing
+		_sign_box(sign_root, Vector3(0.14, 2.6, 0.14), Vector3(x, 1.3, -0.14), post_mat)
+	_sign_box(sign_root, Vector3(5.36, 3.76, 0.05), Vector3(0, 2.5, -0.03), orange)
+	_sign_box(sign_root, Vector3(5.2, 3.6, 0.08), Vector3(0, 2.5, 0.0), dark)
 	var z := 0.05
-	_sign_text(sign_root, "BUILT VR", Vector3(0, 2.82, z), 130, 0.0034, UITheme.ORANGE, HORIZONTAL_ALIGNMENT_CENTER)
-	_sign_text(sign_root, "Standalone construction sandbox  -  early build", Vector3(0, 2.42, z), 44, 0.0028, Color(0.85, 0.85, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
-	_sign_text(sign_root, "GETTING STARTED", Vector3(-1.0, 2.1, z), 48, 0.0028, UITheme.ORANGE, HORIZONTAL_ALIGNMENT_LEFT)
-	_sign_text(sign_root, "1. Press X on your left controller\n    to open the tablet\n2. Point the right controller at it,\n    trigger to click\n3. Pick timber, tools, power tools\n4. Hammer: swing it face-first\n5. Saw: teeth on the wood, push", Vector3(-1.0, 1.52, z), 36, 0.0026, UITheme.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
-	_sign_text(sign_root, "CONTROLS", Vector3(1.0, 2.1, z), 48, 0.0028, UITheme.ORANGE, HORIZONTAL_ALIGNMENT_LEFT)
-	_sign_text(sign_root, "Grip: grab and hold\nTwo hands: carry heavy things\nLeft stick: move   Right stick: turn\nTrigger: use the tool in your hand\nB / Y: reverse drill, saw depth\nX: show or hide the tablet\nClick both sticks: FPS stats", Vector3(1.0, 1.52, z), 36, 0.0026, UITheme.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
-	_sign_text(sign_root, "SAWING: rest the teeth on the wood and push to start a groove; it then holds the line.\nPull it out by lifting it, or yank it sideways hard.\nBATTERIES: touch a held pack to a tool's battery to swap. Charge flat ones on the charger.\nJIGSAW: steer along your line by turning the saw, edge to edge or all the way round.\nLADDERS AND SCAFFOLD (Access page): grip a standing one to climb. Trigger + grip carries it.\nFRAMING: let a stud, rafter or sheet go near its place and it snaps there (Settings turns it off).\nBRICKS: trowel a mortar bed on a brick (Masonry page), set the next brick on it.\nCONCRETE: pour it into a mould; it starts setting when it is poured (15 to 40 s).\nCLAMPS and the bench VICE hold work. MITRE SAW: hand on the handle, trigger.", Vector3(0, 0.95, z), 26, 0.0026, Color(1.0, 0.78, 0.45), HORIZONTAL_ALIGNMENT_CENTER)
+	var col_w := 2.3
+	var lx := -2.4
+	var rx := 0.1
+	_sign_text(sign_root, "BUILT VR", Vector3(0, 4.28, z), 120, 0.003, UITheme.ORANGE, HORIZONTAL_ALIGNMENT_CENTER)
+	_sign_text(sign_root, "Standalone construction sandbox  -  early build", Vector3(0, 3.86, z), 44, 0.0028, Color(0.85, 0.85, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
+	_sign_box(sign_root, Vector3(4.9, 0.02, 0.01), Vector3(0, 3.66, z), orange)
+	_sign_text(sign_root, "GETTING STARTED", Vector3(lx, 3.56, z), 46, 0.0028, UITheme.ORANGE, HORIZONTAL_ALIGNMENT_LEFT, col_w)
+	_sign_text(sign_root, "1. Press X on your left controller to open the tablet\n2. Point the right controller at it, trigger to click\n3. Pick timber, tools, power tools\n4. Hammer: swing it face-first\n5. Saw: teeth on the wood, push", Vector3(lx, 3.38, z), 34, 0.0026, UITheme.WHITE, HORIZONTAL_ALIGNMENT_LEFT, col_w)
+	_sign_text(sign_root, "CONTROLS", Vector3(rx, 3.56, z), 46, 0.0028, UITheme.ORANGE, HORIZONTAL_ALIGNMENT_LEFT, col_w)
+	_sign_text(sign_root, "Grip: grab and hold\nTwo hands: carry heavy things\nLeft stick: move   Right stick: turn\nTrigger: use the tool in your hand\nB / Y: reverse drill, saw depth\nX: show or hide the tablet\nClick both sticks: FPS stats", Vector3(rx, 3.38, z), 34, 0.0026, UITheme.WHITE, HORIZONTAL_ALIGNMENT_LEFT, col_w)
+	_sign_box(sign_root, Vector3(4.9, 0.02, 0.01), Vector3(0, 2.2, z), orange)
+	_sign_text(sign_root, "TIPS", Vector3(lx, 2.12, z), 40, 0.0028, UITheme.ORANGE, HORIZONTAL_ALIGNMENT_LEFT, col_w)
+	var tip := Color(1.0, 0.78, 0.45)
+	_sign_text(sign_root, "- SAWING: teeth on the wood, push to start a groove; it then holds the line. Lift out or yank sideways to leave it.\n- JIGSAW: steer along your line by turning the saw.\n- BATTERIES: touch a held pack to a tool's battery to swap. Charge flat ones on the charger.\n- SCREWS: pick one up with the driver bit and twist in. Long LAG screws join thick timber: use the impact driver.", Vector3(lx, 1.98, z), 27, 0.0026, tip, HORIZONTAL_ALIGNMENT_LEFT, col_w, 12.0)
+	_sign_text(sign_root, "- LADDERS AND SCAFFOLD (Access page): grip a standing one to climb. Trigger + grip carries it.\n- FRAMING: let a stud, rafter or sheet go near its place and it snaps there (Settings turns it off).\n- BRICKS: trowel mortar on a brick face (Masonry page), set the next brick on it within 30 s.\n- CONCRETE: pour it into a mould; it sets 15 to 40 s after pouring.\n- CLAMPS and the bench VICE hold work. MITRE SAW: hand on the handle, trigger.", Vector3(rx, 1.98, z), 27, 0.0026, tip, HORIZONTAL_ALIGNMENT_LEFT, col_w, 12.0)
 
 func _sign_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> void:
 	var mi := MeshInstance3D.new()
@@ -107,7 +118,8 @@ func _sign_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> vo
 	mi.position = pos
 	parent.add_child(mi)
 
-func _sign_text(parent: Node3D, text: String, pos: Vector3, size: int, pixel: float, color: Color, align: int) -> void:
+## Top-aligned text block. `width_m` > 0 wraps the text inside that many metres.
+func _sign_text(parent: Node3D, text: String, pos: Vector3, size: int, pixel: float, color: Color, align: int, width_m := 0.0, spacing := 4.0) -> void:
 	var l := Label3D.new()
 	l.text = text
 	l.font_size = size
@@ -115,6 +127,12 @@ func _sign_text(parent: Node3D, text: String, pos: Vector3, size: int, pixel: fl
 	l.modulate = color
 	l.outline_size = 0
 	l.horizontal_alignment = align
+	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	l.line_spacing = spacing
+	if width_m > 0.0:
+		l.width = width_m / pixel
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.offset = Vector2(0.0, 0.0)
 	l.position = pos
 	parent.add_child(l)
 

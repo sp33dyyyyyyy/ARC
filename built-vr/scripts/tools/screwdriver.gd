@@ -106,8 +106,18 @@ func spin_step(trigger: float, reverse: bool, dt: float) -> Dictionary:
 	return r
 
 ## Magnetic pickup of a loose screw whose head is at the tip. Returns true if it jumped onto the bit.
+## Why this tool cannot drive `spec`, or "" if it can. A hand screwdriver has no torque for lag screws.
+func drive_problem(spec: Dictionary) -> String:
+	if spec.get("needs_power", false):
+		return "Lag screws need the impact driver, or a drill with the hex socket bit"
+	return ""
+
 func pickup(item: FastenerItem) -> bool:
 	if not _held.is_empty() or item.spec["kind"] != "screw":
+		return false
+	var problem := drive_problem(item.spec)
+	if problem != "":
+		last_status = problem
 		return false
 	if tip_world().distance_to(item.head_world()) > PICKUP_REACH:
 		return false
@@ -143,6 +153,10 @@ func twist_step(delta_rad: float, point_world: Vector3, axis_dir: Vector3, stop_
 	# 1. turning a driven screw
 	var rec := _nearest_embedded_screw(point_world)
 	if rec != null:
+		var problem := drive_problem(rec.spec)
+		if problem != "":
+			last_status = problem
+			return none
 		var misalign := rad_to_deg(acos(clampf(axis_dir.normalized().dot(rec.axis_world()), -1.0, 1.0)))
 		if delta_rad > 0.0:
 			var adv := Driving.screw_advance_mm(delta_rad, float(rec.spec["pitch_mm"]), FastenerDriver.resistance_of(rec.host), misalign)

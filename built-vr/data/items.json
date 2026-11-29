@@ -265,7 +265,7 @@
    "category": "Equipment",
    "mass_kg": 80.0,
    "spacing_m": 2.2,
-   "size_text": "1800 x 700 x 900 mm, bench vice, lower shelf",
+   "size_text": "1800 x 700 x 900 mm, vice, shelf",
    "description": "Heavy joiner's bench with a thick top, lower shelf and a bench vice. Very heavy: drag it into place or leave it where it lands. Timber rests on it.",
    "ground": true
   },
@@ -325,7 +325,7 @@
    "name": "Cordless drill/driver 18 V",
    "category": "Power tools",
    "mass_kg": 1.4,
-   "size_text": "18 V, 2 Ah battery, chuck and 2 speeds of reverse",
+   "size_text": "18 V, 2 Ah, chuck, 2 speeds",
    "description": "Fit a twist bit and hold the trigger to drill (holes stay in the wood and work as pilot holes). Fit the PH2 driver bit and it drives screws fast: touch a screw head with the bit, press it to the wood, hold the trigger. B / Y reverses. Touch a held battery to the base to swap packs. Grip the chuck with your free hand to take the bit out."
   },
   {
@@ -390,7 +390,7 @@
    "category": "Power tools",
    "mass_kg": 0.35,
    "spacing_m": 0.15,
-   "size_text": "18 V, 2 Ah, about 12 minutes of full trigger",
+   "size_text": "18 V, 2 Ah, ~12 min of full trigger",
    "description": "Touch a held pack to a tool's battery to swap charges. Put a flat one on the charger."
   },
   {
@@ -399,7 +399,7 @@
    "category": "Power tools",
    "mass_kg": 0.6,
    "spacing_m": 0.15,
-   "size_text": "18 V, 4 Ah, about 24 minutes of full trigger",
+   "size_text": "18 V, 4 Ah, ~24 min of full trigger",
    "description": "A bigger pack that lasts twice as long. Swap it in by touching it to the tool's battery."
   },
   {
@@ -448,6 +448,15 @@
    "description": "Touch it to the drill chuck to load it."
   },
   {
+   "id": "bit_twist_10",
+   "name": "Drill bit 10 mm",
+   "category": "Power tools",
+   "mass_kg": 0.05,
+   "spacing_m": 0.06,
+   "size_text": "10 mm x 120 mm twist bit",
+   "description": "Touch it to the drill chuck to load it. Pilot holes for 12 mm lag screws."
+  },
+  {
    "id": "bit_ph2",
    "name": "Phillips PH2 driver bit",
    "category": "Power tools",
@@ -455,6 +464,15 @@
    "spacing_m": 0.06,
    "size_text": "PH2 x 55 mm",
    "description": "Fit this in the drill to drive screws."
+  },
+  {
+   "id": "bit_hex",
+   "name": "Hex socket driver bit",
+   "category": "Power tools",
+   "mass_kg": 0.06,
+   "spacing_m": 0.06,
+   "size_text": "13 / 17 / 19 mm socket x 60 mm",
+   "description": "Fit this in the drill to drive lag screws (the impact driver already has one). Drill a pilot hole first."
   },
   {
    "id": "ladder_step_1m3",
@@ -493,7 +511,7 @@
    "mass_kg": 32.0,
    "spacing_m": 1.6,
    "ground": true,
-   "size_text": "1200 x 700 x 2000 mm steel frame, ledgers every 500 mm",
+   "size_text": "1200 x 700 x 2000 mm steel frame",
    "description": "Self-standing scaffold tower section with ladder rungs on both ends. Let one go above another and it locks on. Grip to climb; trigger and grip to move it."
   },
   {
@@ -563,47 +581,47 @@
    "mass_kg": 0.4,
    "spacing_m": 0.3,
    "size_text": "pointing trowel",
-   "description": "Trigger with the blade in a mortar bucket loads it; trigger with the blade just above a brick or block's top face lays a bed of mortar there."
+   "description": "Trigger with the blade in a mortar bucket loads it (a blob of mortar shows on the blade); trigger with the blade just above any face of a brick or block lays a bed of mortar there. The mortar dries in about 30 s from the moment it is laid."
   },
   {
    "id": "concrete_15",
-   "name": "Rapid-set concrete (soft for 15 s)",
+   "name": "Rapid-set concrete (15 s)",
    "category": "Masonry",
    "mass_kg": 40.0,
    "spacing_m": 0.75,
    "ground": true,
-   "size_text": "15 litre bucket, 15 s to set",
-   "description": "Sets in just 15 seconds from the moment it is mixed (that is, from when it spawns). Fastest to build with, hardest to pour in time."
+   "size_text": "15 litre bucket, sets 15 s after pouring",
+   "description": "Sets 15 seconds after you pour it into a mould. The bucket keeps as long as you like until then. Fastest to build with, hardest to pour in time."
   },
   {
    "id": "concrete_20",
-   "name": "Fast-set concrete (soft for 20 s)",
+   "name": "Fast-set concrete (20 s)",
    "category": "Masonry",
    "mass_kg": 40.0,
    "spacing_m": 0.75,
    "ground": true,
-   "size_text": "15 litre bucket, 20 s to set",
-   "description": "Sets in 20 seconds. Quick, but you have to get on with it."
+   "size_text": "15 litre bucket, sets 20 s after pouring",
+   "description": "Sets 20 seconds after pouring. Quick, but you have to get on with it."
   },
   {
    "id": "concrete_30",
-   "name": "Standard concrete (soft for 30 s)",
+   "name": "Standard concrete (30 s)",
    "category": "Masonry",
    "mass_kg": 40.0,
    "spacing_m": 0.75,
    "ground": true,
-   "size_text": "15 litre bucket, 30 s to set",
-   "description": "Sets in 30 seconds: time to carry it to a mould, pour, and push something in."
+   "size_text": "15 litre bucket, sets 30 s after pouring",
+   "description": "Sets 30 seconds after pouring: time to push something into it and level it off."
   },
   {
    "id": "concrete_40",
-   "name": "Slow-set concrete (soft for 40 s)",
+   "name": "Slow-set concrete (40 s)",
    "category": "Masonry",
    "mass_kg": 40.0,
    "spacing_m": 0.75,
    "ground": true,
-   "size_text": "15 litre bucket, 40 s to set",
-   "description": "Stays soft for 40 seconds: the most time to work. The label on the bucket counts down."
+   "size_text": "15 litre bucket, sets 40 s after pouring",
+   "description": "Sets 40 seconds after pouring: the most time to work. The mould's label counts down once you pour."
   },
   {
    "id": "concrete_mould",
@@ -612,7 +630,7 @@
    "mass_kg": 14.0,
    "spacing_m": 1.2,
    "ground": true,
-   "size_text": "800 x 500 x 120 mm inside, holds 48 litres",
+   "size_text": "800 x 500 x 120 mm, 48 litres",
    "description": "Timber formwork. Tip a bucket of concrete over it to pour (about three buckets fill it). While the concrete is soft, things you put in sink slowly; when it sets, whatever is in it is fixed there for good. The colour goes from dark and wet to pale grey as it sets."
   },
   {
@@ -744,6 +762,134 @@
    "withdrawal_n": 450,
    "pitch_mm": 1.5,
    "mass_g": 3.0
+  },
+  {
+   "id": "screw_3x25",
+   "name": "Wood screw 3.0 x 25 mm",
+   "kind": "screw",
+   "length_mm": 25,
+   "diameter_mm": 3.0,
+   "head_mm": 6.0,
+   "shear_n": 380,
+   "withdrawal_n": 430,
+   "pitch_mm": 1.35,
+   "mass_g": 1.6
+  },
+  {
+   "id": "screw_45x50",
+   "name": "Chipboard screw 4.5 x 50 mm",
+   "kind": "screw",
+   "length_mm": 50,
+   "diameter_mm": 4.5,
+   "head_mm": 9.0,
+   "shear_n": 800,
+   "withdrawal_n": 900,
+   "pitch_mm": 2.0,
+   "mass_g": 6.0
+  },
+  {
+   "id": "screw_5x80",
+   "name": "Decking screw 5.0 x 80 mm",
+   "kind": "screw",
+   "length_mm": 80,
+   "diameter_mm": 5.0,
+   "head_mm": 10.0,
+   "shear_n": 980,
+   "withdrawal_n": 1500,
+   "pitch_mm": 2.3,
+   "mass_g": 11.0
+  },
+  {
+   "id": "screw_6x120",
+   "name": "Framing screw 6.0 x 120 mm",
+   "kind": "screw",
+   "length_mm": 120,
+   "diameter_mm": 6.0,
+   "head_mm": 12.0,
+   "shear_n": 1500,
+   "withdrawal_n": 2000,
+   "pitch_mm": 2.7,
+   "mass_g": 24.0
+  },
+  {
+   "id": "lag_8x80",
+   "name": "Lag screw 8 x 80 mm",
+   "kind": "screw",
+   "length_mm": 80,
+   "diameter_mm": 8.0,
+   "head_mm": 13.0,
+   "shear_n": 2100,
+   "withdrawal_n": 2600,
+   "pitch_mm": 3.2,
+   "mass_g": 32.0,
+   "head_style": "hex",
+   "drive": "hex",
+   "needs_power": true,
+   "needs_pilot": true
+  },
+  {
+   "id": "lag_10x120",
+   "name": "Lag screw 10 x 120 mm",
+   "kind": "screw",
+   "length_mm": 120,
+   "diameter_mm": 10.0,
+   "head_mm": 17.0,
+   "shear_n": 3200,
+   "withdrawal_n": 3800,
+   "pitch_mm": 3.8,
+   "mass_g": 70.0,
+   "head_style": "hex",
+   "drive": "hex",
+   "needs_power": true,
+   "needs_pilot": true
+  },
+  {
+   "id": "lag_10x200",
+   "name": "Lag screw 10 x 200 mm",
+   "kind": "screw",
+   "length_mm": 200,
+   "diameter_mm": 10.0,
+   "head_mm": 17.0,
+   "shear_n": 3200,
+   "withdrawal_n": 5500,
+   "pitch_mm": 3.8,
+   "mass_g": 115.0,
+   "head_style": "hex",
+   "drive": "hex",
+   "needs_power": true,
+   "needs_pilot": true
+  },
+  {
+   "id": "lag_12x200",
+   "name": "Lag screw 12 x 200 mm",
+   "kind": "screw",
+   "length_mm": 200,
+   "diameter_mm": 12.0,
+   "head_mm": 19.0,
+   "shear_n": 4500,
+   "withdrawal_n": 6500,
+   "pitch_mm": 4.4,
+   "mass_g": 170.0,
+   "head_style": "hex",
+   "drive": "hex",
+   "needs_power": true,
+   "needs_pilot": true
+  },
+  {
+   "id": "lag_12x300",
+   "name": "Lag screw 12 x 300 mm",
+   "kind": "screw",
+   "length_mm": 300,
+   "diameter_mm": 12.0,
+   "head_mm": 19.0,
+   "shear_n": 4500,
+   "withdrawal_n": 8500,
+   "pitch_mm": 4.4,
+   "mass_g": 255.0,
+   "head_style": "hex",
+   "drive": "hex",
+   "needs_power": true,
+   "needs_pilot": true
   }
  ]
 }

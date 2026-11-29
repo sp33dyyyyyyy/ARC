@@ -8,7 +8,9 @@ const SPECS := {
 	"bit_twist_4": {"id": "bit_twist_4", "kind": "twist", "diameter_mm": 4.0, "length_mm": 75.0, "name": "Drill bit 4 mm"},
 	"bit_twist_6": {"id": "bit_twist_6", "kind": "twist", "diameter_mm": 6.0, "length_mm": 90.0, "name": "Drill bit 6 mm"},
 	"bit_twist_8": {"id": "bit_twist_8", "kind": "twist", "diameter_mm": 8.0, "length_mm": 100.0, "name": "Drill bit 8 mm"},
-	"bit_ph2": {"id": "bit_ph2", "kind": "driver", "diameter_mm": 6.0, "length_mm": 55.0, "name": "Phillips PH2 driver bit"},
+	"bit_twist_10": {"id": "bit_twist_10", "kind": "twist", "diameter_mm": 10.0, "length_mm": 120.0, "name": "Drill bit 10 mm"},
+	"bit_ph2": {"id": "bit_ph2", "kind": "driver", "drive": "ph", "diameter_mm": 6.0, "length_mm": 55.0, "name": "Phillips PH2 driver bit"},
+	"bit_hex": {"id": "bit_hex", "kind": "driver", "drive": "hex", "diameter_mm": 13.0, "length_mm": 60.0, "name": "Hex socket driver bit"},
 }
 
 var spec: Dictionary
@@ -49,6 +51,20 @@ static func model(s: Dictionary) -> Node3D:
 		for i in 4:   # a few flute bands so a spinning bit reads as a drill bit
 			var band := ToolModels.box(root, Vector3(r * 2.2, r * 2.2, 0.004), Vector3(0, 0, -len * 0.5 + 0.008 + i * 0.012), dark)
 			band.rotation_degrees.z = i * 30.0
+	elif s.get("drive", "ph") == "hex":   # a socket: a fat hex nose on a thinner shank
+		var nose := MeshInstance3D.new()
+		var nm := CylinderMesh.new()
+		nm.top_radius = r
+		nm.bottom_radius = r
+		nm.radial_segments = 6
+		nm.height = 0.022
+		nose.mesh = nm
+		nose.material_override = steel
+		nose.rotation_degrees = Vector3(90, 0, 0)
+		nose.position = Vector3(0, 0, -len * 0.5 + 0.011)
+		root.add_child(nose)
+		shaft.mesh.set("top_radius", 0.0045)
+		shaft.mesh.set("bottom_radius", 0.0045)
 	else:
 		ToolModels.box(root, Vector3(r * 2.0, 0.0012, 0.006), Vector3(0, 0, -len * 0.5 + 0.003), steel)
 		ToolModels.box(root, Vector3(0.0012, r * 2.0, 0.006), Vector3(0, 0, -len * 0.5 + 0.003), steel)

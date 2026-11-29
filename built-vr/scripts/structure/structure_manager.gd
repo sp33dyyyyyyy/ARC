@@ -55,34 +55,75 @@ func joint_kind(c: Conn) -> String:
 func host_pass_mm(rec: Embedded) -> float:
 	return Cutter.solid_of(rec.host).ray_exit(rec.entry_local, rec.axis_local) * 1000.0
 
+## Millimetres of the fastener that are inside the second piece it joins (the part sticking out of the far side,
+## into air or a third piece, holds nothing here). Falls back to depth minus the host pass while no second piece is found.
 func embed_mm(rec: Embedded) -> float:
-	return maxf(rec.depth_mm - host_pass_mm(rec), 0.0)
+	var pass_mm := host_pass_mm(rec)
+	if rec.other == null or not is_instance_valid(rec.other):
+		return maxf(rec.depth_mm - pass_mm, 0.0)
+	var solid := Cutter.solid_of(rec.other)
+	var inv := rec.other.global_transform.affine_inverse()
+	var inside := 0.0
+	var k := pass_mm
+	while k < rec.depth_mm:
+		var step := minf(2.0, rec.depth_mm - k)
+		var mid := rec.host.to_global(rec.entry_local + rec.axis_local * ((k + step * 0.5) / 1000.0))
+		if solid.contains(inv * mid):
+			inside += step
+		k += step
+	return inside
 
-## Call after a fastener's depth changed: finds whether its tip has reached a second piece.
+## Call after a fastener's depth changed: finds whether its shank has reached a second piece. The shank is walked
+## from where it leaves the host towards the tip, only over the part driven since the last call, so a long screw
+## going into one board costs nothing extra each frame; the first other piece it meets is the one it joins.
 func update_fastener(rec: Embedded) -> void:
 	if not is_instance_valid(rec.host):
 		return
-	var found: Grabbable = null
-	if rec.depth_mm > host_pass_mm(rec) + 0.5:
-		var tip := rec.tip_world()
-		for node in get_tree().get_nodes_in_group("cuttable"):
-			var g := node as Grabbable
-			if g == null or g == rec.host or not is_instance_valid(g) or not g.is_inside_tree():
-				continue
-			if g.global_position.distance_to(tip) > 3.6:
-				continue
-			if Cutter.solid_of(g).contains(g.to_local(tip)):
-				found = g
-				break
-	if found == rec.other:
+	rec.scan_mm = minf(rec.scan_mm, rec.depth_mm)       # backed out: the part beyond is unchecked again
+	if rec.other != null and not is_instance_valid(rec.other):
+		_detach(rec)                                    # the second piece is gone (deleted or replaced)
+		rec.other = null
+		rec.scan_mm = 0.0
+	if rec.other != null and rec.depth_mm < rec.found_at_mm - 0.01:
+		_detach(rec)                                    # pulled back out of the second piece
+		rec.other = null
+		rec.scan_mm = rec.depth_mm
+	if rec.other != null:
 		var c := _conn_of(rec)
 		if c != null:
 			_refresh_capacity(c)
 		return
-	if rec.other != null:
-		_detach(rec)
-	rec.other = found
+	var pass_mm := host_pass_mm(rec)
+	if rec.depth_mm <= pass_mm + 0.5:
+		rec.scan_mm = rec.depth_mm
+		return
+	var candidates: Array = []
+	var tip := rec.tip_world()
+	for node in get_tree().get_nodes_in_group("cuttable"):
+		var g := node as Grabbable
+		if g == null or g == rec.host or not is_instance_valid(g) or not g.is_inside_tree():
+			continue
+		if g.global_position.distance_to(tip) > 3.6:
+			continue
+		candidates.append(g)
+	var found: Grabbable = null
+	var found_at := 0.0
+	var k := maxf(rec.scan_mm, pass_mm + 0.5)
+	while found == null:
+		var at := minf(k, rec.depth_mm)
+		var p := rec.host.to_global(rec.entry_local + rec.axis_local * (at / 1000.0))
+		for g in candidates:
+			if Cutter.solid_of(g).contains((g as Grabbable).to_local(p)):
+				found = g
+				found_at = at
+				break
+		if at >= rec.depth_mm - 1e-6:
+			break
+		k += 4.0
+	rec.scan_mm = rec.depth_mm
 	if found != null:
+		rec.other = found
+		rec.found_at_mm = found_at
 		_attach(rec)
 
 func remove_fastener(rec: Embedded) -> void:

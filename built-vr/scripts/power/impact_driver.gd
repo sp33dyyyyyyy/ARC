@@ -35,6 +35,10 @@ func _tip_local() -> Vector3:
 func spin_rps() -> float:
 	return IMPACT_RPS
 
+## Its hex anvil takes the hex-headed lag screws as well as the usual screws.
+func drive_problem(_spec: Dictionary) -> String:
+	return ""
+
 func _can_spin(trigger: float, dt: float) -> bool:
 	if not battery.has_power():
 		last_status = "Battery flat"

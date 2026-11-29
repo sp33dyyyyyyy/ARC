@@ -401,18 +401,28 @@ func _make_card(e: Dictionary) -> Button:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	var n := Label.new()
 	n.text = e["name"]
-	n.clip_text = true
+	n.add_theme_font_size_override("font_size", _fit_size(n.text.length(), 34, [[24, 30], [28, 26], [32, 23]]))
+	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS   # never a hard cut-off: "..." shows it continues
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var s := Label.new()
 	s.text = _subtitle(e)
-	s.add_theme_font_size_override("font_size", 22)
+	s.add_theme_font_size_override("font_size", _fit_size(s.text.length(), 22, [[34, 20], [40, 18], [46, 16]]))
 	s.modulate = Color(0.75, 0.75, 0.75)
-	s.clip_text = true
+	s.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(n)
 	box.add_child(s)
 	b.add_child(box)
 	return b
+
+## Font size for a card line `chars` long: `base`, or the size of the first [max_chars, size] step it exceeds, so long
+## names shrink to fit the card instead of running off the right edge.
+static func _fit_size(chars: int, base: int, steps: Array) -> int:
+	var out := base
+	for st in steps:
+		if chars > int(st[0]):
+			out = int(st[1])
+	return out
 
 func _subtitle(e: Dictionary) -> String:
 	if e["kind"] == "tool" and e.get("category", "") == "Equipment":

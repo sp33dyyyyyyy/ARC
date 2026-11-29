@@ -30,7 +30,7 @@ func setup(world: World, root: Node) -> void:
 	_toggle_row("left_handed", "Handedness", "Left", "Right")
 	_toggle_row("units", "Units", "metric", "imperial")
 	_toggle_row("inspection", "Stress view", "On", "Off")
-	_toggle_row("battery_infinite", "Infinite batteries", "On", "Off")
+	_toggle_row("battery_infinite", "Endless power", "On", "Off")
 	_toggle_row("frame_snap", "Framing snap", "On", "Off")
 	_stepper_row("move_speed", "Move speed", 0.5, 4.0, 0.5, "%.1f m/s")
 	_stepper_row("volume", "Volume", 0.0, 1.0, 0.1, "%.1f")
@@ -46,7 +46,7 @@ func setup(world: World, root: Node) -> void:
 	var q := HBoxContainer.new()
 	var ql := Label.new()
 	ql.text = "Graphics"
-	ql.custom_minimum_size.x = 200
+	ql.custom_minimum_size.x = 215
 	q.add_child(ql)
 	for name in ["low", "balanced", "high"]:
 		var b := UITheme.button(name.capitalize())
@@ -61,7 +61,7 @@ func _toggle_row(key: String, title: String, on_text: String, off_text: String) 
 	var row := HBoxContainer.new()
 	var l := Label.new()
 	l.text = title
-	l.custom_minimum_size.x = 200
+	l.custom_minimum_size.x = 215
 	row.add_child(l)
 	var b := UITheme.button("")
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -79,7 +79,7 @@ func _stepper_row(key: String, title: String, lo: float, hi: float, step: float,
 	var row := HBoxContainer.new()
 	var l := Label.new()
 	l.text = title
-	l.custom_minimum_size.x = 200
+	l.custom_minimum_size.x = 215
 	row.add_child(l)
 	var minus := UITheme.button("-", 90)
 	var value := Label.new()

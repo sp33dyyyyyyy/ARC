@@ -109,7 +109,11 @@ static func _add_tools() -> void:
 
 static func _add_fasteners() -> void:
 	for f in _cache.get("fasteners", []):
-		var verb := "Drive with the claw hammer. Pull with the claw." if f["kind"] == "nail" else "Pick up with the screwdriver tip and twist in."
+		var verb := "Drive with the claw hammer. Pull with the claw."
+		if f["kind"] == "screw":
+			verb = "Pick up with the screwdriver tip and twist in."
+			if f.get("needs_power", false):
+				verb = "A hex-head lag screw for joining thick timber. Drill a pilot hole (about half its thickness), then drive it with the impact driver or a drill fitted with the hex socket bit; a hand screwdriver cannot turn it."
 		_add({"id": "fastener:" + f["id"], "kind": "fastener", "category": "Fasteners", "fastener_id": f["id"],
 			"name": f["name"], "material": "steel", "default_length_mm": 0.0, "spacing_m": 0.04, "ground": false,
 			"size_text": "%d mm long, %.1f mm thick, %.1f g" % [int(f["length_mm"]), float(f["diameter_mm"]), float(f["mass_g"])],

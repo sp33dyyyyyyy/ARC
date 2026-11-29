@@ -14,6 +14,8 @@ var spin := 0.0               # radians the screw has been turned (shown as the 
 var quality := 1.0            # drops for splitting, bending, overdriving
 var split := false
 var other: Grabbable          # the second piece it has reached through the host (or null)
+var found_at_mm := 0.0        # depth at which the shank first met `other`
+var scan_mm := 0.0            # how far along the shank has already been checked for a second piece
 var node: Node3D              # the visual, a child of the host
 
 static func create(spec_in: Dictionary, host_in: Grabbable, entry: Vector3, axis: Vector3) -> Embedded:
@@ -32,6 +34,8 @@ static func create(spec_in: Dictionary, host_in: Grabbable, entry: Vector3, axis
 		e.split = e._near_edge()
 		if e.split:
 			e.quality *= 0.4
+		if spec_in.get("needs_pilot", false):
+			e.quality *= 0.6   # a lag screw forced in without a pilot hole: torn fibres, much less hold
 	e.update_visual()
 	registry.append(e)
 	host_in.set_meta("fastener_count", int(host_in.get_meta("fastener_count", 0)) + 1)
@@ -67,10 +71,10 @@ func tip_world() -> Vector3:
 func head_world() -> Vector3:
 	return host.to_global(head_local())
 
-## Nearest-edge distance below 6 mm (nails) or 8 mm (screws) splits the timber and halves the hold.
+## Nearest-edge distance below 6 mm (nails), 8 mm (screws) or 1.5 x its diameter (fat screws) splits the timber.
 func _near_edge() -> bool:
 	var solid := Cutter.solid_of(host)
-	var limit := 0.006 if spec["kind"] == "nail" else 0.008
+	var limit := 0.006 if spec["kind"] == "nail" else maxf(0.008, float(spec["diameter_mm"]) * 0.0015)
 	for f in solid.faces:
 		var n := ConvexSolid._normal(f)
 		var dist := absf(n.dot(entry_local - f[0]))

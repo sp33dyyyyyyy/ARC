@@ -239,7 +239,7 @@ func run() -> void:
 	dd.battery.charge = before
 	var nobit := _drill()
 	T.eq(nobit.spin_step(1.0, false, 0.5)["hit"], false, "no driver bit, no driving")
-	T.eq(nobit.last_status, "Fit a driver bit (PH2)", "and it says what is missing")
+	T.eq(nobit.last_status, "Fit a driver bit (PH2 or hex socket)", "and it says what is missing")
 	nobit.free()
 	dd.free()
 	plank.free()
