@@ -23,6 +23,7 @@ var _t := 0.0
 
 func _init() -> void:
 	super._init()
+	add_to_group("noisy")
 	mass = 1.6
 	impact_kind = &"tool"
 	var orange := ToolModels.material(Color(1.0, 0.48, 0.1), 0.1, 0.5)
@@ -61,6 +62,7 @@ func sand_step(speed: float, dt: float) -> Grabbable:
 		last_status = "Move the sander about"
 		return g
 	Sanding.set_smoothness(g, Sanding.smoothness(g) + RATE * dt * clampf(speed / 0.12, 0.3, 1.0))
+	Sawdust.deposit(global_position, 6.0e-6 * dt)     # sanding is the dustiest job
 	last_status = "Sanded %d%%" % roundi(Sanding.smoothness(g) * 100.0)
 	return g
 
@@ -90,3 +92,7 @@ func _physics_process(dt: float) -> void:
 	_label.visible = is_held()
 	var shown := msg if msg != "" else last_status
 	_label.text = "18 V  %d%%%s" % [battery.percent(), ("\n" + shown) if shown != "" else ""]
+
+## How loud it is right now, 0..1 (read by the safety system for hearing muffling).
+func noise_now() -> float:
+	return spin * 0.5

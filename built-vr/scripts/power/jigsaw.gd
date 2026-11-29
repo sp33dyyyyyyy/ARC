@@ -10,6 +10,8 @@ const BLADE_Z := -0.085
 const PORT_LOCAL := Vector3(0.0, 0.085, 0.11)
 const SPIN_UP_S := 0.35
 const MIN_SPIN := 0.9
+const JIG_FEED := 0.6              # m/s a worn blade can be pushed (a new blade is not limited)
+const WEAR_PER_M := 0.25          # blade wear per metre of 40 mm wood cut
 const STEP_M := 0.004             # a path point is added each time the blade has moved this far
 const TEAR_OUT_M := 0.15          # a hand this far to the side of the saw tears the blade out of the cut
 const MAX_TILT_DEG := 20.0
@@ -17,6 +19,7 @@ const MIN_LOOP_M := 0.12
 const LOOP_CLOSE_M := 0.012
 
 var battery := BatteryPort.new()
+var blade := BladeWear.new()
 var spin := 0.0
 var last_status := ""
 var _flash_text := ""
@@ -38,6 +41,7 @@ var _locked_out: Grabbable   # a piece the blade was torn out of: no cutting the
 
 func _init() -> void:
 	super._init()
+	add_to_group("noisy")
 	mass = 2.0
 	impact_kind = &"tool"
 	var orange := ToolModels.material(Color(1.0, 0.48, 0.1), 0.1, 0.5)
@@ -133,6 +137,9 @@ func _physics_process(dt: float) -> void:
 	_prev_origin = xf.origin
 	_prev_valid = true
 	var msg := battery.update(self, PORT_LOCAL, dt)
+	var bmsg := blade.update(self, Vector3(0, -0.04, BLADE_Z), "jigsaw", dt)
+	if bmsg != "":
+		msg = bmsg
 	var trigger := 0.0
 	var hand: Node3D = null
 	if is_held():
@@ -160,7 +167,7 @@ func _physics_process(dt: float) -> void:
 	_flash_left = maxf(_flash_left - dt, 0.0)
 	_label.visible = is_held()
 	var shown := msg if msg != "" else status_text()
-	_label.text = "18 V  %d%%%s" % [battery.percent(), ("\n" + shown) if shown != "" else ""]
+	_label.text = "18 V  %d%%\n%s%s" % [battery.percent(), blade.label(), ("\n" + shown) if shown != "" else ""]
 
 ## One cutting step: moves the cut along if the blade is in wood, finishes it if the blade has left the wood.
 ## Returns {engaged, completed, pieces}.
@@ -220,9 +227,13 @@ func cut_step(feed_m: float, dt: float) -> Dictionary:
 		_locked_out = best
 		_abort("Keep the saw square to the wood")
 		return result
+	if blade.wear > 0.15 and feed_m > JIG_FEED * blade.sharpness() * dt:
+		last_status = "Dull blade - ease off, or swap it"      # a worn blade bogs down: the cut does not move on
+		return result
 	if _path.is_empty() or entry.distance_to(_path[_path.size() - 1]) >= STEP_M:
 		if not _path.is_empty():
 			_path_len += entry.distance_to(_path[_path.size() - 1])
+			blade.use(entry.distance_to(_path[_path.size() - 1]) * WEAR_PER_M * (thickness / 0.04))
 		_path.append(entry)
 		_update_groove(best)
 	if _path_len > MIN_LOOP_M and _path.size() > 12 and entry.distance_to(_path[0]) < LOOP_CLOSE_M:
@@ -299,3 +310,7 @@ func _update_groove(g: Grabbable) -> void:
 		st.add_vertex(b + side)
 		st.add_vertex(b - side)
 	_groove.mesh = st.commit()
+
+## How loud it is right now, 0..1 (read by the safety system for hearing muffling).
+func noise_now() -> float:
+	return spin * 0.8

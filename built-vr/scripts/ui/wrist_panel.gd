@@ -5,7 +5,7 @@ extends Node3D
 
 const SIZE_M := Vector2(0.46, 0.345)
 const VP_SIZE := Vector2i(1280, 960)
-const RAIL := [["timber", "Timber"], ["sheets", "Sheets"], ["tools", "Tools"], ["fasteners", "Fasteners"], ["power", "Power"], ["equipment", "Bench"], ["access", "Access"], ["masonry", "Masonry"], ["favourites", "Saved"], ["recents", "Recent"], ["search", "Search"], ["settings", "Settings"]]
+const RAIL := [["timber", "Timber"], ["sheets", "Sheets"], ["tools", "Tools"], ["fasteners", "Fasteners"], ["power", "Power"], ["equipment", "Bench"], ["access", "Access"], ["masonry", "Masonry"], ["safety", "Safety"], ["favourites", "Saved"], ["recents", "Recent"], ["search", "Search"], ["settings", "Settings"]]
 
 var viewport: SubViewport
 var catalogue: CatalogueTab
@@ -23,6 +23,7 @@ var _open := true
 var _last_uv := PanelPointer.MISS
 var _last_pos := Vector2.ZERO
 var _rail_buttons := {}
+var _title: Label
 
 func setup(spawner: Spawner, spawn_parent: Node3D, world: World, rig: XRRig, pointer: XRController3D, grab_fn: Callable) -> void:
 	_spawner = spawner
@@ -53,6 +54,7 @@ func setup(spawner: Spawner, spawn_parent: Node3D, world: World, rig: XRRig, poi
 	title.text = "BUILT VR   -   X hides this tablet"
 	title.modulate = UITheme.ORANGE
 	col.add_child(title)
+	_title = title
 	var main := HBoxContainer.new()
 	main.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main.add_theme_constant_override("separation", 14)
@@ -63,7 +65,7 @@ func setup(spawner: Spawner, spawn_parent: Node3D, world: World, rig: XRRig, poi
 	main.add_child(rail)
 	for r in RAIL:
 		var b := UITheme.button(r[1])
-		b.custom_minimum_size.y = 58
+		b.custom_minimum_size.y = 48
 		b.pressed.connect(show_mode.bind(r[0]))
 		rail.add_child(b)
 		_rail_buttons[r[0]] = b
@@ -152,7 +154,21 @@ func _on_spawned(objects: Array) -> void:
 	if catalogue.spawn_in_hand and not objects.is_empty() and _grab_fn.is_valid():
 		_grab_fn.call(objects[0])
 
+## Title line: how to hide the tablet, plus the safety kit being worn and any message from the safety system.
+func title_text() -> String:
+	var t := "BUILT VR   -   X hides this tablet"
+	var sf := Safety.instance
+	if sf != null:
+		t += "   |   Wearing: %s" % sf.worn_text()
+		if sf.message != "":
+			t += "   |   " + sf.message
+	return t
+
 func _physics_process(dt: float) -> void:
+	if _title != null and Safety.instance != null:
+		var want := title_text()
+		if _title.text != want:
+			_title.text = want
 	if not _open or _pointer == null or not _pointer.get_is_active():
 		_line.visible = false
 		return

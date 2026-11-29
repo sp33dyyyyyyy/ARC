@@ -16,12 +16,14 @@ var battery := BatteryPort.new()
 var rounds := 30
 var nail_id := "nail_75"
 var last_status := ""
+var _bang := 0.0
 var _cool := 0.0
 var _trig_prev := false
 var _label: Label3D
 
 func _init() -> void:
 	super._init()
+	add_to_group("noisy")
 	mass = 2.4
 	impact_kind = &"tool"
 	var yellow := ToolModels.material(Color(1.0, 0.8, 0.1), 0.1, 0.5)
@@ -91,12 +93,14 @@ func fire() -> Dictionary:
 	_cool = COOLDOWN
 	battery.drain(0.4, 1.0)
 	apply_central_impulse(-axis * 0.5 * mass)       # recoil
+	_bang = 1.0
 	Sfx.play_at(&"thwack", nose_world(), 1.0, randf_range(0.95, 1.1))
 	return {"fired": true, "record": rec}
 
 func _physics_process(dt: float) -> void:
 	super._physics_process(dt)
 	_cool = maxf(_cool - dt, 0.0)
+	_bang = maxf(_bang - 2.0 * dt, 0.0)
 	var msg := battery.update(self, PORT_LOCAL, dt)
 	if msg != "":
 		last_status = msg
@@ -117,3 +121,7 @@ func _physics_process(dt: float) -> void:
 	_trig_prev = pressed
 	_label.visible = true
 	_label.text = status_text()
+
+## How loud it is right now, 0..1 (read by the safety system for hearing muffling).
+func noise_now() -> float:
+	return _bang

@@ -15,9 +15,11 @@ const MAX_WIDTH := 0.24
 const MAX_DEPTH := 0.11
 const SPIN_UP_S := 0.7
 const CHOP_S := 1.1
+const WEAR_PER_CUT := 0.012      # a cut through a 4x2; wider and deeper cuts wear it more
 
 var angle_index := 0
 var spin := 0.0
+var blade := BladeWear.new()
 var chop := 0.0            # 0 = blade up, 1 = all the way down
 var last_status := ""
 var _cut_done := false
@@ -29,6 +31,7 @@ var _btn_prev := false
 
 func _init() -> void:
 	super._init()
+	add_to_group("noisy")
 	mass = 14.0
 	smooth_hold = true
 	impact_kind = &"tool"
@@ -159,7 +162,8 @@ func do_cut() -> Array:
 			made.append_array(pieces)
 			any = true
 	if any:
-		last_status = "Cut %d" % (made.size() / 2)
+		blade.use(WEAR_PER_CUT * float(made.size() / 2))
+		last_status = "Cut %d  (%s)" % [made.size() / 2, blade.label()]
 		Sfx.play_at(&"snap", p0, 1.0)
 	elif last_status == "":
 		last_status = "Nothing on the table under the blade"
@@ -192,7 +196,7 @@ func run(trigger: bool, dt: float) -> Array:
 	var made: Array = []
 	spin = move_toward(spin, 1.0 if trigger else 0.0, dt / SPIN_UP_S)
 	if trigger and spin >= 0.9:
-		chop = minf(chop + dt / CHOP_S, 1.0)
+		chop = minf(chop + dt * blade.sharpness() / CHOP_S, 1.0)      # a dull blade takes longer to chop
 		if chop >= 1.0 and not _cut_done:
 			_cut_done = true
 			last_status = ""
@@ -208,6 +212,9 @@ func run(trigger: bool, dt: float) -> Array:
 
 func _physics_process(dt: float) -> void:
 	super._physics_process(dt)
+	var bmsg := blade.update(self, Vector3(0, TABLE_TOP + 0.08, 0.05), "mitre", dt)
+	if bmsg != "":
+		last_status = bmsg
 	var rev := _reverse_down()
 	if rev and not _btn_prev and spin < 0.1:
 		cycle_angle()
@@ -215,3 +222,7 @@ func _physics_process(dt: float) -> void:
 	run(_trigger_down(), dt)
 	_blade.rotate_x(spin * 60.0 * dt)
 	Sfx.drive(_snd, spin > 0.05, 0.3 + 0.5 * spin, 0.55 + 0.5 * spin)
+
+## How loud it is right now, 0..1 (read by the safety system for hearing muffling).
+func noise_now() -> float:
+	return spin

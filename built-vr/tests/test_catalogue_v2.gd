@@ -45,7 +45,7 @@ func run() -> void:
 	T.eq(tab.size_chip_ids().size(), 8, "eight MDF thicknesses")
 
 	tab.set_mode("tools")
-	T.eq(tab.visible_entries().size(), 8, "eight tools: saw, tape, pencil, level, hammer, screwdriver, clamp, plane")
+	T.eq(tab.visible_entries().size(), 18, "eighteen tools: nine hand tools, ratchet, spanner, six paint tins and the roller")
 	tab.select_entry("tool:pencil")
 	T.eq(tab.length_row_visible(), false, "tools hide the length controls")
 	T.truthy(tab.info_text().contains("Carpenter"), "tool info names the tool")
@@ -63,7 +63,7 @@ func run() -> void:
 	T.eq(tab.spawn_button.text, "Spawn  x1", "spawn button shows the quantity")
 
 	tab.set_mode("fasteners")
-	T.eq(tab.visible_entries().size(), 14, "two nails and twelve screws (wood, chipboard, decking, framing, drywall and five lag screws)")
+	T.eq(tab.visible_entries().size(), 28, "two nails, twelve screws, four bolts, four steel connectors, three nuts and three washers")
 	tab.select_entry("fastener:nail_75")
 	T.eq(tab.length_row_visible(), false, "fasteners hide the length controls")
 	T.truthy(tab.info_text().contains("claw hammer"), "nail info says how to drive it")
@@ -81,7 +81,7 @@ func run() -> void:
 	tab.set_mode("equipment")
 	T.eq(tab.visible_entries().size(), 7, "bench page: workbench, sawhorse, three test weights, tool cart and hand truck")
 	tab.set_mode("power")
-	T.eq(tab.visible_entries().size(), 19, "power page: drill, circular saw, jigsaw, mitre saw, five more power tools, two batteries, charger, seven bits")
+	T.eq(tab.visible_entries().size(), 22, "power page: drill, circular saw, jigsaw, mitre saw, five more power tools, two batteries, charger, seven bits, three spare blades")
 	tab.select_entry("tool:power_drill")
 	T.truthy(tab.info_text().contains("bit"), "drill info explains the bits")
 	T.eq(tab.length_row_visible(), false, "power tools hide the length controls")

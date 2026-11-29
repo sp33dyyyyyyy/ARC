@@ -153,6 +153,7 @@ func run() -> void:
 	T.eq(Holes.list(plank).size(), 1, "a hole is recorded in the board")
 	T.truthy(is_instance_valid(Holes.list(plank)[0]["node"]), "and its mouth is drawn")
 	T.truthy(drill.battery.charge < charge0, "drilling uses the battery")
+	drill.bit_wear = 0.0     # (the full-trigger second above wore the bit a little)
 	var half := drill.drill_step(0.5, 1.0)
 	T.near(half["depth_mm"] - r1["depth_mm"], 7.0, 0.01, "half trigger drills at half speed")
 	_aim(drill, Vector3(0.0, surface - 0.021 + 0.0005, 0.0), Vector3.DOWN)   # the hand follows the bit down

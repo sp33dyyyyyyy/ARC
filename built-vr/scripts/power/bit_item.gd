@@ -14,6 +14,7 @@ const SPECS := {
 }
 
 var spec: Dictionary
+var wear := 0.0               # 0 new .. 1 finished; a stone sharpens twist bits
 
 static func build(id: String) -> BitItem:
 	if not SPECS.has(id) or not ObjectBudget.try_acquire():
@@ -30,6 +31,8 @@ func setup(s: Dictionary) -> void:
 	var thick := maxf(float(s["diameter_mm"]) / 1000.0, 0.012)
 	ToolModels.collider_box(self, Vector3(thick, thick, float(s["length_mm"]) / 1000.0), Vector3.ZERO)
 	add_to_group("bits")
+	if s["kind"] == "twist":
+		add_to_group("sharpenable")
 
 ## Visual only (also used while the bit is in the chuck): centred, tip toward -Z.
 static func model(s: Dictionary) -> Node3D:
@@ -69,6 +72,16 @@ static func model(s: Dictionary) -> Node3D:
 		ToolModels.box(root, Vector3(r * 2.0, 0.0012, 0.006), Vector3(0, 0, -len * 0.5 + 0.003), steel)
 		ToolModels.box(root, Vector3(0.0012, r * 2.0, 0.006), Vector3(0, 0, -len * 0.5 + 0.003), steel)
 	return root
+
+func sharpen_point() -> Vector3:
+	return to_global(Vector3(0, 0, -float(spec["length_mm"]) / 2000.0))
+
+func sharpen(amount: float) -> float:
+	if spec["kind"] != "twist":
+		return 0.0
+	var before := wear
+	wear = maxf(wear - amount, 0.0)
+	return before - wear
 
 func shank_world() -> Vector3:
 	return to_global(Vector3(0, 0, float(spec["length_mm"]) / 2000.0))

@@ -9,7 +9,7 @@ const REACH := 0.006
 static func find_host(tip_world: Vector3, dir_world: Vector3, tree: SceneTree) -> Dictionary:
 	var best := {}
 	var best_d := INF
-	for node in tree.get_nodes_in_group("cuttable"):
+	for node in tree.get_nodes_in_group("cuttable") + tree.get_nodes_in_group("connectors"):
 		var g := node as Grabbable
 		if g == null or not is_instance_valid(g) or not g.is_inside_tree():
 			continue

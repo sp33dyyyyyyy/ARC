@@ -7,6 +7,7 @@ var overlay: PerfOverlay
 var spawner := Spawner.new()
 var structure: StructureManager
 var panel: WristPanel
+var safety: Safety
 var hands := {}
 var _rig: Node3D
 var _xr_active := false
@@ -21,6 +22,8 @@ func _ready() -> void:
 	add_child(world)
 	structure = StructureManager.new()
 	add_child(structure)
+	safety = Safety.new()
+	add_child(safety)
 
 	var head: Node3D
 	if _xr_active:
@@ -90,8 +93,8 @@ func _add_help_label() -> void:
 	var post_mat := TimberFactory._wood_material("c16")
 	for x in [-2.2, 2.2]:   # posts stand behind the board so they never cover the writing
 		_sign_box(sign_root, Vector3(0.14, 2.6, 0.14), Vector3(x, 1.3, -0.14), post_mat)
-	_sign_box(sign_root, Vector3(5.36, 3.76, 0.05), Vector3(0, 2.5, -0.03), orange)
-	_sign_box(sign_root, Vector3(5.2, 3.6, 0.08), Vector3(0, 2.5, 0.0), dark)
+	_sign_box(sign_root, Vector3(5.36, 4.06, 0.05), Vector3(0, 2.35, -0.03), orange)
+	_sign_box(sign_root, Vector3(5.2, 3.9, 0.08), Vector3(0, 2.35, 0.0), dark)
 	var z := 0.05
 	var col_w := 2.3
 	var lx := -2.4
@@ -106,7 +109,7 @@ func _add_help_label() -> void:
 	_sign_box(sign_root, Vector3(4.9, 0.02, 0.01), Vector3(0, 2.2, z), orange)
 	_sign_text(sign_root, "TIPS", Vector3(lx, 2.12, z), 40, 0.0028, UITheme.ORANGE, HORIZONTAL_ALIGNMENT_LEFT, col_w)
 	var tip := Color(1.0, 0.78, 0.45)
-	_sign_text(sign_root, "- SAWING: teeth on the wood, push to start a groove; it then holds the line. Lift out or yank sideways to leave it.\n- JIGSAW: steer along your line by turning the saw.\n- BATTERIES: touch a held pack to a tool's battery to swap. Charge flat ones on the charger.\n- SCREWS: pick one up with the driver bit and twist in. Long LAG screws join thick timber: use the impact driver.", Vector3(lx, 1.98, z), 27, 0.0026, tip, HORIZONTAL_ALIGNMENT_LEFT, col_w, 12.0)
+	_sign_text(sign_root, "- SAWING: teeth on the wood, push to start a groove; it then holds the line. Lift out or yank sideways to leave it.\n- JIGSAW: steer along your line by turning the saw.\n- BATTERIES: touch a held pack to a tool's battery to swap. Charge flat ones on the charger.\n- SCREWS: pick one up with the driver bit and twist in. Long LAG screws join thick timber: use the impact driver.\n- SAFETY (Safety page): hold hat, goggles, ear defenders or mask to your head to wear them; gloves to your other hand. Grip at your head to take one off. The broom clears sawdust.", Vector3(lx, 1.98, z), 27, 0.0026, tip, HORIZONTAL_ALIGNMENT_LEFT, col_w, 12.0)
 	_sign_text(sign_root, "- LADDERS AND SCAFFOLD (Access page): grip a standing one to climb. Trigger + grip carries it.\n- FRAMING: let a stud, rafter or sheet go near its place and it snaps there (Settings turns it off).\n- BRICKS: trowel mortar on a brick face (Masonry page), set the next brick on it within 30 s.\n- CONCRETE: pour it into a mould; it sets 15 to 40 s after pouring.\n- CLAMPS and the bench VICE hold work. MITRE SAW: hand on the handle, trigger.", Vector3(rx, 1.98, z), 27, 0.0026, tip, HORIZONTAL_ALIGNMENT_LEFT, col_w, 12.0)
 
 func _sign_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> void:

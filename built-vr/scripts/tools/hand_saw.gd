@@ -23,6 +23,7 @@ const BOTTOM_TOL := 0.008     # teeth must be at the bottom of the cut to deepen
 const GUIDE := {"clamp_depth": true, "margin": 0.006, "lateral_release_m": 0.06, "tilt_release_deg": 28.0, "lift_release_m": 0.03}
 
 var last_status := ""
+var blade := BladeWear.new()
 var _flash_left := 0.0
 var _prev_origin := Vector3.ZERO
 var _prev_valid := false
@@ -36,6 +37,7 @@ var _locked_out: Grabbable   # a piece the saw was torn out of: no guiding or cu
 
 func _init() -> void:
 	super._init()
+	add_to_group("sharpenable")
 	mass = 0.5
 	collision_layer = 2
 	collision_mask = 5   # ground and timber/objects: the blade cannot pass through wood unless it is in a cut
@@ -83,7 +85,21 @@ func teeth_height() -> float:
 	return -TEETH_Y
 
 func status_text() -> String:
-	return "Cut through!" if _flash_left > 0.0 else last_status
+	var base := "Cut through!" if _flash_left > 0.0 else last_status
+	if _flash_left <= 0.0 and base != "" and blade.wear > 0.02:
+		base += "\n" + blade.label()
+	return base
+
+const WEAR_PER_M := 0.5          # blade wear per metre of cut depth made
+
+## Where a stone has to be to sharpen the teeth, and the sharpening itself (returns the wear removed).
+func sharpen_point() -> Vector3:
+	return to_global(REF_LOCAL)
+
+func sharpen(amount: float) -> float:
+	var before := blade.wear
+	blade.restore(amount)
+	return before - blade.wear
 
 func is_guided() -> bool:
 	return _guide_kerf != null and is_instance_valid(_guide_piece)
@@ -260,10 +276,11 @@ func saw_step(stroke_m: float) -> Dictionary:
 	var mat := MaterialDB.get_material(best.get_meta("material_id", ""))
 	var resistance := float(mat.get("cutting_resistance", 0.5))
 	var grain := CutProgress.grain_factor(kerf.n, _grain_local(best, mat))
-	var speed := clampf(float(Settings.get_value("cut_speed")), 0.25, 5.0)
+	var speed := clampf(float(Settings.get_value("cut_speed")), 0.25, 5.0) * blade.sharpness()    # a worn blade cuts slower
 	var gained := 0.0
 	if at_bottom:
 		gained = kerf.advance(stroke_m, resistance, speed, align_deg, grain)
+		blade.use(gained * WEAR_PER_M * (resistance / 0.45))
 	result.gained = gained
 	if kerf.drawn_depth < 0.0 or kerf.depth - kerf.drawn_depth >= 0.0015 or kerf.is_complete():
 		KerfVisual.draw(best, solid2, kerf, kerf_index)

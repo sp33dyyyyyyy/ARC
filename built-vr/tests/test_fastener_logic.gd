@@ -6,7 +6,7 @@ func run() -> void:
 	T.eq(n75["kind"], "nail", "nail_75 is a nail")
 	T.near(n75["length_mm"], 75.0, 1e-6, "nail_75 length")
 	T.eq(FastenerSpec.get_spec("nope"), {}, "unknown fastener is empty")
-	T.eq(FastenerSpec.all_ids().size(), 14, "fourteen fasteners defined")
+	T.eq(FastenerSpec.all_ids().size(), 18, "eighteen fasteners defined: two nails, twelve screws, four bolts")
 	T.near(FastenerSpec.embed_fraction(n75, 25.0), 1.0, 1e-6, "25 mm of a 3.1 mm nail is full embedment (8 x d)")
 	T.near(FastenerSpec.embed_fraction(n75, 12.4), 0.5, 1e-6, "half the embedment gives half")
 	T.eq(FastenerSpec.embed_fraction(n75, -5.0), 0.0, "no embedment, no hold")

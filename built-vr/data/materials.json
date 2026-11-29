@@ -152,5 +152,16 @@
   "cutting_resistance": 1.0,
   "grain_axis": "none",
   "fastener_factor": 0.0
+ },
+ "galv_steel": {
+  "name": "Galvanised steel plate (pre-punched)",
+  "density_kg_m3": 7850,
+  "friction_static": 0.7,
+  "friction_dynamic": 0.5,
+  "stiffness_mpa": 200000,
+  "bending_strength_mpa": 350,
+  "cutting_resistance": 0.45,
+  "grain_axis": "none",
+  "fastener_factor": 0.6
  }
 }

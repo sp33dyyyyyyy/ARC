@@ -99,7 +99,7 @@ func update_fastener(rec: Embedded) -> void:
 		return
 	var candidates: Array = []
 	var tip := rec.tip_world()
-	for node in get_tree().get_nodes_in_group("cuttable"):
+	for node in get_tree().get_nodes_in_group("cuttable") + get_tree().get_nodes_in_group("connectors"):
 		var g := node as Grabbable
 		if g == null or g == rec.host or not is_instance_valid(g) or not g.is_inside_tree():
 			continue
@@ -222,6 +222,9 @@ func _refresh_capacity(c: Conn) -> void:
 
 # ------------------------------------------------------------------ load estimate and failure
 func _physics_process(dt: float) -> void:
+	for rec in Embedded.registry:
+		if rec.spec.get("kind", "") == "bolt":
+			Bolts.tick(rec, dt)
 	for c in conns:
 		c.age += dt
 	_accum += dt

@@ -17,6 +17,8 @@ static func get_spec(id: String) -> Dictionary:
 ## Fraction of full holding power for `embed_mm` of fastener in the receiving piece
 ## (full at 8 x diameter for nails, 6 x diameter for screws).
 static func embed_fraction(spec: Dictionary, embed_mm: float) -> float:
+	if spec["kind"] == "bolt":     # a through-bolt holds with its nut, not by thread depth: any real grip in the second piece will do
+		return clampf(embed_mm / 15.0, 0.0, 1.0)
 	var need := (8.0 if spec["kind"] == "nail" else 6.0) * float(spec["diameter_mm"])
 	return clampf(embed_mm / need, 0.0, 1.0)
 

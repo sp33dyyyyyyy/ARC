@@ -32,6 +32,7 @@ var _dt_cache := 1.0 / 72.0
 
 func _init() -> void:
 	super._init()
+	add_to_group("noisy")
 	mass = 2.4
 	impact_kind = &"tool"
 	var orange := ToolModels.material(Color(1.0, 0.48, 0.1), 0.1, 0.5)
@@ -184,3 +185,7 @@ func _finish() -> void:
 		Sfx.play_at(&"click", out.global_position, 0.6, 0.9)
 	_flash_text = "Groove routed" if out != null else "Nothing routed"
 	_flash_left = 1.5
+
+## How loud it is right now, 0..1 (read by the safety system for hearing muffling).
+func noise_now() -> float:
+	return spin * 0.8

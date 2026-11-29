@@ -14,10 +14,14 @@ const BASE_FEED := 0.6          # m/s through 40 mm softwood at resistance 0.45
 const SPIN_UP_S := 0.4
 const MIN_SPIN := 0.9
 const MIN_FEED := 0.002
+const WEAR_PER_M := 0.12      # blade wear per metre of 40 mm softwood cut
+const KICK_RATIO := 2.4       # feed this many times the limit...
+const KICK_AFTER_S := 0.25    # ...for this long and the blade binds and kicks back
 const LEAD := 0.04            # how far ahead of the cut the blade may be pushed
 const GUIDE := {"clamp_depth": true, "margin": 0.0, "lateral_release_m": 0.06, "tilt_release_deg": 25.0, "lift_release_m": 1.0e9}
 
 var battery := BatteryPort.new()
+var blade := BladeWear.new()
 var depth_index := -1      # -1 = automatic: the blade sets itself just deeper than the wood is thick (up to 65 mm)
 var _auto_depth := 0.04
 var _flash_text := ""
@@ -35,10 +39,12 @@ var _guide_kerf: CutProgress
 var _locked_out: Grabbable
 var _idle := 0.0
 var _depth_btn_prev := false
+var _kick_time := 0.0      # seconds the saw has been forced far too fast through the wood
 var _bog_left := 0.0       # seconds the saw has recently been held back by the cut (pushed too fast)
 
 func _init() -> void:
 	super._init()
+	add_to_group("noisy")
 	mass = 2.6
 	var red := ToolModels.material(Color(0.8, 0.12, 0.1), 0.1, 0.5)
 	var black := ToolModels.material(Color(0.1, 0.1, 0.11), 0.1, 0.6)
@@ -172,6 +178,9 @@ func _physics_process(dt: float) -> void:
 	_prev_origin = xf.origin
 	_prev_valid = true
 	var msg := battery.update(self, PORT_LOCAL, dt)
+	var bmsg := blade.update(self, Vector3(0, blade_center_y(), 0), "circular", dt)
+	if bmsg != "":
+		msg = bmsg
 	var trigger := 0.0
 	var hand: Node3D = null
 	if is_held():
@@ -206,7 +215,7 @@ func _physics_process(dt: float) -> void:
 	_flash_left = maxf(_flash_left - dt, 0.0)
 	_bog_left = maxf(_bog_left - dt, 0.0)
 	var shown := msg if msg != "" else status_text()
-	_label.text = "18 V  %d%%\nDepth %s%s" % [battery.percent(), depth_label(), ("\n" + shown) if shown != "" else ""]
+	_label.text = "18 V  %d%%\nDepth %s\n%s%s" % [battery.percent(), depth_label(), blade.label(), ("\n" + shown) if shown != "" else ""]
 
 ## One cutting step: the saw moved `feed_m` forward along its blade plane in `dt` seconds.
 ## Returns {engaged, gained, completed, pieces}.
@@ -312,14 +321,23 @@ func cut_step(feed_m: float, dt: float) -> Dictionary:
 	_guide_piece = best
 	_guide_kerf = kerf
 	var res := float(MaterialDB.get_material(best.get_meta("material_id", "")).get("cutting_resistance", 0.5))
-	var limit := BASE_FEED * (0.04 / maxf(thickness, 0.01)) / (res / 0.45)
+	var limit := BASE_FEED * (0.04 / maxf(thickness, 0.01)) / (res / 0.45) * blade.sharpness()   # a worn blade needs a slower push
 	var allowed := minf(maxf(feed_m, 0.0), limit * dt)
 	if feed_m > limit * dt * 1.6:
 		last_status = "Too fast - ease off"
+	if feed_m > limit * dt * KICK_RATIO:
+		_kick_time += dt
+		if _kick_time >= KICK_AFTER_S:
+			_kick_time = 0.0
+			_kickback(best)
+			return result
+	else:
+		_kick_time = maxf(_kick_time - dt, 0.0)
 	if allowed > 0.0:
 		var before := kerf.depth
 		kerf.depth = minf(kerf.depth + allowed, kerf.extent)
 		result.gained = kerf.depth - before
+		blade.use(result.gained * WEAR_PER_M * (thickness / 0.04) * (res / 0.45))
 	if kerf.drawn_depth < 0.0 or kerf.depth - kerf.drawn_depth >= 0.0015 or kerf.is_complete():
 		KerfVisual.draw(best, solid2, kerf, kerf_index)
 	if last_status == "":
@@ -327,6 +345,23 @@ func cut_step(feed_m: float, dt: float) -> Dictionary:
 	if kerf.is_complete():
 		_part(best, kerf, result)
 	return result
+
+## The blade binds in wood that is being forced: the saw jumps out of the cut and the hand is jolted
+## (gloves halve the jolt). Sticks with the piece until the saw is pulled clear.
+func _kickback(piece: Grabbable) -> void:
+	_guide_piece = null
+	_guide_kerf = null
+	_locked_out = piece
+	var f := Safety.kickback_factor()
+	if is_held() and holders[0].has_method("pulse"):
+		holders[0].pulse(1.0 * f, 0.25)
+	apply_central_impulse((global_basis.z * 1.0 + global_basis.y * 0.6) * mass * 2.0 * f)
+	_flash_text = "KICKBACK! Ease off the push"
+	_flash_left = 1.5
+	last_status = _flash_text
+	Sfx.play_at(&"clang", global_position, 0.9, 0.8)
+	if Safety.instance != null:
+		Safety.instance.say("Kickback! Push slower; gloves help your grip")
 
 ## The cut has gone all the way: part the piece if the blade was deep enough and the cut began at an edge.
 func _part(piece: Grabbable, kerf: CutProgress, result: Dictionary) -> void:
@@ -349,3 +384,7 @@ func _part(piece: Grabbable, kerf: CutProgress, result: Dictionary) -> void:
 		else:
 			last_status = "Object limit reached - delete something" if ObjectBudget.active() >= ObjectBudget.limit else "The cut did not part the wood"
 			piece.kerfs.erase(kerf)
+
+## How loud it is right now, 0..1 (read by the safety system for hearing muffling).
+func noise_now() -> float:
+	return spin

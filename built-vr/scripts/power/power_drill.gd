@@ -8,6 +8,7 @@ extends Screwdriver
 const DRIVER_RPS := 8.0
 const BIT_ORIGIN := Vector3(0, 0.0665, -0.110)   # centre of the chuck face (measured from the model)
 const PORT_LOCAL := Vector3(0, -0.075, 0.0)      # the battery at the base
+const WEAR_PER_MM := 0.0012      # bit wear per millimetre drilled in softwood
 const SHANK_IN_CHUCK := 15.0                      # mm of the bit held inside the chuck
 const LOAD_REACH := 0.03
 const EJECT_REACH := 0.07
@@ -15,12 +16,14 @@ const DRILL_RATE := 14.0                          # mm/s of a 6 mm bit in softwo
 
 var battery := BatteryPort.new()
 var bit: Dictionary = {}
+var bit_wear := 0.0           # wear of the bit in the chuck (0 new .. 1 finished); goes with the bit
 var _bit_node: Node3D
 var _label: Label3D
 var _spin_angle := 0.0
 
 func _init() -> void:
 	super._init()
+	add_to_group("sharpenable")
 	mass = 1.4
 	for c in get_children():   # replace the screwdriver's visuals and colliders (keeping its motor sound)
 		if not (c is AudioStreamPlayer3D):
@@ -54,6 +57,15 @@ func _tip_local() -> Vector3:
 
 func spin_rps() -> float:
 	return DRIVER_RPS
+
+## A stone has to touch the bit tip; only twist bits can be sharpened.
+func sharpen_point() -> Vector3:
+	return tip_world() if has_twist_bit() else Vector3(1.0e9, 1.0e9, 1.0e9)
+
+func sharpen(amount: float) -> float:
+	var before := bit_wear
+	bit_wear = maxf(bit_wear - amount, 0.0)
+	return before - bit_wear
 
 func has_driver_bit() -> bool:
 	return bit.get("kind", "") == "driver"
@@ -101,6 +113,7 @@ func load_bit(item: BitItem) -> bool:
 	if rad_to_deg(acos(clampf((-global_basis.z).dot(item.axis_world()), -1.0, 1.0))) > 35.0:
 		return false
 	_set_bit(item.spec)
+	bit_wear = item.wear
 	item.get_parent().remove_child(item)
 	item.free()
 	return true
@@ -125,9 +138,12 @@ func eject_bit(parent: Node) -> BitItem:
 		return null
 	var item := BitItem.build(bit["id"])
 	var spec := bit
+	var worn := bit_wear
 	_set_bit({})
+	bit_wear = 0.0
 	if item == null:
 		return null
+	item.wear = worn
 	parent.add_child(item)
 	var centre := BIT_ORIGIN + Vector3(0, 0, -(float(spec["length_mm"]) / 2000.0 - SHANK_IN_CHUCK / 1000.0))
 	item.global_transform = Transform3D(global_basis, to_global(centre))
@@ -207,11 +223,13 @@ func drill_step(trigger: float, dt: float) -> Dictionary:
 	var wood_mm := solid.ray_exit(hole["entry"], hole["axis"]) * 1000.0
 	var reach_mm := float(bit["length_mm"]) - SHANK_IN_CHUCK
 	var res := FastenerDriver.resistance_of(host)
-	var rate := DRILL_RATE * trigger * sqrt(6.0 / d_mm) / (res / 0.45)
+	var rate := DRILL_RATE * trigger * sqrt(6.0 / d_mm) / (res / 0.45) * BladeWear.sharpness_of(bit_wear)   # a blunt bit is slow
 	battery.drain(dt, trigger)
 	var limit := minf(wood_mm, reach_mm)
+	var depth_before: float = hole["depth_mm"]
 	hole["depth_mm"] = minf(hole["depth_mm"] + rate * dt, limit)
+	bit_wear = clampf(bit_wear + (hole["depth_mm"] - depth_before) * WEAR_PER_MM * (res / 0.45), 0.0, 1.0)
 	hole["through"] = wood_mm <= reach_mm and hole["depth_mm"] >= wood_mm - 0.01
 	Holes.update_visual(host, hole)
-	last_status = "Hole %d mm" % roundi(hole["depth_mm"])
+	last_status = "Hole %d mm%s" % [roundi(hole["depth_mm"]), "  (blunt bit)" if bit_wear >= BladeWear.DULL_AT else ""]
 	return {"hit": true, "depth_mm": hole["depth_mm"], "hole": hole}

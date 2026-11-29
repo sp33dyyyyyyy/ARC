@@ -23,6 +23,7 @@ var _contact: Dictionary = {}    # Embedded -> seconds in contact
 
 func _init() -> void:
 	super._init()
+	add_to_group("noisy")
 	mass = 2.0
 	impact_kind = &"tool"
 	var orange := ToolModels.material(Color(1.0, 0.48, 0.1), 0.1, 0.5)
@@ -127,9 +128,15 @@ func _physics_process(dt: float) -> void:
 	_disc.rotate_x(spin * 90.0 * dt)
 	last_status = ""
 	var cut := grind_step(dt)
+	if _sparks.emitting:
+		Safety.spark_burst(_sparks.global_position, 2.5 * dt)    # bright sparks near your face dazzle you (goggles stop it)
 	if cut.size() > 0 and is_held() and holders[0].has_method("pulse"):
 		holders[0].pulse(0.8, 0.1)
 	Sfx.drive(_snd, spin > 0.05, 0.3 + 0.4 * spin + (0.25 if _sparks.emitting else 0.0), 0.6 + 0.6 * spin)
 	_label.visible = is_held()
 	var shown := msg if msg != "" else last_status
 	_label.text = "18 V  %d%%%s" % [battery.percent(), ("\n" + shown) if shown != "" else ""]
+
+## How loud it is right now, 0..1 (read by the safety system for hearing muffling).
+func noise_now() -> float:
+	return spin * 0.9

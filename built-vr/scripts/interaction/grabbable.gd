@@ -73,6 +73,10 @@ func anchor_here() -> void:
 	freeze = true
 	anchored = true
 
+## How loud this is right now (0..1) at its own position; loud tools override it and join the "noisy" group.
+func noise_now() -> float:
+	return 0.0
+
 ## Tools may refuse to be picked up (e.g. a docked tape hook).
 func can_grab(_hand: Node3D) -> bool:
 	return not bool(get_meta("rooted", false))     # something cast in concrete cannot be picked out
@@ -92,6 +96,7 @@ func grab(hand: Node3D) -> void:
 	holders.append(hand)
 	_grip_offsets[hand] = hand.global_transform.affine_inverse() * global_transform
 	sleeping = false
+	Safety.on_grab(self, hand)
 
 func release(hand: Node3D) -> void:
 	if not (hand in holders):

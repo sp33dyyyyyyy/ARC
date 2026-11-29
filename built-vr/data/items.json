@@ -700,6 +700,273 @@
    "stack": true,
    "size_text": "12 mm ribbed steel, 2.4 m",
    "description": "The long bar. Lay it in a mould while the concrete is soft to reinforce the slab."
+  },
+  {
+   "id": "safety_helmet",
+   "name": "Hard hat",
+   "category": "Safety",
+   "mass_kg": 0.4,
+   "spacing_m": 0.4,
+   "size_text": "orange, premade model",
+   "description": "Wear it (bring it to your head) so timber that falls or is thrown onto your head only gives a clonk. Reach up and grip to take it off."
+  },
+  {
+   "id": "safety_goggles",
+   "name": "Safety goggles",
+   "category": "Safety",
+   "mass_kg": 0.15,
+   "spacing_m": 0.3,
+   "size_text": "clear lens, premade model",
+   "description": "Wear them to cut the white flash from grinder sparks and chips to almost nothing."
+  },
+  {
+   "id": "safety_ear",
+   "name": "Ear defenders",
+   "category": "Safety",
+   "mass_kg": 0.2,
+   "spacing_m": 0.3,
+   "size_text": "premade model",
+   "description": "Wear them and loud tools muffle your hearing a quarter as much."
+  },
+  {
+   "id": "safety_mask",
+   "name": "Dust mask",
+   "category": "Safety",
+   "mass_kg": 0.05,
+   "spacing_m": 0.25,
+   "size_text": "FFP2 style",
+   "description": "Wear it and sawdust haze barely reaches you. Sweeping without one stirs up a cloud."
+  },
+  {
+   "id": "safety_gloves",
+   "name": "Work gloves",
+   "category": "Safety",
+   "mass_kg": 0.15,
+   "spacing_m": 0.3,
+   "size_text": "leather palms",
+   "description": "Put them on by bringing them to your other hand. No splinters from rough timber, and a saw kickback jolts you half as much."
+  },
+  {
+   "id": "broom",
+   "name": "Yard broom",
+   "category": "Safety",
+   "mass_kg": 0.9,
+   "spacing_m": 0.5,
+   "size_text": "1.4 m, 40 cm head",
+   "description": "Brush the head along the floor to clear sawdust. It stirs dust into the air, so wear a dust mask. Sawdust builds up wherever you cut, sand or plane wood."
+  },
+  {
+   "id": "blade_circular",
+   "name": "Circular saw blade 190 mm",
+   "category": "Power tools",
+   "mass_kg": 0.25,
+   "spacing_m": 0.25,
+   "size_text": "new, sharp",
+   "description": "Touch it, held, to the circular saw's blade to swap blades. The old blade becomes a spare."
+  },
+  {
+   "id": "blade_jigsaw",
+   "name": "Jigsaw blade",
+   "category": "Power tools",
+   "mass_kg": 0.03,
+   "spacing_m": 0.1,
+   "size_text": "new, sharp",
+   "description": "Touch it, held, to the jigsaw's blade to swap. Worn blades slow the cut."
+  },
+  {
+   "id": "blade_mitre",
+   "name": "Mitre saw blade 250 mm",
+   "category": "Power tools",
+   "mass_kg": 0.3,
+   "spacing_m": 0.3,
+   "size_text": "new, sharp",
+   "description": "Touch it, held, to the mitre saw's blade to swap. A dull blade chops more slowly."
+  },
+  {
+   "id": "sharpening_stone",
+   "name": "Sharpening stone",
+   "category": "Tools",
+   "mass_kg": 0.35,
+   "spacing_m": 0.3,
+   "size_text": "200 x 60 mm whetstone",
+   "description": "Rub it along a hand saw's teeth or a drill bit to bring the edge back."
+  },
+  {
+   "id": "joist_hanger",
+   "name": "Joist hanger 47 x 100",
+   "category": "Fasteners",
+   "mass_kg": 0.35,
+   "spacing_m": 0.2,
+   "size_text": "2 mm galvanised, for a 4x2",
+   "description": "Seat a joist end in it with the wings flat on the beam face, then nail through the wings into the beam and through the sides into the joist. Carries the joist without nails in its end grain."
+  },
+  {
+   "id": "angle_bracket",
+   "name": "Angle bracket 60 x 60 x 40",
+   "category": "Fasteners",
+   "mass_kg": 0.12,
+   "spacing_m": 0.15,
+   "size_text": "2 mm galvanised",
+   "description": "Nail one leg to each piece to hold a corner square, stud to plate, or post to base."
+  },
+  {
+   "id": "strap_300",
+   "name": "Restraint strap 25 x 300",
+   "category": "Fasteners",
+   "mass_kg": 0.12,
+   "spacing_m": 0.2,
+   "size_text": "2 mm galvanised, 300 mm",
+   "description": "Lay it across a joint and nail it to both pieces to tie them together, for roofs and floors."
+  },
+  {
+   "id": "gusset_plate",
+   "name": "Gusset plate 100 x 150",
+   "category": "Fasteners",
+   "mass_kg": 0.23,
+   "spacing_m": 0.2,
+   "size_text": "2 mm galvanised",
+   "description": "A flat plate for butt joints and truss corners: nail it to every piece it covers."
+  },
+  {
+   "id": "nut_m6",
+   "name": "Hex nut M6",
+   "category": "Fasteners",
+   "mass_kg": 0.019000000000000003,
+   "spacing_m": 0.06,
+   "size_text": "M6, 4 mm thick",
+   "description": "Hold it at the free end of a bolt that is right through the work (after the washer) and it goes on. Tighten with the ratchet or spanner."
+  },
+  {
+   "id": "nut_m8",
+   "name": "Hex nut M8",
+   "category": "Fasteners",
+   "mass_kg": 0.022,
+   "spacing_m": 0.06,
+   "size_text": "M8, 6 mm thick",
+   "description": "Hold it at the free end of a bolt that is right through the work (after the washer) and it goes on. Tighten with the ratchet or spanner."
+  },
+  {
+   "id": "nut_m10",
+   "name": "Hex nut M10",
+   "category": "Fasteners",
+   "mass_kg": 0.025,
+   "spacing_m": 0.06,
+   "size_text": "M10, 8 mm thick",
+   "description": "Hold it at the free end of a bolt that is right through the work (after the washer) and it goes on. Tighten with the ratchet or spanner."
+  },
+  {
+   "id": "washer_m6",
+   "name": "Washer M6",
+   "category": "Fasteners",
+   "mass_kg": 0.011,
+   "spacing_m": 0.05,
+   "size_text": "M6, 1.6 mm",
+   "description": "Fits on a bolt's free end before the nut. Without one the nut bites into the wood and holds 30% less."
+  },
+  {
+   "id": "washer_m8",
+   "name": "Washer M8",
+   "category": "Fasteners",
+   "mass_kg": 0.013000000000000001,
+   "spacing_m": 0.05,
+   "size_text": "M8, 1.6 mm",
+   "description": "Fits on a bolt's free end before the nut. Without one the nut bites into the wood and holds 30% less."
+  },
+  {
+   "id": "washer_m10",
+   "name": "Washer M10",
+   "category": "Fasteners",
+   "mass_kg": 0.015,
+   "spacing_m": 0.05,
+   "size_text": "M10, 1.6 mm",
+   "description": "Fits on a bolt's free end before the nut. Without one the nut bites into the wood and holds 30% less."
+  },
+  {
+   "id": "ratchet",
+   "name": "Ratchet and socket set",
+   "category": "Tools",
+   "mass_kg": 0.7,
+   "spacing_m": 0.4,
+   "size_text": "3/8 inch, sockets 10 / 13 / 17 mm",
+   "description": "Hold the trigger with the socket on a nut to ratchet it tighter (about 3 turns a second); B / Y loosens, and backing a nut right off lets it fall. With the socket on a bolt head and no nut, B / Y pulls the bolt out."
+  },
+  {
+   "id": "spanner",
+   "name": "Combination spanner 10-19 mm",
+   "category": "Tools",
+   "mass_kg": 0.35,
+   "spacing_m": 0.35,
+   "size_text": "open and ring ends",
+   "description": "Same job as the ratchet but slower (about 1.2 turns a second): work it by hand over a nut."
+  },
+  {
+   "id": "paint_white",
+   "name": "Paint tin (white)",
+   "category": "Tools",
+   "mass_kg": 5.5,
+   "spacing_m": 0.35,
+   "size_text": "5 litres, about 20 dips",
+   "description": "Dip the roller's sleeve in to load it.",
+   "ground": true
+  },
+  {
+   "id": "paint_red",
+   "name": "Paint tin (red)",
+   "category": "Tools",
+   "mass_kg": 5.5,
+   "spacing_m": 0.35,
+   "size_text": "5 litres, about 20 dips",
+   "description": "Dip the roller's sleeve in to load it.",
+   "ground": true
+  },
+  {
+   "id": "paint_blue",
+   "name": "Paint tin (blue)",
+   "category": "Tools",
+   "mass_kg": 5.5,
+   "spacing_m": 0.35,
+   "size_text": "5 litres, about 20 dips",
+   "description": "Dip the roller's sleeve in to load it.",
+   "ground": true
+  },
+  {
+   "id": "paint_green",
+   "name": "Paint tin (green)",
+   "category": "Tools",
+   "mass_kg": 5.5,
+   "spacing_m": 0.35,
+   "size_text": "5 litres, about 20 dips",
+   "description": "Dip the roller's sleeve in to load it.",
+   "ground": true
+  },
+  {
+   "id": "paint_yellow",
+   "name": "Paint tin (yellow)",
+   "category": "Tools",
+   "mass_kg": 5.5,
+   "spacing_m": 0.35,
+   "size_text": "5 litres, about 20 dips",
+   "description": "Dip the roller's sleeve in to load it.",
+   "ground": true
+  },
+  {
+   "id": "paint_black",
+   "name": "Paint tin (black)",
+   "category": "Tools",
+   "mass_kg": 5.5,
+   "spacing_m": 0.35,
+   "size_text": "5 litres, about 20 dips",
+   "description": "Dip the roller's sleeve in to load it.",
+   "ground": true
+  },
+  {
+   "id": "paint_roller",
+   "name": "Paint roller",
+   "category": "Tools",
+   "mass_kg": 0.35,
+   "spacing_m": 0.3,
+   "size_text": "180 mm sleeve",
+   "description": "Dip it in a tin, then hold the trigger and roll it over a piece: every piece you roll over gets painted. A full load covers about a third of a square metre. An overloaded roller drips on vertical surfaces. Paint stays on through cuts."
   }
  ],
  "fasteners": [
@@ -890,6 +1157,62 @@
    "drive": "hex",
    "needs_power": true,
    "needs_pilot": true
+  },
+  {
+   "id": "bolt_m6x80",
+   "name": "Hex bolt M6 x 80 mm",
+   "kind": "bolt",
+   "length_mm": 80,
+   "diameter_mm": 6.0,
+   "head_mm": 10.0,
+   "shear_n": 3500,
+   "withdrawal_n": 4500,
+   "pitch_mm": 1.0,
+   "mass_g": 30.0,
+   "head_style": "hex",
+   "drive": "hex"
+  },
+  {
+   "id": "bolt_m8x100",
+   "name": "Hex bolt M8 x 100 mm",
+   "kind": "bolt",
+   "length_mm": 100,
+   "diameter_mm": 8.0,
+   "head_mm": 13.0,
+   "shear_n": 6000,
+   "withdrawal_n": 8000,
+   "pitch_mm": 1.25,
+   "mass_g": 62.0,
+   "head_style": "hex",
+   "drive": "hex"
+  },
+  {
+   "id": "bolt_m10x120",
+   "name": "Hex bolt M10 x 120 mm",
+   "kind": "bolt",
+   "length_mm": 120,
+   "diameter_mm": 10.0,
+   "head_mm": 17.0,
+   "shear_n": 9000,
+   "withdrawal_n": 12000,
+   "pitch_mm": 1.5,
+   "mass_g": 115.0,
+   "head_style": "hex",
+   "drive": "hex"
+  },
+  {
+   "id": "bolt_m10x180",
+   "name": "Hex bolt M10 x 180 mm",
+   "kind": "bolt",
+   "length_mm": 180,
+   "diameter_mm": 10.0,
+   "head_mm": 17.0,
+   "shear_n": 9000,
+   "withdrawal_n": 12000,
+   "pitch_mm": 1.5,
+   "mass_g": 165.0,
+   "head_style": "hex",
+   "drive": "hex"
   }
  ]
 }

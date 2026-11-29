@@ -12,6 +12,7 @@
 | `hand_plane_no4/*`, `tool_cart/*`, `hand_truck/*` (1k textures) | https://polyhaven.com/a/hand_plane_no4 , /tool_cart , /hand_truck | Poly Haven | CC0 1.0 |
 | `assets/textures/materials/*` (plasterboard, roof tile, felt, steel: resized Poly Haven textures) | https://polyhaven.com/a/white_plaster_02 , /grey_roof_tiles , /bitumen , /rusty_metal_03 | Poly Haven | CC0 1.0 |
 | `low_poly_construction/wood_stand.glb` (sawhorse visual; converted from the pack's FBX) | https://lowpolyassets.itch.io/low-poly-construction-pack | Anker's Assets | CC0 1.0 |
+| `low_poly_construction/helmet.glb`, `goggles.glb`, `headphones.glb` (safety kit; converted from the pack's FBX) | https://lowpolyassets.itch.io/low-poly-construction-pack | Anker's Assets | CC0 1.0 |
 | `wooden_ladder/*`, `wooden_ladder_02/*`, `ladder_sectioned_01/*` (1k textures) | https://polyhaven.com/a/wooden_ladder , /wooden_ladder_02 , /ladder_sectioned_01 | Poly Haven | CC0 1.0 |
 
 CC0 needs no attribution; it is given here for traceability. The tape measure case carries the brand text "MALAMUTE 25'" in its texture.

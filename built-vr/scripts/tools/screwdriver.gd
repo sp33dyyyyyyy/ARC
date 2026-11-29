@@ -17,9 +17,11 @@ var _held_node: Node3D
 var _prev_basis := Basis.IDENTITY
 var _prev_valid := false
 var _snd: AudioStreamPlayer3D
+var _noise := 0.0
 
 func _init() -> void:
 	super._init()
+	add_to_group("noisy")
 	mass = 0.2
 	impact_kind = &"tool"
 	_snd = Sfx.make_loop(self, &"drill")
@@ -63,10 +65,12 @@ func _physics_process(dt: float) -> void:
 	super._physics_process(dt)
 	if not is_held():
 		Sfx.drive(_snd, false, 0.0, 1.0)
+		_noise = 0.0
 		return
 	var hand := holders[0]
 	_hand_step(hand, dt)
 	var trig: float = hand.trigger_value() if hand.has_method("trigger_value") else 0.0
+	_noise = _motor_volume() * 0.6 if (trig > 0.15 and _motor_ok()) else 0.0
 	Sfx.drive(_snd, trig > 0.15 and _motor_ok(), _motor_volume() * (0.5 + 0.5 * trig), _motor_pitch() * (0.6 + 0.6 * trig))
 
 ## Whether the motor is turning for the sound (the powered screwdriver always is; drills need a bit and charge).
@@ -226,3 +230,7 @@ func _nearest_embedded_screw(p: Vector3) -> Embedded:
 			best_d = d
 			best = rec
 	return best
+
+## How loud it is right now, 0..1 (read by the safety system for hearing muffling).
+func noise_now() -> float:
+	return _noise

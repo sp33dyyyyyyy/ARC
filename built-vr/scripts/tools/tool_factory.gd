@@ -47,6 +47,21 @@ static func _instance(tool_id: String) -> Grabbable:
 		"mortar_bag": return MortarBag.new()
 		"mortar_bucket": return MortarBucket.new()
 		"trowel": return Trowel.new()
+		"broom": return Broom.new()
+		"paint_roller": return PaintRoller.new()
+		"ratchet", "spanner":
+			var wr := Wrench.new()
+			wr.setup(tool_id)
+			return wr
+		"joist_hanger", "angle_bracket", "strap_300", "gusset_plate":
+			var cn := Connector.new()
+			cn.setup(tool_id)
+			return cn
+		"sharpening_stone": return SharpeningStone.new()
+		"blade_circular", "blade_jigsaw", "blade_mitre":
+			var sb := SpareBlade.new()
+			sb.setup(tool_id.trim_prefix("blade_"))
+			return sb
 		"ladder_step_1m3", "ladder_step_1m7", "ladder_straight_2m1":
 			var lad := Ladder.new()
 			lad.setup(tool_id)
@@ -59,6 +74,18 @@ static func _instance(tool_id: String) -> Grabbable:
 			var b4 := BatteryPack.new()
 			b4.setup(4.0)
 			return b4
+	if tool_id.begins_with("nut_m") or tool_id.begins_with("washer_m"):
+		var hw := Hardware.new()
+		hw.setup("nut" if tool_id.begins_with("nut_") else "washer", int(tool_id.split("_m")[1]))
+		return hw
+	if tool_id.begins_with("paint_") and Paint.COLOURS.has(tool_id.trim_prefix("paint_")):
+		var tin := PaintTin.new()
+		tin.setup(tool_id.trim_prefix("paint_"))
+		return tin
+	if tool_id.begins_with("safety_"):
+		var si := SafetyItem.new()
+		si.setup(tool_id.trim_prefix("safety_"))
+		return si
 	if tool_id.begins_with("test_weight_"):
 		var w := TestWeight.new()
 		w.setup(int(tool_id.trim_prefix("test_weight_")))

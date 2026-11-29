@@ -23,6 +23,11 @@ func setup(s: Dictionary) -> void:
 	add_to_group("fasteners_loose")
 	set_meta("fastener_id", s["id"])
 
+func _physics_process(dt: float) -> void:
+	super._physics_process(dt)
+	if spec.get("kind", "") == "bolt":
+		Bolts.try_insert(self)
+
 func length_m() -> float:
 	return float(spec["length_mm"]) / 1000.0
 

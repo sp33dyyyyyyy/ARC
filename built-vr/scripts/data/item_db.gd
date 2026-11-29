@@ -114,6 +114,8 @@ static func _add_fasteners() -> void:
 			verb = "Pick up with the screwdriver tip and twist in."
 			if f.get("needs_power", false):
 				verb = "A hex-head lag screw for joining thick timber. Drill a pilot hole (about half its thickness), then drive it with the impact driver or a drill fitted with the hex socket bit; a hand screwdriver cannot turn it."
+		elif f["kind"] == "bolt":
+			verb = "A hex-head through-bolt. Drill a clearance hole through the pieces (the bolt's size, up to 2.5 mm wider), push the bolt in and it slides through, then fit a washer and a nut on the end and tighten with the ratchet or spanner. Pick a bolt long enough to show the nut."
 		_add({"id": "fastener:" + f["id"], "kind": "fastener", "category": "Fasteners", "fastener_id": f["id"],
 			"name": f["name"], "material": "steel", "default_length_mm": 0.0, "spacing_m": 0.04, "ground": false,
 			"size_text": "%d mm long, %.1f mm thick, %.1f g" % [int(f["length_mm"]), float(f["diameter_mm"]), float(f["mass_g"])],

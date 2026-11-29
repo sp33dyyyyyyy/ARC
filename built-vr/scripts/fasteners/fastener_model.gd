@@ -11,7 +11,8 @@ static func build(spec: Dictionary) -> Node3D:
 	var shaft_r := maxf(d * 0.5, 0.0012)
 	var hex: bool = spec.get("head_style", "") == "hex"
 	var head_h := 0.0012 if spec["kind"] == "nail" else (maxf(d * 0.65, 0.0035) if hex else 0.0035)
-	var tip_h := 0.0 if spec["kind"] == "nail" else minf(shaft_r * 3.0, len * 0.2)   # screws end in a point
+	var bolt: bool = spec["kind"] == "bolt"
+	var tip_h := 0.0 if (spec["kind"] == "nail" or bolt) else minf(shaft_r * 3.0, len * 0.2)   # screws end in a point; bolts are blunt
 	var shaft := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = shaft_r
@@ -19,7 +20,7 @@ static func build(spec: Dictionary) -> Node3D:
 	cm.height = len - head_h - tip_h
 	shaft.mesh = cm
 	var dark_steel := ToolModels.material(Color(0.35, 0.36, 0.38), 0.7, 0.45)
-	if spec["kind"] != "nail" and float(spec["pitch_mm"]) >= 2.7:   # fat screws show their thread
+	if spec["kind"] != "nail" and (bolt or float(spec["pitch_mm"]) >= 2.7):   # fat screws and bolts show their thread
 		dark_steel = _thread_material(dark_steel)
 		(shaft.mesh as CylinderMesh).rings = 1
 		dark_steel.uv1_scale = Vector3(1.0, maxf(floorf((len - head_h - tip_h) * 1000.0 / float(spec["pitch_mm"])), 1.0), 1.0)

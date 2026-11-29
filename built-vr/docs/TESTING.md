@@ -70,5 +70,15 @@ Visual output (sky, grass, timber look, hand models, comfort vignette shader, La
 
 Run the suite: `bash built-vr/tests/run.sh` (exit code 1 on any failure).
 
+| Safety kit: wearing and taking off, dust haze, muffled hearing (master-bus low-pass), spark flash, splinters, kickback, head knocks, the five kit items with premade models | yes | yes (rendered) | **not done: how the effects feel; whether the overlay is comfortable in the headset** |
+| Sawdust piles from cuts, shaves and sanding; broom clears and stirs dust; merge cap | yes | yes (rendered) | **not done: sweeping by hand** |
+| Blade and bit wear: slower cutting, spare-blade swap, sharpening stone, drill bit wear | yes | n/a | **not done: whether the wear rates feel right** |
+| Steel connectors: nail through plates, join to two pieces, hanger / bracket / strap placement | yes | yes (rendered) | **not done: placing a hanger by hand** |
+| Bolts, nuts, washers, ratchet and spanner: clearance holes, sliding through several pieces, stack and nut fit, tightening, stripping, removal, joint strength | yes | yes (rendered) | **not done: working a ratchet by hand** |
+| Paint: coats, mixing, rolling area and load, drips on vertical surfaces, paint through cuts and sanding | yes | yes (rendered) | **not done: how rolling feels; drip realism** |
+
 ## Analysis pass (m16)
 Run in this container, software-rendered (no headset): every catalogue entry (120) spawned into the real scene and settled (none fell through the floor, flew off, had no collider, a zero mass or a NaN position); six full spawn-everything / clear-all cycles with node count, object count and memory flat (no leak, object budget back to 0); per-item node and mesh counts ranked (the heaviest was 2.4 m rebar at 31 meshes, now merged to 2); the start sign and every tablet page rendered and read for overlapping or clipped text; a randomised cutting check (`tests/test_cut_fuzz.gd`: 400 random multi-slice cases conserve volume and space, 60 random jigsaw paths never create material) and a scan for missing resource paths, dead assets and stale feature references (none found). Frame rate on the Quest itself, and how any of it feels in the hand, are **not** measured.
+
+## Second pass (m17)
+After the safety, dust, wear, connector, bolt and paint work: 153 catalogue entries all spawn and settle with no problems, six spawn-everything / clear-all cycles show flat node and memory counts (no leak), and the tablet's 13-button rail, the new Safety page and the start sign were re-rendered and read for clipped or overlapping text. **Not measured:** Quest frame rate (the dust field is one MultiMesh and paint is one overlay per piece, but this is untested on the device), and how any of the new effects feel in the headset.

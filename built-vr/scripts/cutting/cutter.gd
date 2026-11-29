@@ -136,6 +136,8 @@ static func _replace(g: Grabbable, parts: Array) -> Dictionary:
 	var phys_mat := g.physics_material_override
 	var marks: Array = g.get_meta("marks", [])
 	var smooth := Sanding.smoothness(g)
+	var volume_before := solid_of(g).volume()
+	var paint: Dictionary = g.get_meta("paint", {})
 
 	for h in holders:
 		g.release(h)
@@ -166,6 +168,7 @@ static func _replace(g: Grabbable, parts: Array) -> Dictionary:
 		p.set_meta("material_id", material_id)
 		if smooth > 0.0:
 			Sanding.set_smoothness(p, smooth)
+		Paint.carry(paint, p)
 		p.add_to_group("cuttable")
 		p.tree_exiting.connect(ObjectBudget.release, CONNECT_ONE_SHOT)
 		parent.add_child(p)
@@ -174,6 +177,10 @@ static func _replace(g: Grabbable, parts: Array) -> Dictionary:
 		p.angular_velocity = ang
 		made.append(p)
 		centres.append(c)
+	var volume_after := 0.0
+	for part in parts:
+		volume_after += part.volume()
+	Sawdust.deposit(xf.origin, maxf(volume_before - volume_after, 0.0))   # the wood that became dust lands on the floor
 	return {"pieces": made, "centres": centres, "holders": holders, "marks": marks}
 
 static func _hand_over(holders: Array, made: Array) -> void:
