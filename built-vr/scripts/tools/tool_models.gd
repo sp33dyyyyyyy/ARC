@@ -150,3 +150,13 @@ static func base_plate(body: Node3D, size: Vector3, pos: Vector3, bevel := 0.012
 	cs.position = pos
 	body.add_child(cs)
 	return cs
+
+## Collision for an open bucket or tub: a floor and a ring of thin wall slabs, nothing across the top and nothing for the
+## handle (a convex hull of the whole model would put an invisible lid over it).
+static func open_container_collider(body: Node3D, radius: float, height: float, wall := 0.02, sides := 12) -> void:
+	collider_box(body, Vector3(radius * 2.0, wall, radius * 2.0), Vector3(0, wall * 0.5, 0))
+	var seg := 2.0 * radius * tan(PI / float(sides)) + wall
+	for i in sides:
+		var a := TAU * float(i) / float(sides)
+		var cs := collider_box(body, Vector3(seg, height, wall), Vector3(sin(a) * (radius - wall * 0.5), height * 0.5, cos(a) * (radius - wall * 0.5)))
+		cs.rotation.y = a

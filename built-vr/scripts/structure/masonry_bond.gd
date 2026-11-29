@@ -1,52 +1,101 @@
 class_name MasonryBond
 extends RefCounted
-## Laying masonry: a brick or block let go above a unit that has a bed of mortar snaps onto it, squared up and
-## shifted to a half-unit bond, with a 10 mm joint, and is held by a rigid joint until picked up.
+## Laying masonry: a brick or block let go against a face that has a bed of WET mortar snaps onto it, squared up, on a 10 mm
+## joint (half-brick bond along a course), and is bonded by a rigid joint until picked up. Mortar that has dried (30 s after
+## it went on the brick) no longer works.
 
-const REACH := 0.09
+const REACH := 0.10
 
 static func try_lay(g: Grabbable) -> bool:
 	if not is_instance_valid(g) or not g.is_inside_tree() or g.is_held() or not (g is MasonryUnit):
 		return false
-	var unit := g as MasonryUnit
-	if unit.global_basis.y.y < 0.9:
-		return false
-	var size := unit.size_m()
-	var bottom := unit.global_position - Vector3.UP * (size.y * 0.5)
-	var best: MasonryUnit = null
+	var u := g as MasonryUnit
+	var us := u.size_m()
+	var best_o: MasonryUnit = null
+	var best_f := -1
 	var best_score := INF
-	for n in unit.get_tree().get_nodes_in_group("masonry"):
+	var best_ku := 0
+	for n in u.get_tree().get_nodes_in_group("masonry"):
 		var o := n as MasonryUnit
-		if o == null or o == unit or not is_instance_valid(o) or not o.has_bed or o.global_basis.y.y < 0.9:
+		if o == null or o == u or not is_instance_valid(o) or not o.is_inside_tree():
 			continue
-		var osize := o.size_m()
-		var top := o.global_position + Vector3.UP * (osize.y * 0.5)
-		var d := Vector2(bottom.x - top.x, bottom.z - top.z).length()
-		var dy := absf(bottom.y - top.y)
-		if d < osize.x * 0.75 and dy < REACH:
-			var score := dy + d * 0.5
+		for f in o.wet_faces():
+			var n_w: Vector3 = (o.global_basis * MasonryUnit.face_normal_local(f)).normalized()
+			var c_w: Vector3 = o.global_position + o.global_basis * o.face_centre_local(f)
+			# which of u's axes would face the joint
+			var ku := 0
+			var bestd := -1.0
+			for k in 3:
+				var dd := absf(u.global_basis[k].dot(n_w))
+				if dd > bestd:
+					bestd = dd
+					ku = k
+			if bestd < 0.8:
+				continue
+			var hu := us[ku] * 0.5
+			var delta := u.global_position - c_w
+			var along := delta.dot(n_w)
+			var lateral := delta - n_w * along
+			if absf(along - (hu + MasonryUnit.JOINT)) > REACH or lateral.length() > o.size_m().length() * 0.6 + us.length() * 0.3:
+				continue
+			var score := absf(along - (hu + MasonryUnit.JOINT)) + lateral.length() * 0.5
 			if score < best_score:
 				best_score = score
-				best = o
-	if best == null:
+				best_o = o
+				best_f = f
+				best_ku = ku
+	if best_o == null:
 		return false
-	var osize2 := best.size_m()
-	# line up with the unit below: along it, or crossways, whichever the unit already is
-	var by := best.global_basis
-	var gx := unit.global_basis.x
-	var axis: Vector3 = by.x if absf(gx.dot(by.x)) >= absf(gx.dot(by.z)) else by.z
-	var xdir := axis * (1.0 if gx.dot(axis) >= 0.0 else -1.0)
-	var basis := Basis(xdir, Vector3.UP, xdir.cross(Vector3.UP)).orthonormalized()
-	# running bond: along the lower unit's long axis, slide to the nearest half-unit step; centred across it
-	var rel: Vector3 = by.inverse() * (unit.global_position - best.global_position)
-	var step := osize2.x * 0.5
-	var rx := clampf(roundf(rel.x / step) * step, -osize2.x, osize2.x)
-	var local_target := Vector3(rx, osize2.y * 0.5 + MasonryUnit.JOINT + size.y * 0.5, 0.0)
-	var pos := best.global_position + by * local_target
-	unit.global_transform = Transform3D(basis, pos)
-	unit.linear_velocity = Vector3.ZERO
-	unit.angular_velocity = Vector3.ZERO
-	best.use_bed()
-	Snap._join(best, unit)
-	Sfx.play_at(&"squish", pos, 0.6, 1.1)
+	_place(u, best_o, best_f, best_ku)
 	return true
+
+static func _place(u: MasonryUnit, o: MasonryUnit, f: int, ku: int) -> void:
+	var us := u.size_m()
+	var os_ := o.size_m()
+	var ob := o.global_basis
+	var n_w: Vector3 = (ob * MasonryUnit.face_normal_local(f)).normalized()
+	var fa := MasonryUnit.face_axis(f)
+	var ub := u.global_basis
+	# u's axis ku faces the joint; its other two axes line up with o's two in-plane axes
+	var in_plane: Array = []
+	for k in 3:
+		if k != fa:
+			in_plane.append(k)
+	var other_u: Array = []
+	for k in 3:
+		if k != ku:
+			other_u.append(k)
+	var j: int = other_u[0]
+	var pa: int = in_plane[0] if absf(ub[j].dot(ob[in_plane[0]])) >= absf(ub[j].dot(ob[in_plane[1]])) else in_plane[1]
+	var cj: Vector3 = ob[pa] * (1.0 if ub[j].dot(ob[pa]) >= 0.0 else -1.0)
+	var ck: Vector3 = n_w * (1.0 if ub[ku].dot(n_w) >= 0.0 else -1.0)
+	var basis := FramingSnap.basis_from(ku, ck, j, cj)
+	# where along the face
+	var rel: Vector3 = ob.inverse() * (u.global_position - (o.global_position + ob * o.face_centre_local(f)))
+	var lat := Vector3.ZERO
+	var long_axis: int = in_plane[0] if os_[in_plane[0]] >= os_[in_plane[1]] else in_plane[1]
+	var short_axis: int = in_plane[1] if long_axis == in_plane[0] else in_plane[0]
+	if n_w.dot(Vector3.UP) > 0.8:
+		# a bed joint: running bond, half a unit at a time along the long axis, centred across it
+		var step := os_[long_axis] * 0.5
+		lat[long_axis] = clampf(roundf(rel[long_axis] / step) * step, -os_[long_axis], os_[long_axis])
+		lat[short_axis] = 0.0
+	else:
+		# a perpend: keep the same course height as the unit it butts against, and slide along as it was
+		lat[long_axis] = clampf(rel[long_axis], -os_[long_axis], os_[long_axis])
+		lat[short_axis] = clampf(rel[short_axis], -os_[short_axis], os_[short_axis])
+		if absf(n_w.y) < 0.3:
+			var up_axis := -1
+			for k in in_plane:
+				if absf(ob[k].dot(Vector3.UP)) > 0.8:
+					up_axis = k
+			if up_axis >= 0:
+				lat[up_axis] = 0.0       # same course
+	var hu: float = us[ku] * 0.5
+	var pos: Vector3 = o.global_position + ob * o.face_centre_local(f) + ob * lat + n_w * (hu + MasonryUnit.JOINT)
+	u.global_transform = Transform3D(basis, pos)
+	u.linear_velocity = Vector3.ZERO
+	u.angular_velocity = Vector3.ZERO
+	o.use_bed(f)
+	Snap._join(o, u)
+	Sfx.play_at(&"squish", pos, 0.6, 1.1)

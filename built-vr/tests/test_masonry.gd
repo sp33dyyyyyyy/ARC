@@ -101,7 +101,7 @@ func run() -> void:
 	bucket.set_level(1.0)
 	var top := a.global_position + Vector3(0, 0.0325 + 0.005, 0)
 	T.eq(trowel.click(top), "laid", "the trowel lays a bed on top of the brick")
-	T.eq(a.has_bed, true, "which shows on the brick")
+	T.eq(a.bed_wet(2), true, "which shows on the brick")
 	T.eq(trowel.loaded, false, "and uses up the load")
 	T.eq(trowel.click(top), "nothing", "an unloaded trowel lays nothing")
 	T.eq(MasonryBond.try_lay(b), true, "a brick let go over the bed snaps on")
@@ -109,7 +109,7 @@ func run() -> void:
 	T.near(rel.y, 0.0325 + MasonryUnit.JOINT + 0.0325, 0.0005, "sitting on a 10 mm joint, got %f" % rel.y)
 	T.truthy(absf(fposmod(rel.x + 0.1075 * 0.5, 0.1075) - 0.1075 * 0.5) < 0.0005 or absf(rel.x) < 0.0005, "shifted to a half-brick bond, x offset %f" % rel.x)
 	T.near(rel.z, 0.0, 0.0005, "centred across the brick below")
-	T.eq(a.has_bed, false, "the bed is used up")
+	T.eq(a.bed_wet(2), false, "the bed is used up")
 	T.eq(Snap.locked_count(b), 1, "and the brick is bonded")
 	b.gravity_scale = 1.0
 	for i in 60:
@@ -132,13 +132,87 @@ func run() -> void:
 	tree.root.add_child(c)
 	for i in 30:
 		await tree.physics_frame
-	c.put_bed()
+	c.put_bed(2)
 	var d: MasonryUnit = ToolFactory.build("aircrete_block")
 	d.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(10.0)), Vector3(8.05, 0.215 + 0.03 + 0.1075, 0.01))
 	d.gravity_scale = 0.0
 	tree.root.add_child(d)
 	T.eq(MasonryBond.try_lay(d), true, "a block 10 degrees out still snaps on")
 	T.near(absf(d.global_basis.x.dot(c.global_basis.x)), 1.0, 0.001, "and is squared up to the block below")
+
+	# ---- the mortar shows on the trowel, and the bucket is open (no invisible lid)
+	var tr2: Trowel = ToolFactory.build("trowel")
+	tr2.freeze = true
+	tr2.position = Vector3(70, 1, 0)
+	tree.root.add_child(tr2)
+	var bk2: MortarBucket = ToolFactory.build("mortar_bucket")
+	bk2.position = Vector3(70, 0.0, 2)
+	tree.root.add_child(bk2)
+	T.eq(tr2._blob.visible, false, "a clean trowel shows no mortar")
+	T.eq(tr2.click(bk2.global_position + Vector3(0, 0.3, 0)), "loaded", "dipped in the bucket")
+	T.eq(tr2._blob.visible, true, "the mortar can be seen on the blade")
+	var dropped: MasonryUnit = ToolFactory.build("brick")
+	dropped.position = bk2.global_position + Vector3(0, 1.0, 0)
+	tree.root.add_child(dropped)
+	for i in 80:
+		await tree.physics_frame
+	T.truthy(dropped.global_position.y < 0.25, "a brick dropped into the bucket falls inside it, not onto an invisible lid: y = %f" % dropped.global_position.y)
+	dropped.free()
+	bk2.free()
+
+	# ---- mortar starts drying when it touches the brick, and dried mortar does not hold
+	var m1: MasonryUnit = ToolFactory.build("brick")
+	m1.position = Vector3(60, 0.0325, 0)
+	m1.freeze = true
+	tree.root.add_child(m1)
+	tr2.loaded = true
+	tr2._blob.visible = true
+	T.eq(tr2.click(m1.global_position + Vector3(0, 0.0325 + 0.005, 0)), "laid", "mortar goes on the brick")
+	T.eq(tr2._blob.visible, false, "and leaves the blade")
+	T.eq(m1.bed_wet(2), true, "it is wet")
+	for i in 40:
+		m1._physics_process(0.5)       # 20 seconds
+	T.eq(m1.bed_wet(2), true, "still workable after 20 s")
+	for i in 30:
+		m1._physics_process(0.5)       # 35 seconds in all
+	T.eq(m1.bed_wet(2), false, "dried out after 30 s")
+	T.eq(m1.bed_dry(2), true, "and it is marked dry")
+	var late: MasonryUnit = ToolFactory.build("brick")
+	late.position = Vector3(60.02, 0.065 + 0.01 + 0.0325, 0.0)
+	late.gravity_scale = 0.0
+	tree.root.add_child(late)
+	T.eq(MasonryBond.try_lay(late), false, "a brick set on dried mortar does not bond")
+	tr2.loaded = true
+	T.eq(tr2.click(m1.global_position + Vector3(0, 0.0325 + 0.005, 0)), "laid", "a dried bed can be scraped off and relaid")
+	T.eq(m1.bed_wet(2), true, "fresh mortar, wet again")
+	late.free()
+
+	# ---- mortar on the end of a brick: the next brick butts against it and bonds (a perpend joint)
+	var e1: MasonryUnit = ToolFactory.build("brick")
+	e1.position = Vector3(62, 0.0325, 0)
+	e1.freeze = true
+	tree.root.add_child(e1)
+	tr2.loaded = true
+	T.eq(tr2.click(e1.global_position + Vector3(0.1075 + 0.004, 0, 0)), "laid", "mortar goes on the end of a brick")
+	T.eq(e1.bed_wet(0), true, "on its +X face")
+	var e2: MasonryUnit = ToolFactory.build("brick")
+	e2.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(8.0)), Vector3(62 + 0.1075 + 0.1075 + 0.025, 0.0325 + 0.012, 0.015))
+	e2.gravity_scale = 0.0
+	tree.root.add_child(e2)
+	T.eq(MasonryBond.try_lay(e2), true, "a brick put against the mortared end snaps on")
+	T.near(e2.global_position.x, 62 + 0.1075 * 2.0 + MasonryUnit.JOINT, 0.002, "a mortar joint from it, x %f" % e2.global_position.x)
+	T.near(e2.global_position.y, 0.0325, 0.002, "in the same course")
+	T.near(absf(e2.global_basis.x.dot(Vector3.RIGHT)), 1.0, 0.001, "squared up")
+	T.eq(Snap.locked_count(e2), 1, "and bonded")
+	e2.gravity_scale = 1.0
+	e1.freeze = false
+	for i in 40:
+		await tree.physics_frame
+	T.truthy(e2.global_position.distance_to(e1.global_position) < 0.24, "the two bricks stay together, %f m apart" % e2.global_position.distance_to(e1.global_position))
+	m1.free()
+	e1.free()
+	e2.free()
+	tr2.free()
 
 	# ---- the Masonry page
 	var parent := Node3D.new()

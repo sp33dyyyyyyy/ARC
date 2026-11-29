@@ -17,9 +17,10 @@ func run() -> void:
 	ground.collision_layer = 5
 	tree.root.add_child(ground)
 
-	# ---- four mixes with four set times
+	# ---- four mixes with four set times: the clock starts when it is poured, not in the bucket
 	var times := {"concrete_15": 15.0, "concrete_20": 20.0, "concrete_30": 30.0, "concrete_40": 40.0}
 	var buckets := {}
+	var moulds := {}
 	var x := 0.0
 	for id in times:
 		var b: ConcreteBucket = ToolFactory.build(id)
@@ -27,31 +28,45 @@ func run() -> void:
 		b.position = Vector3(x, 0.0, 5)
 		b.freeze = true
 		tree.root.add_child(b)
-		x += 1.0
 		buckets[id] = b
-		T.near(b.remaining, float(times[id]), 0.001, "%s starts with %d seconds" % [id, int(times[id])])
+		T.near(b.set_s, float(times[id]), 0.001, "%s sets %d seconds after pouring" % [id, int(times[id])])
 		T.near(b.mass, ConcreteBucket.EMPTY_MASS + 15.0 * ConcreteBucket.KG_PER_L, 0.01, "a full bucket is heavy, %f kg" % b.mass)
-		T.eq(b.hardened, false, "%s is soft to begin with" % id)
-	for b in buckets.values():
-		b.advance(14.9)
-	T.eq(buckets["concrete_15"].hardened, false, "the rapid mix is still soft at 14.9 s")
-	for b in buckets.values():
-		b.advance(0.2)
-	T.eq([buckets["concrete_15"].hardened, buckets["concrete_20"].hardened, buckets["concrete_30"].hardened, buckets["concrete_40"].hardened], [true, false, false, false], "at 15.1 s only the rapid mix has set")
-	for b in buckets.values():
-		b.advance(5.0)
-	T.eq([buckets["concrete_15"].hardened, buckets["concrete_20"].hardened, buckets["concrete_30"].hardened, buckets["concrete_40"].hardened], [true, true, false, false], "at 20.1 s the fast mix has set too")
-	for b in buckets.values():
-		b.advance(10.0)
-	T.eq([buckets["concrete_15"].hardened, buckets["concrete_20"].hardened, buckets["concrete_30"].hardened, buckets["concrete_40"].hardened], [true, true, true, false], "at 30.1 s the standard mix has set")
-	T.eq(buckets["concrete_40"].hardened, false, "and the slow mix still has a few seconds")
-	T.truthy(buckets["concrete_40"]._label.text.contains("soft for"), "its label counts down: %s" % buckets["concrete_40"]._label.text)
-	for b in buckets.values():
-		b.advance(10.0)
-	T.eq(buckets["concrete_40"].hardened, true, "after 40 s every mix has set")
-	T.truthy(buckets["concrete_15"]._label.text.contains("SET SOLID"), "and says so")
+		T.truthy(b._label.text.contains("after pouring"), "the label says when it starts: %s" % b._label.text.replace("\n", " "))
+		var m: ConcreteMould = ToolFactory.build("concrete_mould")
+		m.position = Vector3(x, 0.0, 8)
+		m.freeze = true
+		tree.root.add_child(m)
+		moulds[id] = m
+		x += 2.0
+	for i in 600:       # eight seconds of a bucket just standing there: nothing happens to it
+		for b in buckets.values():
+			b._physics_process(1.0 / 72.0)
+	for id in times:
+		T.near(buckets[id].level, 1.0, 0.001, "%s is as good as new after standing in its bucket" % id)
+	for id in times:
+		buckets[id].pour_into(moulds[id], 5.0)
+		T.near(moulds[id].remaining, float(times[id]), 0.001, "pouring starts the clock: %d s" % int(times[id]))
+	for m in moulds.values():
+		m.advance(14.9)
+	T.eq(moulds["concrete_15"].hard, false, "the rapid mix is still soft at 14.9 s after pouring")
+	for m in moulds.values():
+		m.advance(0.2)
+	T.eq([moulds["concrete_15"].hard, moulds["concrete_20"].hard, moulds["concrete_30"].hard, moulds["concrete_40"].hard], [true, false, false, false], "at 15.1 s only the rapid mix has set")
+	for m in moulds.values():
+		m.advance(5.0)
+	T.eq([moulds["concrete_15"].hard, moulds["concrete_20"].hard, moulds["concrete_30"].hard, moulds["concrete_40"].hard], [true, true, false, false], "at 20.1 s the fast mix has set too")
+	for m in moulds.values():
+		m.advance(10.0)
+	T.eq([moulds["concrete_15"].hard, moulds["concrete_20"].hard, moulds["concrete_30"].hard, moulds["concrete_40"].hard], [true, true, true, false], "at 30.1 s the standard mix has set")
+	T.truthy(moulds["concrete_40"]._label.text.contains("soft for"), "the slow slab's label counts down: %s" % moulds["concrete_40"]._label.text)
+	for m in moulds.values():
+		m.advance(10.0)
+	T.eq(moulds["concrete_40"].hard, true, "after 40 s every mix has set")
+	T.truthy(moulds["concrete_15"]._label.text.contains("SET"), "and says so")
 	for b in buckets.values():
 		b.free()
+	for m in moulds.values():
+		m.free()
 	ObjectBudget.reset()
 
 	# ---- pouring into the mould
@@ -63,11 +78,12 @@ func run() -> void:
 	bucket.position = Vector3(10, 1.5, 0)
 	bucket.freeze = true
 	tree.root.add_child(bucket)
-	bucket.advance(10.0)          # 20 s left
 	var got := bucket.pour_into(mould, 5.0)
 	T.near(got, 5.0, 0.001, "five litres go in")
 	T.near(mould.volume_l, 5.0, 0.001, "the mould holds them")
-	T.near(mould.remaining, 20.0, 0.001, "and sets when the bucket's mix would have: 20 s from now")
+	T.near(mould.remaining, 30.0, 0.001, "and the 30 s clock starts now")
+	mould.advance(10.0)
+	T.near(mould.remaining, 20.0, 0.001, "ten seconds later it has 20 s left")
 	T.near(bucket.level, 1.0 - 5.0 / 15.0, 0.001, "the bucket is two thirds full")
 	T.truthy(mould.mass > ConcreteMould.EMPTY_MASS + 11.0, "wet concrete is heavy, %f kg" % mould.mass)
 	T.truthy(mould.depth_m() > 0.01 and mould.depth_m() < 0.02, "about 12 mm deep, %f" % mould.depth_m())
@@ -75,14 +91,14 @@ func run() -> void:
 	T.near(rest, 10.0, 0.001, "the rest of the bucket goes in")
 	T.near(bucket.level, 0.0, 0.001, "leaving it empty")
 	T.eq(bucket.pour_into(mould, 5.0), 0.0, "an empty bucket pours nothing")
+	T.near(mould.remaining, 20.0, 0.001, "a slower batch poured on top does not extend the setting time")
 	var b2: ConcreteBucket = ToolFactory.build("concrete_15")
 	b2.freeze = true
 	b2.position = Vector3(12, 1.5, 0)
 	tree.root.add_child(b2)
 	b2.pour_into(mould, 1.0)
 	T.near(mould.remaining, 15.0, 0.001, "a quicker batch poured on top makes the whole slab set when it would")
-	b2.advance(16.0)
-	T.eq(b2.pour_into(mould, 5.0), 0.0, "a bucket that has set cannot pour")
+	mould.advance(0.0)
 
 	# ---- things dropped in while it is soft are fixed when it sets
 	var brick: MasonryUnit = ToolFactory.build("brick")

@@ -16,5 +16,3 @@ CC0 needs no attribution; sources are listed for traceability. Sounds without a 
 | `tink_01..03`, `ratchet_01`, `brick_01..02`, `scrape_01..03` | nail ping, straps, brick on brick, trowel and pencil scrape | "68 Workshop Sounds" |
 | `clunk_01..02` | battery swap, scaffold locking | "Mechanical Sounds" (CG Goldn) |
 | `squish_01..04` | mortar, concrete | "8 wet squish, slurp impacts" (qubodup) |
-| `loop_chain` | chainsaw engine | "Motor Sound Effect" (MedicineStorm) |
-| `treefall_01` | a felled tree | "tree chop fall thud" |

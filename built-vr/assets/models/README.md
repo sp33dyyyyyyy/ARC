@@ -9,8 +9,6 @@
 | `cement_bag/*`, `trowel_01/*`, `wooden_bucket_01/*` (1k textures) | https://polyhaven.com/a/cement_bag , /trowel_01 , /wooden_bucket_01 | Poly Haven | CC0 1.0 |
 | `assets/textures/masonry/*` (brick face, block, mortar, wool: crops and tints of Poly Haven textures) | https://polyhaven.com/a/large_red_bricks , /plaster_grey_04 , /concrete_wall_007 , /terry_cloth | Poly Haven | CC0 1.0 |
 | `wooden_bucket_02/*` (1k textures) | https://polyhaven.com/a/wooden_bucket_02 | Poly Haven | CC0 1.0 |
-| `chainsaw/chainsaw.gltf` (textures embedded) | https://opengameart.org/content/chainsaw-1 | looneybits (Loafbrr) | CC0 1.0 (offered as CC0 / CC-BY) |
-| `low_poly_tree/tree.obj`, `bark.png`, `leaves.png` | https://opengameart.org/content/low-polygon-pine-tree | Snabisch | CC0 1.0 |
 | `hand_plane_no4/*`, `tool_cart/*`, `hand_truck/*` (1k textures) | https://polyhaven.com/a/hand_plane_no4 , /tool_cart , /hand_truck | Poly Haven | CC0 1.0 |
 | `assets/textures/materials/*` (plasterboard, roof tile, felt, steel: resized Poly Haven textures) | https://polyhaven.com/a/white_plaster_02 , /grey_roof_tiles , /bitumen , /rusty_metal_03 | Poly Haven | CC0 1.0 |
 | `wooden_ladder/*`, `wooden_ladder_02/*`, `ladder_sectioned_01/*` (1k textures) | https://polyhaven.com/a/wooden_ladder , /wooden_ladder_02 , /ladder_sectioned_01 | Poly Haven | CC0 1.0 |

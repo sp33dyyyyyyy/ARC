@@ -15,11 +15,6 @@ static func _instance(tool_id: String) -> Grabbable:
 		"power_drill": return PowerDrill.new()
 		"circular_saw": return CircularSaw.new()
 		"jigsaw": return Jigsaw.new()
-		"chainsaw": return Chainsaw.new()
-		"tree_pine", "tree_pine_young":
-			var tr := FellableTree.new()
-			tr.setup(1.0 if tool_id == "tree_pine" else 0.6)
-			return tr
 		"impact_driver": return ImpactDriver.new()
 		"nail_gun": return NailGun.new()
 		"angle_grinder": return AngleGrinder.new()

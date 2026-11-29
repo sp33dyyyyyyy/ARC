@@ -109,17 +109,6 @@
   "grain_axis": "none",
   "fastener_factor": 0.4
  },
- "log": {
-  "name": "Green log",
-  "density_kg_m3": 600,
-  "friction_static": 0.6,
-  "friction_dynamic": 0.45,
-  "stiffness_mpa": 9000,
-  "bending_strength_mpa": 20,
-  "cutting_resistance": 0.55,
-  "grain_axis": "length",
-  "fastener_factor": 1.0
- },
  "plasterboard": {
   "name": "Plasterboard",
   "density_kg_m3": 700,

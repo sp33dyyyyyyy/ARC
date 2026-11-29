@@ -83,8 +83,6 @@ def main(root):
     loop(f'{ws}/workshop - dragging metal.wav', 'loop_grind', 4.0, 5.25, peak=0.6)
     loop(f'{ws}/workshop - quiet scrape.wav', 'loop_sand', 0.6, 4.4, peak=0.7)
     loop(f'{ws}/workshop - drill4.wav', 'loop_router', 1.9, 2.8, peak=0.6)
-    loop(os.path.join(root, 'motor_looping_0.mp3'), 'loop_chain', 0.05, 0.95, peak=0.65)
-    many('treefall', [os.path.join(root, 'chop-tree-fall.ogg')], max_s=3.0)
     print('done')
 
 if __name__ == '__main__':

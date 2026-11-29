@@ -67,7 +67,8 @@ func mouth_world() -> Vector3:
 func depth_m() -> float:
 	return volume_l / 1000.0 / (INTERIOR.x * INTERIOR.y)
 
-## Pours `litres` in from a bucket whose mix has `remaining_s` left to set (of `total_s`). Returns the litres taken.
+## Pours `litres` in. The concrete starts to set now and is soft for `remaining_s` seconds (`total_s` is the mix's full time,
+## used for the colour). If a quicker mix is added later the whole slab follows it. Returns the litres taken.
 func add(litres: float, remaining_s: float, total_s: float, name: String) -> float:
 	if hard or litres <= 0.0:
 		return 0.0

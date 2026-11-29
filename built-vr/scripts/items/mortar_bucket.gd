@@ -23,10 +23,9 @@ func _init() -> void:
 	var model := ToolModels.load_model("res://assets/models/wooden_bucket_01/wooden_bucket_01.gltf", Vector3.ZERO, Vector3.ONE, Vector3.ZERO)
 	if model != null:
 		add_child(model)
-		ToolModels.hull_collider(self, model)
 	else:
 		ToolModels.box(self, Vector3(0.34, 0.35, 0.34), Vector3(0, 0.175, 0), ToolModels.material(Color(0.5, 0.35, 0.2)))
-		ToolModels.collider_box(self, Vector3(0.34, 0.35, 0.34), Vector3(0, 0.175, 0))
+	ToolModels.open_container_collider(self, 0.18, 0.34, 0.02)    # open at the top, and the handle has no collision
 	_fill = MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.15

@@ -345,14 +345,6 @@
    "description": "Curved cuts. Rest the shoe flat on the wood, hold the trigger to spin the blade up, then steer along your line by turning the saw: it only cuts forwards, and slows in thick wood. Take the cut from one edge to another, or all the way round a shape to cut it out. Draw your line with the pencil first."
   },
   {
-   "id": "chainsaw",
-   "name": "Chainsaw 36 V (40 cm bar)",
-   "category": "Power tools",
-   "mass_kg": 4.5,
-   "size_text": "40 cm bar, cuts up to about 30 cm",
-   "description": "Much faster than any other saw. Hold the trigger until the chain is up to speed, put the bar into the wood and push the saw through it in the plane of the bar: down through a log, or sideways through a trunk. Follows the cut it starts and slows in thick wood. Fells trees."
-  },
-  {
    "id": "impact_driver",
    "name": "Impact driver 18 V",
    "category": "Power tools",
@@ -572,26 +564,6 @@
    "spacing_m": 0.3,
    "size_text": "pointing trowel",
    "description": "Trigger with the blade in a mortar bucket loads it; trigger with the blade just above a brick or block's top face lays a bed of mortar there."
-  },
-  {
-   "id": "tree_pine",
-   "name": "Pine tree (6 m)",
-   "category": "Trees",
-   "mass_kg": 450.0,
-   "spacing_m": 4.5,
-   "ground": true,
-   "size_text": "6 m, trunk 26 cm",
-   "description": "A standing pine. Rooted: you cannot pick it up, but any saw will cut its trunk, a chainsaw in seconds. Cut it through and the stump stays, the rest falls (timber!). Then buck the log into lengths."
-  },
-  {
-   "id": "tree_pine_young",
-   "name": "Young pine (3.6 m)",
-   "category": "Trees",
-   "mass_kg": 120.0,
-   "spacing_m": 3.0,
-   "ground": true,
-   "size_text": "3.6 m, trunk 16 cm",
-   "description": "A smaller pine: lighter, and thin enough to cut through with a hand saw."
   },
   {
    "id": "concrete_15",
