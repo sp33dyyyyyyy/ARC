@@ -73,8 +73,8 @@ Batteries: each tool carries an 18 V pack that drains while the trigger is pulle
 
 
 ## Concrete (Masonry page)
-Four ready-mixed buckets that **stay soft for different times**: **rapid-set 15 s, fast-set 20 s, standard 30 s, slow-set 40 s**. The mix starts setting the moment it appears, and the label on the bucket counts down ("soft for 23 s"); if you are too slow it sets in the bucket and is a solid lump.
-- **Pouring:** pick up a **concrete mould** (800 x 500 x 120 mm timber formwork, holds 48 litres, about three buckets), carry a bucket to it and tip the bucket over the mould: the concrete runs in until the bucket is empty or the mould is full. The slab sets when the *quickest* batch you poured would have set.
+Four ready-mixed buckets that **stay soft for different times**: **rapid-set 15 s, fast-set 20 s, standard 30 s, slow-set 40 s**. The mix **stays workable in the bucket for as long as you like**: the bucket's label shows its set time ("sets 30 s after pouring"). The clock starts when you pour it into a mould, and the mould's label then counts down.
+- **Pouring:** pick up a **concrete mould** (800 x 500 x 120 mm timber formwork, holds 48 litres, about three buckets), carry a bucket to it and tip the bucket over the mould: the concrete runs in until the bucket is empty or the mould is full. The first pour starts the clock; if you pour a quicker mix on top, the slab sets when that batch would have set. Buckets are open on top (no invisible shell around them), so you can reach in and tip them freely.
 - **Soft concrete** is dark and glossy and gets paler and duller as it cures. Things you put in it (a brick, a test weight, a post) are slowed right down and sink gently.
 - **When it sets**, whatever is in the concrete is fixed there for good (it can't be picked out), and the mould keeps the slab. Something resting on the mould but not in the concrete is not fixed.
 
@@ -106,7 +106,7 @@ Real recorded sound effects (CC0, see `assets/audio/README.md`), with several va
 
 ## Masonry and insulation (Masonry page, and mineral wool / PIR on the Sheets page)
 - **Brick (215 x 102.5 x 65 mm, 2.6 kg)** and **aircrete block (440 x 215 x 100 mm, 6.6 kg)** spawn in stacks. Dry-stacked they just sit by friction. Bricks cannot be sawn or nailed; aircrete blocks can be sawn with the hand saw.
-- **Laying:** fill a **mortar bucket** (it starts full: about 12 trowelfuls; tip a **mortar bag** over it to refill, four buckets to a bag), dip the **trowel** blade in the bucket and pull the trigger to load it, then pull the trigger with the blade just above a brick or block's top face to lay a bed of mortar. Let a brick go just above the bed: it **snaps on**, squared to the course, shifted to a half-brick bond, on a 10 mm joint, and is bonded to the unit below. Pick it up to break the bond.
+- **Laying:** fill a **mortar bucket** (it starts full: about 12 trowelfuls; tip a **mortar bag** over it to refill, four buckets to a bag), dip the **trowel** blade in the bucket and pull the trigger to load it (a grey blob of mortar shows on the blade while it is loaded), then pull the trigger with the blade just above **any face** of a brick or block (top, end or side) to lay a bed of mortar on that face. The mortar **starts drying the moment it is laid**: it is wet for about 30 s (it darkens, then pales as it dries). Let a brick go against a wet bed within that time: it **snaps on**, squared to the course (half-brick bond on top faces, in line on side faces), on a 10 mm joint, and is **rigidly bonded** to the unit it touches, so the wall holds together. A bed that has dried is no use; lay a fresh one. Pick the brick up to break the bond.
 - **Insulation (Sheets page):** **mineral wool batt** (1200 x 600, 50 / 100 / 150 mm) and **PIR board** (2400 x 1200, 25 / 50 / 75 / 100 mm). They are very light, soft (you cannot stand on them, they thud quietly), hold almost nothing nailed to them, and saw easily.
 
 ## Rebuilding from source
