@@ -5,7 +5,7 @@ extends Node3D
 
 const SIZE_M := Vector2(0.46, 0.345)
 const VP_SIZE := Vector2i(1280, 960)
-const RAIL := [["timber", "Timber"], ["sheets", "Sheets"], ["tools", "Tools"], ["fasteners", "Fasteners"], ["power", "Power"], ["equipment", "Bench"], ["access", "Access"], ["masonry", "Masonry"], ["favourites", "Saved"], ["recents", "Recent"], ["search", "Search"], ["settings", "Settings"]]
+const RAIL := [["timber", "Timber"], ["sheets", "Sheets"], ["tools", "Tools"], ["fasteners", "Fasteners"], ["power", "Power"], ["equipment", "Bench"], ["access", "Access"], ["masonry", "Masonry"], ["trees", "Trees"], ["favourites", "Saved"], ["recents", "Recent"], ["search", "Search"], ["settings", "Settings"]]
 
 var viewport: SubViewport
 var catalogue: CatalogueTab

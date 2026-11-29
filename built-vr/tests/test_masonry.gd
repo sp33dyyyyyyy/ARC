@@ -146,7 +146,7 @@ func run() -> void:
 	var tab := CatalogueTab.new()
 	tab.setup(Spawner.new(), parent, func(): return Vector3(0, 1, -2))
 	tab.set_mode("masonry")
-	T.eq(tab.visible_entries().size(), 5, "masonry page: brick, block, mortar bag, bucket, trowel")
+	T.eq(tab.visible_entries().size(), 10, "masonry page: brick, block, mortar bag, bucket, trowel, four concretes and the mould")
 	for id in ["tool:brick", "tool:aircrete_block", "tool:mortar_bag", "tool:mortar_bucket", "tool:trowel"]:
 		tab.select_entry(id)
 		T.truthy(tab._preview.has_model(), "%s preview builds" % id)

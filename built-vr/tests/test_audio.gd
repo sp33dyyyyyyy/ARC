@@ -32,7 +32,7 @@ func run() -> void:
 				T.truthy(w.get_length() > 0.3, "and is long enough not to buzz, %f s" % w.get_length())
 			else:
 				T.eq(w.loop, false, "one-shot %s does not repeat" % n)
-				T.truthy(w.get_length() < 2.0, "one-shot %s is under 2 s" % n)
+				T.truthy(w.get_length() < 3.2, "one-shot %s is under 3.2 s" % n)
 	for n in SoundBank.RECORDED:
 		T.eq(SoundBank.recordings(n).size(), int(SoundBank.RECORDED[n]), "all %d variations of %s load" % [int(SoundBank.RECORDED[n]), n])
 	T.truthy(SoundBank.get_stream(&"no_such_sound") == null, "unknown sound gives null")

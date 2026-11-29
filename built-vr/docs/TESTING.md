@@ -1,4 +1,4 @@
-# Testing status (milestone 11: + recorded sound effects, masonry, mortar, insulation)
+# Testing status (milestone 12: + chainsaw, felling trees, concrete with set times)
 
 | Area | Automated (headless Godot) | Desktop run | On a real Quest 3 |
 |---|---|---|---|
@@ -55,6 +55,8 @@
 | Angled cuts: circular saw at 45 and 30 degrees across a 4x2 (simulated hand) parts the board and loses only the kerf; cut length is measured along where the plane crosses the wood | yes (physics sim) | n/a | **not done: mitre and bevel cuts by hand** |
 | Saw shoes, sander pad and router plate ride up onto a board edge instead of shoving it | partly (the loose-board jigsaw sim) | n/a | not done |
 | Bricks and blocks (mass, cuttable or not), mortar bucket/bag/trowel, bed laying, snapping onto a bed with half-brick bond and 10 mm joint, bonding and breaking the bond, insulation sheets (mass, soft, sawable, low nail hold), masonry page | yes | n/a | **not done: how laying feels by hand, a whole wall** |
+| Chainsaw: models and bar, felling a pine with a simulated hand (stump stays, crown goes with the top, tree falls over), faster than the circular saw, too-wide wood refused, cut finishes even when the body is up against the wood | yes (physics sims) | n/a | **not done: how it feels to hold and push, whether the model sits right in the hand, how the felled tree behaves on uneven ground** |
+| Concrete: four mixes with set times 15 / 20 / 30 / 40 s (timer, label, set state), pouring into the mould, quickest batch rules, cast-in objects fixed and ungrabbable, soft concrete slows a falling weight | yes | n/a | **not done: pouring by hand, whether 15 s is playable** |
 | Wrist tablet readability, pointing accuracy, scrolling, delete-by-aim | **not done** | **not done** | **not done** |
 | Whole scene runs 300 frames without script errors | n/a | yes (headless, no GPU) | not done |
 | APK builds, manifest has VR/OpenXR/quest3 entries, signed, arm64 only | yes (aapt2, apksigner) | n/a | not done |

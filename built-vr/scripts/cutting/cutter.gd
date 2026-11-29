@@ -13,7 +13,7 @@ static func solid_of(g: Grabbable) -> ConvexSolid:
 
 ## Slices `g` by the world-space plane through `point_world` with normal `n_world`.
 ## Returns the new pieces ([] if nothing was cut: plane misses, sliver, or the object cap is full).
-static func cut(g: Grabbable, n_world: Vector3, point_world: Vector3) -> Array:
+static func cut(g: Grabbable, n_world: Vector3, point_world: Vector3, topple_dir := Vector3.ZERO) -> Array:
 	if not is_instance_valid(g) or not g.is_inside_tree():
 		return []
 	if ObjectBudget.active() >= ObjectBudget.limit:
@@ -31,7 +31,9 @@ static func cut(g: Grabbable, n_world: Vector3, point_world: Vector3) -> Array:
 	var made := _replace(g, parts)
 	var pieces: Array = made["pieces"]
 	var centres: Array = made["centres"]
-	if pieces.size() == 2:
+	if pieces.size() == 2 and g_had_crown(made):
+		_topple(pieces, topple_dir, point_world)
+	elif pieces.size() == 2:
 		var push := n_world.normalized()
 		pieces[0].global_position += push * SEPARATION     # pieces[0] is the +n side
 		pieces[1].global_position -= push * SEPARATION
@@ -41,6 +43,25 @@ static func cut(g: Grabbable, n_world: Vector3, point_world: Vector3) -> Array:
 		_distribute_marks(made["marks"], n_l, d_l, pieces, centres)
 	_hand_over(made["holders"], pieces)
 	return pieces
+
+static func g_had_crown(made: Dictionary) -> bool:
+	return bool(made.get("crowned", false))
+
+## A tree cut through: the part with the crown leans away from `dir` (or a direction picked from where the cut was) and falls.
+static func _topple(pieces: Array, dir: Vector3, at: Vector3) -> void:
+	var up: Grabbable = null
+	for p in pieces:
+		if not bool(p.get_meta("rooted", false)):
+			up = p
+	if up == null:
+		return
+	var d := Vector3(dir.x, 0.0, dir.z)
+	if d.length() < 0.1:
+		var a := float(absi(hash(Vector2i(roundi(at.x * 10.0), roundi(at.z * 10.0))) % 628)) / 100.0
+		d = Vector3(cos(a), 0.0, sin(a))
+	d = d.normalized()
+	up.linear_velocity += d * 0.3
+	up.angular_velocity += Vector3.UP.cross(d) * 0.5     # rolling over in the direction d
 
 ## Cuts `g` along a drawn path (a jigsaw): `axis_world` is the way the blade points, `path_world` the blade's track.
 ## Returns the new pieces, or [] if the path did not part the wood (it stays in one piece).
@@ -115,6 +136,11 @@ static func _replace(g: Grabbable, parts: Array) -> Dictionary:
 	var phys_mat := g.physics_material_override
 	var marks: Array = g.get_meta("marks", [])
 	var smooth := Sanding.smoothness(g)
+	var crown_data: Dictionary = g.get_meta("crown", {})
+	var crown_node := g.get_node_or_null("Crown") as Node3D
+	var crown_world := xf * crown_node.transform if crown_node != null else Transform3D.IDENTITY
+	var rooted: bool = bool(g.get_meta("rooted", false))
+	var root_local: Vector3 = g.get_meta("root_local", Vector3(0, 0.02, 0))
 
 	for h in holders:
 		g.release(h)
@@ -125,6 +151,7 @@ static func _replace(g: Grabbable, parts: Array) -> Dictionary:
 	var fresh := TimberFactory.cut_material(material_id)
 	var made: Array = []
 	var centres: Array = []
+	var root_piece: Grabbable = null
 	for part in parts:
 		if not ObjectBudget.try_acquire():
 			break
@@ -153,7 +180,21 @@ static func _replace(g: Grabbable, parts: Array) -> Dictionary:
 		p.angular_velocity = ang
 		made.append(p)
 		centres.append(c)
-	return {"pieces": made, "centres": centres, "holders": holders, "marks": marks}
+		if rooted and root_piece == null and part.contains(root_local - c):
+			root_piece = p
+			p.set_meta("root_local", root_local - c)
+	# a tree's leafy top goes with the piece it is nearest to; the piece still in the ground stays planted
+	if not crown_data.is_empty() and not made.is_empty():
+		var centre := Crown.centre_world(crown_data, crown_world)
+		var best: Grabbable = made[0]
+		for p in made:
+			if p.global_position.distance_to(centre) < best.global_position.distance_to(centre):
+				best = p
+		Crown.attach(best, crown_data, best.global_transform.affine_inverse() * crown_world)
+	if root_piece != null:
+		root_piece.set_meta("rooted", true)
+		root_piece.anchor_here()
+	return {"pieces": made, "centres": centres, "holders": holders, "marks": marks, "crowned": not crown_data.is_empty()}
 
 static func _hand_over(holders: Array, made: Array) -> void:
 	if holders.is_empty() or made.is_empty():

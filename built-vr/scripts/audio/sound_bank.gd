@@ -4,14 +4,14 @@ extends RefCounted
 ## One-shots are short decaying tones/noise; loops are built from whole cycles so they join cleanly.
 
 const RATE := 22050
-const ONE_SHOTS := [&"thud", &"knock", &"clack", &"tink", &"clang", &"click", &"pop", &"snap", &"beep", &"clunk", &"thwack", &"ratchet", &"brick", &"squish", &"scrape"]
-const LOOPS := [&"saw", &"drill", &"circ", &"jig", &"grind", &"sand", &"router"]
+const ONE_SHOTS := [&"thud", &"knock", &"clack", &"tink", &"clang", &"click", &"pop", &"snap", &"beep", &"clunk", &"thwack", &"ratchet", &"brick", &"squish", &"scrape", &"treefall"]
+const LOOPS := [&"saw", &"drill", &"circ", &"jig", &"grind", &"sand", &"router", &"chain"]
 
 ## Recorded sounds (CC0, assets/audio/README.md): how many variations of each one-shot there is (files name_01.ogg ...);
 ## loops are loop_name.ogg. Anything without a recording falls back to the synthesised version below.
 const RECORDED := {&"knock": 9, &"thud": 4, &"clack": 6, &"tink": 3, &"clang": 5, &"clunk": 2, &"click": 4, &"snap": 4,
-	&"thwack": 4, &"ratchet": 1, &"brick": 2, &"squish": 4, &"scrape": 3}
-const RECORDED_LOOPS := [&"drill", &"saw", &"circ", &"jig", &"grind", &"sand", &"router"]
+	&"thwack": 4, &"ratchet": 1, &"brick": 2, &"squish": 4, &"scrape": 3, &"treefall": 1}
+const RECORDED_LOOPS := [&"drill", &"saw", &"circ", &"jig", &"grind", &"sand", &"router", &"chain"]
 const AUDIO_DIR := "res://assets/audio/"
 
 static var _cache: Dictionary = {}

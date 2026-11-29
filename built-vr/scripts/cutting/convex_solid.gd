@@ -31,6 +31,39 @@ static func from_box(size: Vector3) -> ConvexSolid:
 			s.cut_flags.append(false)
 	return s
 
+## A regular prism standing on the origin: `sides` flat faces round, radius `r`, from y = 0 up to y = `h`.
+static func from_prism(r: float, h: float, sides: int = 12) -> ConvexSolid:
+	var s := ConvexSolid.new()
+	var centre := Vector3(0, h * 0.5, 0)
+	var ring: Array = []
+	for i in sides:
+		var a := TAU * float(i) / float(sides)
+		ring.append(Vector2(cos(a) * r, sin(a) * r))
+	var polys: Array = []
+	for i in sides:
+		var p := ring[i] as Vector2
+		var q := ring[(i + 1) % sides] as Vector2
+		polys.append(PackedVector3Array([Vector3(p.x, 0, p.y), Vector3(q.x, 0, q.y), Vector3(q.x, h, q.y), Vector3(p.x, h, p.y)]))
+	var top := PackedVector3Array()
+	var bottom := PackedVector3Array()
+	for i in sides:
+		var p := ring[i] as Vector2
+		top.append(Vector3(p.x, h, p.y))
+		bottom.append(Vector3(p.x, 0, p.y))
+	polys.append(top)
+	polys.append(bottom)
+	for poly in polys:
+		var f: PackedVector3Array = poly
+		var mid := Vector3.ZERO
+		for v in f:
+			mid += v
+		mid /= f.size()
+		if _normal(f).dot(mid - centre) < 0.0:
+			f.reverse()
+		s.faces.append(f)
+		s.cut_flags.append(false)
+	return s
+
 static func _normal(poly: PackedVector3Array) -> Vector3:
 	var n := Vector3.ZERO
 	for i in poly.size():

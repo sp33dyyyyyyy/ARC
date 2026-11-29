@@ -75,7 +75,7 @@ func anchor_here() -> void:
 
 ## Tools may refuse to be picked up (e.g. a docked tape hook).
 func can_grab(_hand: Node3D) -> bool:
-	return true
+	return not bool(get_meta("rooted", false))     # a tree or stump in the ground cannot be picked up
 
 func is_held() -> bool:
 	return not holders.is_empty()

@@ -65,6 +65,14 @@ static func _make(material_id: String, size_mm: Vector3) -> Grabbable:
 static func _wood_material(material_id: String) -> StandardMaterial3D:
 	if _materials.has(material_id):
 		return _materials[material_id]
+	if material_id == "log":
+		var bm := StandardMaterial3D.new()
+		bm.albedo_texture = load("res://assets/models/low_poly_tree/bark.png")
+		bm.uv1_triplanar = true
+		bm.uv1_scale = Vector3(2.0, 2.0, 2.0)
+		bm.roughness = 0.95
+		_materials[material_id] = bm
+		return bm
 	if material_id == "wool" or material_id == "pir":
 		var im := StandardMaterial3D.new()
 		im.roughness = 1.0
@@ -113,6 +121,12 @@ static func cut_material(material_id: String) -> StandardMaterial3D:
 	if _cut_materials.has(material_id):
 		return _cut_materials[material_id]
 	var base := _wood_material(material_id)
+	if material_id == "log":      # the cut end of a log is pale wood, not bark
+		var lm := StandardMaterial3D.new()
+		lm.albedo_color = Color(0.85, 0.7, 0.48)
+		lm.roughness = 0.9
+		_cut_materials[material_id] = lm
+		return lm
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.86, 0.72, 0.5) if material_id != "mdf" else Color(0.7, 0.58, 0.42)
 	if material_id == "wool" or material_id == "pir":

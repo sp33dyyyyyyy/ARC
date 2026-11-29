@@ -310,6 +310,14 @@
    "description": "Curved cuts. Rest the shoe flat on the wood, hold the trigger to spin the blade up, then steer along your line by turning the saw: it only cuts forwards, and slows in thick wood. Take the cut from one edge to another, or all the way round a shape to cut it out. Draw your line with the pencil first."
   },
   {
+   "id": "chainsaw",
+   "name": "Chainsaw 36 V (40 cm bar)",
+   "category": "Power tools",
+   "mass_kg": 4.5,
+   "size_text": "40 cm bar, cuts up to about 30 cm",
+   "description": "Much faster than any other saw. Hold the trigger until the chain is up to speed, put the bar into the wood and push the saw through it in the plane of the bar: down through a log, or sideways through a trunk. Follows the cut it starts and slows in thick wood. Fells trees."
+  },
+  {
    "id": "impact_driver",
    "name": "Impact driver 18 V",
    "category": "Power tools",
@@ -529,6 +537,76 @@
    "spacing_m": 0.3,
    "size_text": "pointing trowel",
    "description": "Trigger with the blade in a mortar bucket loads it; trigger with the blade just above a brick or block's top face lays a bed of mortar there."
+  },
+  {
+   "id": "tree_pine",
+   "name": "Pine tree (6 m)",
+   "category": "Trees",
+   "mass_kg": 450.0,
+   "spacing_m": 4.5,
+   "ground": true,
+   "size_text": "6 m, trunk 26 cm",
+   "description": "A standing pine. Rooted: you cannot pick it up, but any saw will cut its trunk, a chainsaw in seconds. Cut it through and the stump stays, the rest falls (timber!). Then buck the log into lengths."
+  },
+  {
+   "id": "tree_pine_young",
+   "name": "Young pine (3.6 m)",
+   "category": "Trees",
+   "mass_kg": 120.0,
+   "spacing_m": 3.0,
+   "ground": true,
+   "size_text": "3.6 m, trunk 16 cm",
+   "description": "A smaller pine: lighter, and thin enough to cut through with a hand saw."
+  },
+  {
+   "id": "concrete_15",
+   "name": "Rapid-set concrete (soft for 15 s)",
+   "category": "Masonry",
+   "mass_kg": 40.0,
+   "spacing_m": 0.75,
+   "ground": true,
+   "size_text": "15 litre bucket, 15 s to set",
+   "description": "Sets in just 15 seconds from the moment it is mixed (that is, from when it spawns). Fastest to build with, hardest to pour in time."
+  },
+  {
+   "id": "concrete_20",
+   "name": "Fast-set concrete (soft for 20 s)",
+   "category": "Masonry",
+   "mass_kg": 40.0,
+   "spacing_m": 0.75,
+   "ground": true,
+   "size_text": "15 litre bucket, 20 s to set",
+   "description": "Sets in 20 seconds. Quick, but you have to get on with it."
+  },
+  {
+   "id": "concrete_30",
+   "name": "Standard concrete (soft for 30 s)",
+   "category": "Masonry",
+   "mass_kg": 40.0,
+   "spacing_m": 0.75,
+   "ground": true,
+   "size_text": "15 litre bucket, 30 s to set",
+   "description": "Sets in 30 seconds: time to carry it to a mould, pour, and push something in."
+  },
+  {
+   "id": "concrete_40",
+   "name": "Slow-set concrete (soft for 40 s)",
+   "category": "Masonry",
+   "mass_kg": 40.0,
+   "spacing_m": 0.75,
+   "ground": true,
+   "size_text": "15 litre bucket, 40 s to set",
+   "description": "Stays soft for 40 seconds: the most time to work. The label on the bucket counts down."
+  },
+  {
+   "id": "concrete_mould",
+   "name": "Concrete mould (formwork)",
+   "category": "Masonry",
+   "mass_kg": 14.0,
+   "spacing_m": 1.2,
+   "ground": true,
+   "size_text": "800 x 500 x 120 mm inside, holds 48 litres",
+   "description": "Timber formwork. Tip a bucket of concrete over it to pour (about three buckets fill it). While the concrete is soft, things you put in sink slowly; when it sets, whatever is in it is fixed there for good. The colour goes from dark and wet to pale grey as it sets."
   }
  ],
  "fasteners": [
