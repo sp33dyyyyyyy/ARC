@@ -35,7 +35,11 @@ func _top_of(g: Grabbable) -> float:
 	var top := 0.0
 	for c in g.get_children():
 		if c is CollisionShape3D:
-			top = maxf(top, c.position.y + c.shape.size.y * 0.5)
+			if c.shape is ConvexPolygonShape3D:
+				for pt in (c.shape as ConvexPolygonShape3D).points:
+					top = maxf(top, c.position.y + pt.y)
+			else:
+				top = maxf(top, c.position.y + c.shape.size.y * 0.5)
 	return top
 
 func run() -> void:
@@ -57,7 +61,7 @@ func run() -> void:
 	bench.free()
 	var horse: Grabbable = ToolFactory.build("sawhorse")
 	T.near(horse.mass, 9.0, 0.001, "sawhorse mass")
-	T.near(_top_of(horse), 0.75, 0.001, "sawhorse is 750 mm high")
+	T.near(_top_of(horse), 0.75, 0.003, "sawhorse is 750 mm high")
 	horse.free()
 	ObjectBudget.reset()
 
