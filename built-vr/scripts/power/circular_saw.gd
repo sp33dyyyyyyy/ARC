@@ -297,7 +297,7 @@ func cut_step(feed_m: float, dt: float) -> Dictionary:
 			best.kerfs.remove_at(0)
 		kerf = CutProgress.create(solid2, n_l, d_l, dir_l, rear)
 		var lo := INF
-		for v in solid2.vertices():
+		for v in CutProgress.cut_points(solid2, n_l, d_l):
 			lo = minf(lo, v.dot(dir_l))
 		kerf.back_gap = maxf(kerf.s0 - lo, 0.0)
 		kerf.lead_offset = (xb.affine_inverse() * (xf * Vector3(0, blade_center_y(), 0))).dot(dir_l) - kerf.s0

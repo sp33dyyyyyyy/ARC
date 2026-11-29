@@ -31,10 +31,17 @@ static func create(solid: ConvexSolid, plane_n: Vector3, plane_d: float, cut_dir
 	k.dir = cut_dir.normalized()
 	k.s0 = entry.dot(k.dir)
 	var far := -INF
-	for v in solid.vertices():
+	for v in cut_points(solid, k.n, k.d):
 		far = maxf(far, v.dot(k.dir))
 	k.extent = maxf(far - k.s0, 0.001)
 	return k
+
+## The points that bound where the cut plane goes through the solid. A cut at an angle crosses only part of a long
+## board, so the length to cut (and how much lies behind where it began) must come from this crossing, not from
+## the whole piece.
+static func cut_points(solid: ConvexSolid, plane_n: Vector3, plane_d: float) -> PackedVector3Array:
+	var section := solid.section(plane_n, plane_d)
+	return section if section.size() >= 3 else solid.vertices()
 
 ## 0 = different kerf, 1 = same plane, well aligned, 2 = same plane but the blade is twisted (binding).
 func matches(n_in: Vector3, d_in: float) -> int:

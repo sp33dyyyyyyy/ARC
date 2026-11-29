@@ -59,5 +59,50 @@ func run() -> void:
 		saw.free()
 		for node in tree.get_nodes_in_group("cuttable"):
 			node.free()
+	# ---- the same at an angle: a 45 degree mitre across the board, which is longer than it is wide, so the kerf only
+	# crosses a short stretch of the board (the progress has to be measured along the cut, not along the whole board)
+	for deg in [45.0, 30.0]:
+		var src2 := GDScript.new()
+		src2.source_code = FAKE
+		src2.reload()
+		var hand2: Node3D = src2.new()
+		tree.root.add_child(hand2)
+		var board2 := TimberFactory.build("c16", "4x2", 1200.0)
+		board2.global_transform = Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(20, 0.0235, 0))
+		tree.root.add_child(board2)
+		var saw2 := CircularSaw.new()
+		tree.root.add_child(saw2)
+		saw2.gravity_scale = 0.0
+		var yaw := deg_to_rad(deg)
+		var heading := Vector3(-sin(yaw), 0, -cos(yaw))
+		var b2 := Basis(Vector3.UP, yaw)
+		saw2.global_transform = Transform3D(b2, Vector3(20, 0.048, 0) - heading * 0.45)
+		hand2.global_transform = saw2.global_transform
+		saw2.grab(hand2)
+		for i in 40:
+			await tree.physics_frame
+		var cut2 := false
+		var peak := 0.0
+		for i in 400:
+			hand2.global_position += heading * (0.5 / 72.0)
+			await tree.physics_frame
+			if is_instance_valid(board2) and board2.is_inside_tree() and board2.kerfs.size() > 0:
+				peak = maxf(peak, board2.kerfs[0].depth / board2.kerfs[0].extent)
+			if not is_instance_valid(board2) or not board2.is_inside_tree():
+				cut2 = true
+				break
+		T.eq(cut2, true, "an angled cut (%d degrees to the board) parts the board; progress peaked at %f" % [roundi(deg), peak])
+		var vols: Array = []
+		for node in tree.get_nodes_in_group("cuttable"):
+			if node is Grabbable and node.global_position.distance_to(Vector3(20, 0.02, 0)) < 0.8:
+				vols.append(Cutter.solid_of(node).volume())
+		T.eq(vols.size(), 2, "two pieces from the %d degree cut" % roundi(deg))
+		if vols.size() == 2:
+			T.truthy(vols[0] + vols[1] > 0.0 and absf(vols[0] + vols[1] - 0.047 * 0.1 * 1.2) < 0.0002, "and nothing but the kerf was lost")
+		saw2.release(hand2)
+		hand2.free()
+		saw2.free()
+		for node in tree.get_nodes_in_group("cuttable"):
+			node.free()
 	ground.free()
 	ObjectBudget.reset()

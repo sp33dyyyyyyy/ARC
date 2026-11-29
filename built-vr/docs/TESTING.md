@@ -52,6 +52,7 @@
 | Tie-off strap: two clicks, joint holds, cut, dies with its bodies | yes (physics sim) | n/a | not done |
 | Impact driver, nail gun (joins boards, flush, reload, angle/battery/empty refusals), angle grinder (cuts nail, timing, sparks), sander (rate, smoothness, carried through cuts), router (groove volume, shape, sawable afterwards, circular groove with an island) | yes | n/a | **not done: feel, sparks and dust, how the router follows a hand** |
 | Circular saw cannot outrun its cut: 4x2 crosscut at 0.5, 0.9 and 1.5 m/s with a simulated hand parts the board, blade stays within a few cm of the cut | yes (physics sim) | n/a | **not done: real pushing speed and feel** |
+| Angled cuts: circular saw at 45 and 30 degrees across a 4x2 (simulated hand) parts the board and loses only the kerf; cut length is measured along where the plane crosses the wood | yes (physics sim) | n/a | **not done: mitre and bevel cuts by hand** |
 | Saw shoes, sander pad and router plate ride up onto a board edge instead of shoving it | partly (the loose-board jigsaw sim) | n/a | not done |
 | Wrist tablet readability, pointing accuracy, scrolling, delete-by-aim | **not done** | **not done** | **not done** |
 | Whole scene runs 300 frames without script errors | n/a | yes (headless, no GPU) | not done |
