@@ -1,8 +1,10 @@
 class_name NailGun
 extends Grabbable
 ## 18 V cordless framing nailer. Press the nose square against the wood and pull the trigger: it fires one nail,
-## driven flush, and the nail joins the pieces like a hammered one. Holds 60 nails; touch loose nails to the
-## magazine on its side to load them. Local frame: the nose points toward -Z.
+## driven flush, and the nail joins the pieces like a hammered one. Holds 60 rounds; touch loose nails to the
+## magazine on its side to load them. **B / Y changes what it fires**: 50 or 75 mm nails, or collated screws (3.5 x 35
+## drywall, 4.0 x 40 wood, 5.0 x 60 decking). Each type keeps its own rounds when you switch away. Local frame: the
+## nose points toward -Z.
 
 const NOSE_LOCAL := Vector3(0, 0.0, -0.21)
 const MAG_LOCAL := Vector3(0.04, -0.05, -0.06)
@@ -11,11 +13,15 @@ const MAG_REACH := 0.06
 const MAX_ROUNDS := 60
 const COOLDOWN := 0.25
 const MAX_ANGLE_DEG := 35.0
+const FIRE_TYPES := ["nail_50", "nail_75", "screw_35x35", "screw_4x40", "screw_5x60"]
+const SCREW_COOLDOWN_SCALE := 1.8
 
 var battery := BatteryPort.new()
 var rounds := 30
 var nail_id := "nail_75"
 var last_status := ""
+var _stock := {}            # rounds held for the types that are not selected right now (id -> count)
+var _rev_prev := false
 var _bang := 0.0
 var _cool := 0.0
 var _trig_prev := false
@@ -46,14 +52,40 @@ func nose_world() -> Vector3:
 	return to_global(NOSE_LOCAL)
 
 func status_text() -> String:
-	return "18 V  %d%%\nNails %d (%s)%s" % [battery.percent(), rounds, String(FastenerSpec.get_spec(nail_id).get("name", nail_id)), ("\n" + last_status) if last_status != "" else ""]
+	var others := ""
+	for id in FIRE_TYPES:
+		if id != nail_id and int(_stock.get(id, 0)) > 0:
+			others += "\n+ %d x %s" % [int(_stock[id]), String(FastenerSpec.get_spec(id).get("name", id))]
+	return "18 V  %d%%\nFires %s: %d%s%s" % [battery.percent(), String(FastenerSpec.get_spec(nail_id).get("name", nail_id)), rounds, others, ("\n" + last_status) if last_status != "" else ""]
 
-## Loads a loose nail of the same kind (or any kind into an empty magazine). Returns true if it went in.
+## Rounds of `id` held, whether or not it is the selected type.
+func rounds_of(id: String) -> int:
+	return rounds if id == nail_id else int(_stock.get(id, 0))
+
+## Switches what the gun fires; the rounds of the type you leave stay in its own magazine. Returns true if it changed.
+func select(id: String) -> bool:
+	if id == nail_id or not (id in FIRE_TYPES):
+		return false
+	_stock[nail_id] = rounds
+	rounds = int(_stock.get(id, 0))
+	_stock.erase(id)
+	nail_id = id
+	last_status = "Now firing %s (%d loaded)" % [String(FastenerSpec.get_spec(id).get("name", id)), rounds]
+	Sfx.play_at(&"click", to_global(MAG_LOCAL), 0.6, 1.3)
+	return true
+
+## B / Y: the next fastener type in the list.
+func cycle_type() -> void:
+	var i := FIRE_TYPES.find(nail_id)
+	select(FIRE_TYPES[(i + 1) % FIRE_TYPES.size()])
+
+## Loads a loose nail or screw of the type being fired (or any listed type into an empty magazine). Returns true if
+## it went in. Lags, bolts and big screws are not for the gun.
 func load_nail(item: FastenerItem) -> bool:
-	if item.spec["kind"] != "nail" or rounds >= MAX_ROUNDS:
+	if not (String(item.spec["id"]) in FIRE_TYPES) or rounds >= MAX_ROUNDS:
 		return false
 	if rounds > 0 and item.spec["id"] != nail_id:
-		last_status = "Different nails in there"
+		last_status = "Different fasteners in there: B / Y to switch"
 		return false
 	nail_id = item.spec["id"]
 	rounds += 1
@@ -71,7 +103,7 @@ func fire() -> Dictionary:
 		last_status = "Battery flat"
 		return none
 	if rounds <= 0:
-		last_status = "Out of nails - touch loose nails to the magazine"
+		last_status = "Out of %s - touch loose ones to the magazine, or B / Y for another type" % ("screws" if FastenerSpec.get_spec(nail_id)["kind"] == "screw" else "nails")
 		return none
 	var axis := -global_basis.z
 	var found := FastenerDriver.find_host(nose_world(), axis, get_tree())
@@ -86,15 +118,18 @@ func fire() -> Dictionary:
 	var spec := FastenerSpec.get_spec(nail_id)
 	var rec := Embedded.create(spec, host, found["entry_local"], axis_local)
 	rec.depth_mm = float(spec["length_mm"])        # driven flush
+	if spec["kind"] == "screw":
+		rec.spin = rec.depth_mm / maxf(float(spec["pitch_mm"]), 0.5) * TAU     # (the slot shows the turns it made)
 	rec.update_visual()
 	if StructureManager.instance != null:
 		StructureManager.instance.update_fastener(rec)
 	rounds -= 1
-	_cool = COOLDOWN
-	battery.drain(0.4, 1.0)
-	apply_central_impulse(-axis * 0.5 * mass)       # recoil
+	var is_screw: bool = spec["kind"] == "screw"
+	_cool = COOLDOWN * (SCREW_COOLDOWN_SCALE if is_screw else 1.0)
+	battery.drain(0.5 if is_screw else 0.4, 1.0)
+	apply_central_impulse(-axis * (0.3 if is_screw else 0.5) * mass)       # recoil
 	_bang = 1.0
-	Sfx.play_at(&"thwack", nose_world(), 1.0, randf_range(0.95, 1.1))
+	Sfx.play_at(&"thwack", nose_world(), 0.8 if is_screw else 1.0, (randf_range(0.7, 0.8) if is_screw else randf_range(0.95, 1.1)))
 	return {"fired": true, "record": rec}
 
 func _physics_process(dt: float) -> void:
@@ -114,6 +149,10 @@ func _physics_process(dt: float) -> void:
 		return
 	var hand := holders[0]
 	var pressed: bool = hand.has_method("trigger_value") and hand.trigger_value() > 0.8
+	var rev: bool = hand.has_method("reverse_pressed") and hand.reverse_pressed()
+	if rev and not _rev_prev and not pressed:
+		cycle_type()
+	_rev_prev = rev
 	if pressed and not _trig_prev:
 		var r := fire()
 		if r["fired"] and hand.has_method("pulse"):

@@ -353,6 +353,7 @@ func _kickback(piece: Grabbable) -> void:
 	_guide_kerf = null
 	_locked_out = piece
 	var f := Safety.kickback_factor()
+	FlightLog.log("circular saw kickback (grip factor %.1f)" % f)
 	if is_held() and holders[0].has_method("pulse"):
 		holders[0].pulse(1.0 * f, 0.25)
 	apply_central_impulse((global_basis.z * 1.0 + global_basis.y * 0.6) * mass * 2.0 * f)

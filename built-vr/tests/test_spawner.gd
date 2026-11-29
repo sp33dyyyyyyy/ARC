@@ -6,6 +6,10 @@ func _new_parent() -> Node3D:
 	return n
 
 func run() -> void:
+	_run_basic()
+	test_clear_after_cut()
+
+func _run_basic() -> void:
 	var cat := ItemDB.catalogue()
 	T.truthy(cat.size() >= 40, "catalogue has timber and sheets, got %d" % cat.size())
 	var cats := {}
@@ -77,3 +81,19 @@ func run() -> void:
 
 	parent.queue_free()
 	ObjectBudget.reset()
+
+## "Clear all" also removes pieces that were made by a cut (they were never spawned) and gives their budget back.
+func test_clear_after_cut() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	ObjectBudget.reset()
+	ObjectBudget.limit = 300
+	var sp := Spawner.new()
+	var made := sp.spawn(ItemDB.catalogue_entry("timber:c16:4x2"), 1200.0, 1, tree.root, Vector3(0, 0.5, -30))
+	made[0].freeze = true
+	var parts := Cutter.cut(made[0], made[0].global_basis.z, made[0].global_position)
+	T.eq(parts.size(), 2, "the spawned board was cut in two")
+	T.eq(ObjectBudget.active(), 2, "the two halves hold budget slots")
+	var n := sp.clear_all()
+	T.truthy(n >= 2, "clear all counts them (%d)" % n)
+	T.eq(ObjectBudget.active(), 0, "and gives the budget back")
+	T.eq(tree.get_nodes_in_group("cuttable").size(), 0, "no cut pieces are left in the world")

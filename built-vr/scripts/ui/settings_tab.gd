@@ -55,6 +55,7 @@ func setup(world: World, root: Node) -> void:
 		quality_buttons[name] = b
 		q.add_child(b)
 	add_child(q)
+	_add_diagnostics()
 	_refresh()
 
 func _toggle_row(key: String, title: String, on_text: String, off_text: String) -> void:
@@ -131,3 +132,58 @@ func _refresh() -> void:
 	for name in quality_buttons:
 		quality_buttons[name].button_pressed = false
 		quality_buttons[name].modulate = UITheme.ORANGE if Settings.get_value("quality") == name else Color.WHITE
+
+
+# ---------------------------------------------------------------- diagnostics
+var stress_button: Button
+var log_button: Button
+var diag_label: Label
+
+func _add_diagnostics() -> void:
+	var row := HBoxContainer.new()
+	var l := Label.new()
+	l.text = "Diagnostics"
+	l.custom_minimum_size.x = 215
+	row.add_child(l)
+	stress_button = UITheme.button("Physics stress test")
+	stress_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stress_button.pressed.connect(_run_stress)
+	row.add_child(stress_button)
+	log_button = UITheme.button("Save debug log")
+	log_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	log_button.pressed.connect(_save_log)
+	row.add_child(log_button)
+	add_child(row)
+	diag_label = Label.new()
+	diag_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	diag_label.add_theme_font_size_override("font_size", 22)
+	diag_label.modulate = Color(0.75, 0.75, 0.75)
+	diag_label.text = StressTest.last_summary
+	diag_label.custom_minimum_size.x = 900
+	add_child(diag_label)
+
+## Builds the stress scene three metres in front of you, runs it, and reports the numbers here.
+func _run_stress() -> void:
+	if StressTest.running_now:
+		return
+	var cam := get_viewport().get_camera_3d()
+	var origin := Vector3(0, 0, -3)
+	if cam != null:
+		var f := -cam.global_basis.z
+		f.y = 0.0
+		origin = cam.global_position + f.normalized() * 3.0
+		origin.y = 0.0
+	var test := StressTest.new()
+	var scene := get_tree().current_scene if get_tree().current_scene != null else get_tree().root
+	scene.add_child(test)
+	var n := test.start(scene, origin)
+	diag_label.text = "Stress test running (%d bodies, %d s): look at the pile; the result appears here." % [n, roundi(test.duration)]
+	test.tree_exiting.connect(func(): diag_label.text = StressTest.last_summary)
+	get_tree().create_timer(test.duration + 1.0).timeout.connect(func():
+		if is_instance_valid(test):
+			test.queue_free()
+		diag_label.text = StressTest.last_summary)
+
+func _save_log() -> void:
+	var ok := FlightLog.save()
+	diag_label.text = ("Saved the debug log (%d entries) to %s" % [FlightLog.entries.size(), ProjectSettings.globalize_path(FlightLog.PATH)]) if ok else "Could not write the debug log"

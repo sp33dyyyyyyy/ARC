@@ -10,6 +10,31 @@ const MASS_SCALE := 4.0
 static func max_hold_speed(mass_kg: float, hands: int, feel: float = 1.0) -> float:
 	return maxf(MIN_SPEED, BASE_SPEED / (1.0 + mass_kg * feel / (maxi(hands, 1) * MASS_SCALE)))
 
+## Where a long object should be when two hands hold it: it lines up with the line between the hands and swings round
+## on them, rather than just averaging the two hand poses. `hand_*` are the hands' transforms, `offset_*` the
+## hand-to-object offsets taken when each hand gripped. Short objects (hands less than 15 cm apart on it) and
+## hands that coincide fall back to the plain average.
+static func two_hand_pose(hand_a: Transform3D, hand_b: Transform3D, offset_a: Transform3D, offset_b: Transform3D) -> Transform3D:
+	var pose_a := hand_a * offset_a
+	var pose_b := hand_b * offset_b
+	var qa := pose_a.basis.get_rotation_quaternion()
+	var qb := pose_b.basis.get_rotation_quaternion()
+	var avg_basis := Basis(qa.slerp(qb, 0.5))
+	var avg_pos := (pose_a.origin + pose_b.origin) * 0.5
+	var ga := offset_a.affine_inverse().origin          # where each hand is on the object, in the object's own space
+	var gb := offset_b.affine_inverse().origin
+	var d_local := gb - ga
+	var world_d := hand_b.origin - hand_a.origin
+	if d_local.length() < 0.15 or world_d.length() < 0.05:
+		return Transform3D(avg_basis, avg_pos)
+	var current := (avg_basis * d_local).normalized()
+	var want := world_d.normalized()
+	var swing := Quaternion(current, want)
+	var basis := Basis(swing) * avg_basis
+	var mid_hands := (hand_a.origin + hand_b.origin) * 0.5
+	var mid_local := (ga + gb) * 0.5
+	return Transform3D(basis, mid_hands - basis * mid_local)
+
 ## Velocity that moves `current` toward `target` this step, clamped to the hold speed.
 static func hold_velocity(current: Vector3, target: Vector3, mass_kg: float, hands: int, dt: float, feel: float = 1.0) -> Vector3:
 	var v := (target - current) / maxf(dt, 0.001)

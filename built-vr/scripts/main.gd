@@ -24,6 +24,8 @@ func _ready() -> void:
 	add_child(structure)
 	safety = Safety.new()
 	add_child(safety)
+	add_child(BeamMonitor.new())
+	add_child(PhysicsBudget.new())
 
 	var head: Node3D
 	if _xr_active:

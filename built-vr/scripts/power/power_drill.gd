@@ -24,6 +24,7 @@ var _spin_angle := 0.0
 func _init() -> void:
 	super._init()
 	add_to_group("sharpenable")
+	add_to_group("power_drills")
 	mass = 1.4
 	for c in get_children():   # replace the screwdriver's visuals and colliders (keeping its motor sound)
 		if not (c is AudioStreamPlayer3D):
@@ -57,6 +58,15 @@ func _tip_local() -> Vector3:
 
 func spin_rps() -> float:
 	return DRIVER_RPS
+
+## Puts `spec` (with its `wear`) in the chuck and returns what was in it as {spec, wear}, or {} if the chuck was empty.
+func swap_bit(spec: Dictionary, wear: float) -> Dictionary:
+	var old := {}
+	if not bit.is_empty():
+		old = {"spec": bit, "wear": bit_wear}
+	_set_bit(spec)
+	bit_wear = wear
+	return old
 
 ## A stone has to touch the bit tip; only twist bits can be sharpened.
 func sharpen_point() -> Vector3:

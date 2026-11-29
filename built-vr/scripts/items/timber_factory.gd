@@ -44,9 +44,7 @@ static func _make(material_id: String, size_mm: Vector3) -> Grabbable:
 		g.impact_kind = &"brick"
 	g.linear_damp = 0.08
 	g.angular_damp = 0.8
-	var pm := PhysicsMaterial.new()
-	pm.friction = float(m.get("friction_static", 0.5)) * 0.85   # slides a little easier along the ground
-	g.physics_material_override = pm
+	g.physics_material_override = PhysicsMats.for_material(material_id, 0.85)   # slides a little easier along the ground
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size_m
@@ -60,6 +58,9 @@ static func _make(material_id: String, size_mm: Vector3) -> Grabbable:
 	g.add_child(mesh)
 	g.set_meta("material_id", material_id)
 	g.add_to_group("cuttable")
+	if maxf(size_m.x, maxf(size_m.y, size_m.z)) >= Beams.MIN_LONG:
+		g.contact_monitor = true            # so a long piece knows what holds it up (beam sag and breaking)
+		g.max_contacts_reported = 24
 	g.tree_exiting.connect(ObjectBudget.release, CONNECT_ONE_SHOT)
 	return g
 

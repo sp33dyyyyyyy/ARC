@@ -13,9 +13,7 @@ func setup(len_m: float) -> void:
 	mass = KG_PER_M * len_m
 	smooth_hold = true
 	impact_kind = &"metal"
-	var pm := PhysicsMaterial.new()
-	pm.friction = 0.6
-	physics_material_override = pm
+	physics_material_override = PhysicsMats.for_material("steel")
 	var steel := TimberFactory._wood_material("steel")
 	ToolModels.box(self, Vector3(DIAMETER, DIAMETER, len_m), Vector3.ZERO, steel)
 	var ribs: Array = []       # all the ribs in one mesh: one draw call however long the bar is

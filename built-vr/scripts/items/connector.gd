@@ -73,9 +73,7 @@ func setup(connector_kind: String) -> void:
 	smooth_hold = true
 	linear_damp = 0.1
 	angular_damp = 0.9
-	var pm := PhysicsMaterial.new()
-	pm.friction = 0.7
-	physics_material_override = pm
+	physics_material_override = PhysicsMats.for_material("galv_steel")
 	if _mat == null:
 		_mat = StandardMaterial3D.new()
 		_mat.albedo_color = Color(0.72, 0.75, 0.78)

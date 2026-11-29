@@ -86,6 +86,14 @@ func clear_all() -> int:
 			n += 1
 		_free(g)
 	_live.clear()
+	# pieces made by saw cuts, beam snaps, dropped hardware and the like were never "spawned": clear them too
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		for node in tree.get_nodes_in_group("grabbables"):
+			if is_instance_valid(node) and node.is_inside_tree():
+				n += 1
+				_free(node)
+	Sawdust.reset()
 	_history.clear()
 	_redo.clear()
 	return n

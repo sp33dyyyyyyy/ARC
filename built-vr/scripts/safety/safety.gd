@@ -89,6 +89,7 @@ func worn_text() -> String:
 	return "none" if parts.is_empty() else ", ".join(parts)
 
 func say(text: String, seconds := 3.0) -> void:
+	FlightLog.log("message: " + text)
 	message = text
 	message_left = seconds
 

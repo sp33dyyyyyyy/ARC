@@ -1,0 +1,26 @@
+class_name PhysicsMats
+extends RefCounted
+## One shared physics material per kind of stuff: how grippy it is, how much it bounces, whether it soaks up an
+## impact. Friction comes from data/materials.json; bounce and "absorbent" are here. Soft insulation does not bounce
+## at all, steel rings and bounces a little, brick and aircrete are dead and grippy.
+
+const BOUNCE := {"c16": 0.05, "c24": 0.05, "cls": 0.05, "plywood": 0.04, "osb": 0.03, "mdf": 0.02, "steel": 0.10, "galv_steel": 0.08,
+	"brick": 0.04, "aircrete": 0.0, "plasterboard": 0.0, "tile": 0.10, "felt": 0.0, "wool": 0.0, "pir": 0.0}
+const ROUGH := ["aircrete", "brick", "wool", "pir", "felt", "osb"]       # grips like sandpaper against anything
+const ABSORBENT := ["wool", "pir", "felt", "plasterboard", "aircrete"]    # deadens an impact
+
+static var _cache := {}
+
+## `friction_scale` lets a caller make a piece slide a little easier (timber on grass).
+static func for_material(material_id: String, friction_scale := 1.0) -> PhysicsMaterial:
+	var key := "%s|%.2f" % [material_id, friction_scale]
+	if _cache.has(key):
+		return _cache[key]
+	var m := MaterialDB.get_material(material_id)
+	var pm := PhysicsMaterial.new()
+	pm.friction = float(m.get("friction_static", 0.5)) * friction_scale
+	pm.bounce = float(BOUNCE.get(material_id, 0.03))
+	pm.rough = material_id in ROUGH
+	pm.absorbent = material_id in ABSORBENT
+	_cache[key] = pm
+	return pm

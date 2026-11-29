@@ -9,8 +9,19 @@ signal joint_failed(conn_id: int)
 const STEP := 0.25
 const GRACE := 1.0               # a new joint is not judged for this many seconds
 const RIGID_SPACING := 0.03
-const FAST_SPEED := 2.0          # m/s: moving this fast adds dynamic load
+const FAST_SPEED := 2.0          # m/s: moving this fast adds dynamic load (kept for the old rule of thumb)
 const DYNAMIC_FACTOR := 1.5
+const ACCEL_DECAY := 30.0        # m/s2 per second that a remembered peak acceleration dies away
+const ACCEL_LOAD := 0.25         # extra load per g of peak acceleration (shocks and yanks load a joint)
+const MAX_ACCEL_G := 6.0
+const WARN_UTIL := 0.7           # above this a joint starts to groan and creep
+const CREEP_RATE := 0.5          # strain per second at utilisation 1.0
+const OVER_RATE := 0.8           # extra strain per second per unit of utilisation over 1.0
+const STRAIN_RECOVER := 0.15     # per second below the warning level
+const GIVE_DEG := {"nail": 1.6, "screw": 0.7, "lag": 0.4, "bolt": 0.25, "bolt_loose": 1.0}   # racking of a rigid joint at full load
+const GIVE_STRAIN_DEG := 4.0     # extra racking as a joint creeps towards failure
+const GIVE_STRAIN_MM := 6.0      # and gap opening up
+const CREAK_GAP := 1.4
 
 static var instance: StructureManager
 
@@ -26,11 +37,19 @@ class Conn:
 	var utilization := 0.0
 	var marker: MeshInstance3D
 	var kind := "hinge"
+	var strain := 0.0          # 0..1 creep towards failure
+	var accel := 0.0           # remembered peak acceleration of the pieces (m/s2)
+	var creak_cool := 0.0
+	var prev_va := Vector3.ZERO
+	var prev_vb := Vector3.ZERO
+	var give_deg := 0.0        # current angular play of a rigid joint
+	var give_m := 0.0          # current linear play
 
 var conns: Array = []
 var _next_id := 1
 var _accum := 0.0
 var last_result := {}
+var step_scale := 1.0           # >1 slows the periodic checks (set by the physics budget when the frame rate is low)
 
 func _ready() -> void:
 	instance = self
@@ -148,7 +167,7 @@ func _attach(rec: Embedded) -> void:
 		conns.append(c)
 		for p in [c.a, c.b]:
 			p.contact_monitor = true
-			p.max_contacts_reported = 8
+			p.max_contacts_reported = 24
 			p.can_sleep = false   # keep contact reports flowing for the load estimate
 	c.fasteners.append(rec)
 	Snap.unlock_pair(c.a, c.b)      # a real joint replaces any temporary snap tack
@@ -227,10 +246,56 @@ func _physics_process(dt: float) -> void:
 			Bolts.tick(rec, dt)
 	for c in conns:
 		c.age += dt
+		_track_accel(c, dt)
 	_accum += dt
-	if _accum >= STEP:
+	if _accum >= STEP * step_scale:
 		_accum = 0.0
 		evaluate()
+
+## Remembers the biggest recent acceleration of either piece, so a shock or a yank loads the joint for a moment.
+func _track_accel(c: Conn, dt: float) -> void:
+	if not is_instance_valid(c.a) or not is_instance_valid(c.b) or dt <= 0.0:
+		return
+	var aa := (c.a.linear_velocity - c.prev_va).length() / dt
+	var ab := (c.b.linear_velocity - c.prev_vb).length() / dt
+	c.prev_va = c.a.linear_velocity
+	c.prev_vb = c.b.linear_velocity
+	c.accel = maxf(c.accel - ACCEL_DECAY * dt, maxf(aa, ab))
+
+## Multiplier on the load from the joint's recent acceleration (1 = at rest).
+static func dynamic_factor(accel: float) -> float:
+	return 1.0 + ACCEL_LOAD * clampf(accel / 9.81, 0.0, MAX_ACCEL_G)
+
+## How far a rigid joint racks at full load, from what holds it: the average of the fasteners' give.
+func _give_per_load(c: Conn) -> float:
+	var total := 0.0
+	for rec in c.fasteners:
+		var k := String(rec.spec.get("kind", "nail"))
+		if k == "screw" and rec.spec.get("needs_power", false):
+			k = "lag"
+		elif k == "bolt" and not (rec.has_nut and rec.nut_turns >= Bolts.TURNS_TO_TIGHT * 0.8):
+			k = "bolt_loose"
+		total += float(GIVE_DEG.get(k, 1.0))
+	return total / maxf(c.fasteners.size(), 1)
+
+## Gives the joint some play: a little that grows with load (frames rack and sag), more as it creeps towards failure.
+func _apply_play(c: Conn) -> void:
+	if not is_instance_valid(c.joint):
+		return
+	var u := clampf(c.utilization, 0.0, 1.0)
+	var deg := _give_per_load(c) * u + GIVE_STRAIN_DEG * c.strain
+	var gap := GIVE_STRAIN_MM / 1000.0 * c.strain
+	if absf(deg - c.give_deg) < 0.05 and absf(gap - c.give_m) < 0.0003:
+		return
+	c.give_deg = deg
+	c.give_m = gap
+	var rigid := c.kind == "rigid"
+	for ax in ["x", "y", "z"]:
+		c.joint.call("set_param_" + ax, Generic6DOFJoint3D.PARAM_LINEAR_LOWER_LIMIT, -gap)
+		c.joint.call("set_param_" + ax, Generic6DOFJoint3D.PARAM_LINEAR_UPPER_LIMIT, gap)
+		if rigid or ax != "z":
+			c.joint.call("set_param_" + ax, Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, -deg_to_rad(deg))
+			c.joint.call("set_param_" + ax, Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, deg_to_rad(deg))
 
 ## Returns {conn_id: {load_n, utilization}} and breaks overloaded joints.
 func evaluate() -> Dictionary:
@@ -249,7 +314,7 @@ func evaluate() -> Dictionary:
 	var edges: Array = []
 	for c in conns:
 		_refresh_capacity(c)
-		var dyn := DYNAMIC_FACTOR if (c.a.linear_velocity.length() > FAST_SPEED or c.b.linear_velocity.length() > FAST_SPEED) else 1.0
+		var dyn := maxf(dynamic_factor(c.accel), DYNAMIC_FACTOR if (c.a.linear_velocity.length() > FAST_SPEED or c.b.linear_velocity.length() > FAST_SPEED) else 1.0)
 		edges.append({"id": c.id, "a": c.a.get_instance_id(), "b": c.b.get_instance_id(), "capacity_n": c.capacity_n / dyn})
 	var result := StructureSolver.analyze(nodes, edges)
 	last_result = result
@@ -258,14 +323,36 @@ func evaluate() -> Dictionary:
 		var r: Dictionary = result.get(c.id, {})
 		c.load_n = float(r.get("load_n", 0.0))
 		c.utilization = float(r.get("utilization", 0.0))
-		if c.utilization >= 1.0 and c.age > GRACE:
-			failed.append(c)
+		if c.age > GRACE:
+			if advance_strain(c, STEP):
+				failed.append(c)
+		_apply_play(c)
 	for c in failed:
 		_fail(c)
 	_update_markers()
 	return result
 
+## A joint under load creeps towards failure instead of snapping: above 70% utilisation strain builds (slowly at 70%,
+## in about 1.5 s at 100%, faster beyond), it creaks, and it fails when the strain reaches 1. Below 70% it recovers.
+## Returns true when it has failed.
+func advance_strain(c: Conn, dt: float) -> bool:
+	c.creak_cool = maxf(c.creak_cool - dt, 0.0)
+	var u := c.utilization
+	if u > WARN_UTIL:
+		var rate := CREEP_RATE * (u - WARN_UTIL) / (1.0 - WARN_UTIL)
+		if u > 1.0:
+			rate += OVER_RATE * (u - 1.0)
+		c.strain = minf(c.strain + rate * dt, 1.0)
+		if c.creak_cool <= 0.0 and c.strain > 0.15:
+			c.creak_cool = CREAK_GAP / (0.5 + c.strain)
+			var at := (c.a.global_position + c.b.global_position) * 0.5
+			Sfx.play_at(&"creak", at, 0.35 + 0.65 * c.strain, randf_range(0.85, 1.15) + 0.2 * c.strain)
+	else:
+		c.strain = maxf(c.strain - STRAIN_RECOVER * dt, 0.0)
+	return c.strain >= 1.0
+
 func _fail(c: Conn) -> void:
+	FlightLog.log("joint %d failed (%s, load %d N, capacity %d N, strain %.2f)" % [c.id, c.kind, roundi(c.load_n), roundi(c.capacity_n), c.strain])
 	for rec in c.fasteners:
 		rec.other = null
 		rec.depth_mm = minf(rec.depth_mm, host_pass_mm(rec))   # the tip pulled back out of the second piece
@@ -290,7 +377,7 @@ func _is_supported(p: Grabbable, seen: Dictionary, depth: int) -> bool:
 	seen[p.get_instance_id()] = true
 	if not p.contact_monitor:
 		p.contact_monitor = true
-		p.max_contacts_reported = 8
+		p.max_contacts_reported = 24
 	for body in p.support_bodies:
 		if body is StaticBody3D:
 			return true

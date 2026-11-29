@@ -357,8 +357,8 @@
    "name": "Nail gun 18 V",
    "category": "Power tools",
    "mass_kg": 2.4,
-   "size_text": "60-nail magazine, 75 mm nails",
-   "description": "Press the nose square against the wood and pull the trigger: one nail, driven flush, joining the pieces like a hammered one. Touch loose nails to the magazine on its side to reload. Recoils."
+   "size_text": "60-round magazine, nails or screws",
+   "description": "Press the nose square against the wood and pull the trigger: one nail, driven flush, joining the pieces like a hammered one. Touch loose nails to the magazine on its side to reload. Recoils. B / Y changes what it fires: 50 or 75 mm nails, or collated screws (3.5 x 35, 4.0 x 40, 5.0 x 60); each type keeps its own rounds."
   },
   {
    "id": "angle_grinder",
@@ -967,6 +967,24 @@
    "spacing_m": 0.3,
    "size_text": "180 mm sleeve",
    "description": "Dip it in a tin, then hold the trigger and roll it over a piece: every piece you roll over gets painted. A full load covers about a third of a square metre. An overloaded roller drips on vertical surfaces. Paint stays on through cuts."
+  },
+  {
+   "id": "rope",
+   "name": "Rope 3 m",
+   "category": "Tools",
+   "mass_kg": 1.0,
+   "spacing_m": 0.4,
+   "size_text": "12 segments, ties with a pin joint",
+   "description": "Grab any part of it. Hold an END and pull the trigger while it touches something to tie it there; pull the trigger on a tied end to untie. Hang weights from scaffold, sling a load, or lash two things together. It takes one object slot but twelve physics bodies, so use it sparingly."
+  },
+  {
+   "id": "bit_case",
+   "name": "Drill bit case",
+   "category": "Power tools",
+   "mass_kg": 0.7,
+   "spacing_m": 0.4,
+   "size_text": "7 bits: 3, 4, 6, 8, 10 mm, PH2, hex",
+   "description": "Hold the drill over it pointing down and touch the chuck to the top of the bit you want: it swaps into the chuck and the old bit goes back to its own slot, with its wear. A loose bit touched to its own empty slot stows itself."
   }
  ],
  "fasteners": [

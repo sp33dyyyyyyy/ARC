@@ -27,6 +27,7 @@ static func cut(g: Grabbable, n_world: Vector3, point_world: Vector3) -> Array:
 	var parts := _kerf_slice(solid, n_l, d_l)
 	if parts.size() < 2:
 		return []
+	FlightLog.log("cut %s piece into %d parts" % [String(g.get_meta("material_id", "?")), parts.size()])
 
 	var made := _replace(g, parts)
 	var pieces: Array = made["pieces"]
@@ -170,6 +171,9 @@ static func _replace(g: Grabbable, parts: Array) -> Dictionary:
 			Sanding.set_smoothness(p, smooth)
 		Paint.carry(paint, p)
 		p.add_to_group("cuttable")
+		if _longest(part) >= Beams.MIN_LONG:
+			p.contact_monitor = true
+			p.max_contacts_reported = 24
 		p.tree_exiting.connect(ObjectBudget.release, CONNECT_ONE_SHOT)
 		parent.add_child(p)
 		p.global_transform = xf * Transform3D(Basis.IDENTITY, c)
@@ -195,6 +199,18 @@ static func _hand_over(holders: Array, made: Array) -> void:
 			h.grab_object(biggest)
 		elif is_instance_valid(h):
 			biggest.grab(h)
+
+static func _longest(part: ConvexSolid) -> float:
+	var verts := part.vertices()
+	if verts.is_empty():
+		return 0.0
+	var lo := verts[0]
+	var hi := verts[0]
+	for v in verts:
+		lo = lo.min(v)
+		hi = hi.max(v)
+	var s := hi - lo
+	return maxf(s.x, maxf(s.y, s.z))
 
 ## Slices out a real kerf: the wood within KERF_WIDTH of the plane becomes sawdust.
 ## Returns [positive piece, negative piece], or one element if nothing could be cut.

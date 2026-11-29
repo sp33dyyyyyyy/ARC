@@ -8,6 +8,7 @@ const WALK_LAYER := 8   # collision layer bit that the player's feet probe looks
 
 var holders: Array[Node3D] = []
 var support_bodies: Array = []   # bodies under this one (contact normal pointing up); filled when contact_monitor is on
+var support_points: Array = []   # world positions where the supports touch it (same time as support_bodies)
 var load_bodies: Array = []      # bodies resting on this one
 var smooth_hold := false        # materials glide to the hand; tools keep the stiff grip so swings stay accurate
 var kerfs: Array = []   # CutProgress records for saw kerfs in this piece (cuttable pieces only)
@@ -34,6 +35,7 @@ func _init() -> void:
 	can_sleep = true
 
 func _ready() -> void:
+	add_to_group("grabbables")      # so "Clear all" can find pieces that were made by cuts and snaps, not just spawned
 	if walkable:
 		collision_layer |= WALK_LAYER
 
@@ -117,10 +119,13 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if not contact_monitor:
 		return
 	support_bodies.clear()
+	support_points.clear()
 	load_bodies.clear()
 	for i in state.get_contact_count():
 		var n := state.get_contact_local_normal(i)
 		var o = state.get_contact_collider_object(i)
+		if n.y > 0.6:
+			support_points.append(state.get_contact_local_position(i))
 		if n.y > 0.6 and not support_bodies.has(o):
 			support_bodies.append(o)   # several contact points per body: list each body once
 		elif n.y < -0.6 and not load_bodies.has(o):
@@ -185,10 +190,9 @@ func _physics_process(dt: float) -> void:
 	var target_pos := poses[0].origin
 	var target_basis := poses[0].basis
 	if poses.size() > 1:
-		target_pos = (poses[0].origin + poses[1].origin) * 0.5
-		var qa := poses[0].basis.get_rotation_quaternion()
-		var qb := poses[1].basis.get_rotation_quaternion()
-		target_basis = Basis(qa.slerp(qb, 0.5))
+		var two := HoldController.two_hand_pose(holders[0].global_transform, holders[1].global_transform, _grip_offsets[holders[0]], _grip_offsets[holders[1]])
+		target_pos = two.origin
+		target_basis = two.basis
 	var adj := _adjust_target(target_pos, target_basis, dt)
 	target_pos = adj[0]
 	target_basis = adj[1]

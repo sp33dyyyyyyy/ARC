@@ -26,9 +26,7 @@ func setup(id: String) -> void:
 	linear_damp = 0.08
 	angular_damp = 0.8
 	impact_kind = &"brick"
-	var pm := PhysicsMaterial.new()
-	pm.friction = float(MaterialDB.get_material(mat_id).get("friction_static", 0.6))
-	physics_material_override = pm
+	physics_material_override = PhysicsMats.for_material(mat_id)
 	var mi := ToolModels.box(self, size, Vector3.ZERO, _material(spec))
 	mi.name = "Body"
 	ToolModels.collider_box(self, size, Vector3.ZERO)

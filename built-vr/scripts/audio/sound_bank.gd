@@ -4,7 +4,7 @@ extends RefCounted
 ## One-shots are short decaying tones/noise; loops are built from whole cycles so they join cleanly.
 
 const RATE := 22050
-const ONE_SHOTS := [&"thud", &"knock", &"clack", &"tink", &"clang", &"click", &"pop", &"snap", &"beep", &"clunk", &"thwack", &"ratchet", &"brick", &"squish", &"scrape"]
+const ONE_SHOTS := [&"thud", &"knock", &"clack", &"tink", &"clang", &"click", &"pop", &"snap", &"beep", &"clunk", &"thwack", &"ratchet", &"brick", &"squish", &"scrape", &"creak"]
 const LOOPS := [&"saw", &"drill", &"circ", &"jig", &"grind", &"sand", &"router"]
 
 ## Recorded sounds (CC0, assets/audio/README.md): how many variations of each one-shot there is (files name_01.ogg ...);
@@ -93,6 +93,10 @@ static func _build(name: StringName) -> AudioStreamWAV:
 		&"beep":
 			return _wav(_one_shot(0.14, func(t: float, _n: float) -> float:
 				return sin(TAU * 880.0 * t) * minf(t * 400.0, 1.0) * minf((0.14 - t) * 200.0, 1.0) * 0.7, rng, 0.0), false)
+		&"creak":   # stressed timber and nails: stick-slip groaning, a low tone that wobbles
+			return _wav(_one_shot(0.55, func(t: float, n: float) -> float:
+				var slip := pow(maxf(sin(TAU * 21.0 * t + 1.7 * sin(TAU * 3.0 * t)), 0.0), 2.0)
+				return (sin(TAU * (118.0 + 40.0 * sin(TAU * 5.0 * t)) * t) * 0.45 + n * 0.5) * slip * exp(-t * 3.5) * 0.9, rng, 0.35), false)
 		&"clunk":
 			return _wav(_one_shot(0.24, func(t: float, n: float) -> float:
 				return sin(TAU * 260.0 * t) * exp(-t * 24.0) * 0.7 + sin(TAU * 130.0 * t) * exp(-t * 20.0) * 0.5 + n * exp(-t * 90.0) * 0.35, rng, 0.6), false)

@@ -12,6 +12,7 @@ func _init() -> void:
 	gravity_scale = 0.0
 	can_sleep = false
 	collision_mask = 0   # it never pushes anything around
+	collision_layer = 2  # and sits on the tools layer, which the case (mask 1) does not see: they used to push each other about
 	var steel := ToolModels.material(Color(0.78, 0.8, 0.83), 0.9, 0.3)
 	ToolModels.box(self, Vector3(0.004, 0.05, 0.034), Vector3.ZERO, steel)                   # the plate
 	ToolModels.box(self, Vector3(0.022, 0.006, 0.034), Vector3(0.0, -0.025, 0.0), steel)    # the hook lip

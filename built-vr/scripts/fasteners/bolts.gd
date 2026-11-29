@@ -158,6 +158,7 @@ static func try_insert(item: FastenerItem) -> Embedded:
 	if StructureManager.instance != null:
 		StructureManager.instance.update_fastener(rec)
 	Sfx.play_at(&"clunk", host.global_position, 0.3, 1.8)
+	FlightLog.log("bolt %s in, limit %.0f mm" % [String(spec["id"]), rec.limit_mm])
 	return rec
 
 ## Runs every physics frame for every bolt record (called by the structure manager).

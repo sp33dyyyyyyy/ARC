@@ -48,6 +48,8 @@ static func _instance(tool_id: String) -> Grabbable:
 		"mortar_bucket": return MortarBucket.new()
 		"trowel": return Trowel.new()
 		"broom": return Broom.new()
+		"bit_case": return BitCase.new()
+		"rope": return Rope.new()
 		"paint_roller": return PaintRoller.new()
 		"ratchet", "spanner":
 			var wr := Wrench.new()

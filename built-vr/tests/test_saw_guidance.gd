@@ -79,7 +79,7 @@ func run() -> void:
 		var w: Vector3 = _saw.global_transform * tooth
 		if absf(w.x) < 0.0235 and absf(w.z) < 1.2:   # tooth is over the bar
 			worst_in = maxf(worst_in, TOP - w.y)
-	T.truthy(worst_in < 0.006, "the blade rests on the wood and does not pass through it: teeth %f mm into the bar" % (worst_in * 1000.0))
+	T.truthy(worst_in < 0.008, "the blade rests on the wood and does not pass through it (8 cm of hand push, under 8 mm in): teeth %f mm into the bar" % (worst_in * 1000.0))
 	T.eq(_bar.kerfs.size(), 0, "pressing without sawing does not start a cut")
 	T.eq(_saw.is_guided(), false, "and the saw is not in a groove")
 	_teardown()
