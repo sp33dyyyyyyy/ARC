@@ -1,0 +1,25 @@
+class_name Rebar
+extends Grabbable
+## Reinforcing bar, 12 mm ribbed steel (0.89 kg a metre). Lay bars in a concrete mould while it is soft: when the slab
+## sets they are cast in, and a slab with two or more bars is reinforced.
+
+const DIAMETER := 0.012
+const KG_PER_M := 0.89
+
+var length_m := 1.2
+
+func setup(len_m: float) -> void:
+	length_m = len_m
+	mass = KG_PER_M * len_m
+	smooth_hold = true
+	impact_kind = &"metal"
+	var pm := PhysicsMaterial.new()
+	pm.friction = 0.6
+	physics_material_override = pm
+	var steel := TimberFactory._wood_material("steel")
+	ToolModels.box(self, Vector3(DIAMETER, DIAMETER, len_m), Vector3.ZERO, steel)
+	for i in int(len_m / 0.08):       # ribs
+		ToolModels.box(self, Vector3(DIAMETER * 1.25, DIAMETER * 0.5, 0.008), Vector3(0, 0, -len_m * 0.5 + 0.04 + i * 0.08), steel)
+	ToolModels.collider_box(self, Vector3(DIAMETER * 1.2, DIAMETER * 1.2, len_m), Vector3.ZERO)
+	set_meta("material_id", "steel")
+	add_to_group("rebar")

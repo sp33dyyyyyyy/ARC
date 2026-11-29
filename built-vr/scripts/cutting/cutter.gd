@@ -124,6 +124,27 @@ static func groove(g: Grabbable, axis_world: Vector3, path_world: PackedVector3A
 	_hand_over(made["holders"], pieces)
 	return pieces[0]
 
+## Planes a thin layer off `g`: everything on the positive side of the plane through `point_world` (normal `n_world`) is
+## removed. Returns the replacement piece, or null if the plane missed or left nothing worth keeping.
+static func shave(g: Grabbable, n_world: Vector3, point_world: Vector3) -> Grabbable:
+	if not is_instance_valid(g) or not g.is_inside_tree():
+		return null
+	var xf := g.global_transform
+	var n_l := (xf.basis.transposed() * n_world).normalized()
+	var d_l := n_l.dot(xf.affine_inverse() * point_world)
+	var parts := solid_of(g).slice(n_l, d_l)
+	if parts.size() < 2:
+		return null
+	var keep: ConvexSolid = parts[1]
+	var made := _replace(g, [keep])
+	var pieces: Array = made["pieces"]
+	if pieces.is_empty():
+		return null
+	if made["marks"].size() > 0:
+		_distribute_marks_by_solid(made["marks"], pieces, made["centres"])
+	_hand_over(made["holders"], pieces)
+	return pieces[0]
+
 ## Swaps `g` for rigid bodies built from the solids in `parts`. Returns {pieces, centres, holders, marks}.
 static func _replace(g: Grabbable, parts: Array) -> Dictionary:
 	var xf := g.global_transform

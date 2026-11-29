@@ -38,6 +38,17 @@ static func _instance(tool_id: String) -> Grabbable:
 			cb.setup(tool_id)
 			return cb
 		"concrete_mould": return ConcreteMould.new()
+		"clamp": return Clamp.new()
+		"hand_plane": return HandPlane.new()
+		"mitre_saw": return MitreSaw.new()
+		"tool_cart", "hand_truck":
+			var ct := Cart.new()
+			ct.setup(tool_id)
+			return ct
+		"rebar_1m2", "rebar_2m4":
+			var rb := Rebar.new()
+			rb.setup(1.2 if tool_id == "rebar_1m2" else 2.4)
+			return rb
 		"mortar_bag": return MortarBag.new()
 		"mortar_bucket": return MortarBucket.new()
 		"trowel": return Trowel.new()

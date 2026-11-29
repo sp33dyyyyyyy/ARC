@@ -1,4 +1,4 @@
-# Testing status (milestone 12: + chainsaw, felling trees, concrete with set times)
+# Testing status (milestone 13: + clamps, vice, plane, mitre saw, carts, rebar, plasterboard and roofing)
 
 | Area | Automated (headless Godot) | Desktop run | On a real Quest 3 |
 |---|---|---|---|
@@ -57,6 +57,7 @@
 | Bricks and blocks (mass, cuttable or not), mortar bucket/bag/trowel, bed laying, snapping onto a bed with half-brick bond and 10 mm joint, bonding and breaking the bond, insulation sheets (mass, soft, sawable, low nail hold), masonry page | yes | n/a | **not done: how laying feels by hand, a whole wall** |
 | Chainsaw: models and bar, felling a pine with a simulated hand (stump stays, crown goes with the top, tree falls over), faster than the circular saw, too-wide wood refused, cut finishes even when the body is up against the wood | yes (physics sims) | n/a | **not done: how it feels to hold and push, whether the model sits right in the hand, how the felled tree behaves on uneven ground** |
 | Concrete: four mixes with set times 15 / 20 / 30 / 40 s (timer, label, set state), pouring into the mould, quickest batch rules, cast-in objects fixed and ungrabbable, soft concrete slows a falling weight | yes | n/a | **not done: pouring by hand, whether 15 s is playable** |
+| Clamp grips two boards and lets go when picked up; vice grips wood in its jaws; plane takes 0.8 mm shavings and smooths; mitre saw (square, 45 degrees, chop sequence, too wide); carts carry a load and stay on the ground; rebar reinforces a slab; plasterboard, tile and felt masses and behaviour; tile snaps onto rafters | yes | n/a | **not done: how the clamp and vice feel to use, whether the mitre saw handle area is easy to find, how the cart pulls by hand** |
 | Wrist tablet readability, pointing accuracy, scrolling, delete-by-aim | **not done** | **not done** | **not done** |
 | Whole scene runs 300 frames without script errors | n/a | yes (headless, no GPU) | not done |
 | APK builds, manifest has VR/OpenXR/quest3 entries, signed, arm64 only | yes (aapt2, apksigner) | n/a | not done |

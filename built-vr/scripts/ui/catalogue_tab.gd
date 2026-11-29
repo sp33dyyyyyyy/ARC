@@ -8,7 +8,7 @@ const MAX_QUANTITY := 50
 const LENGTH_PRESETS := [600.0, 1200.0, 2400.0, 3600.0, 6000.0]
 const MODE_CATEGORY := {"timber": "Timber", "sheets": "Sheet materials", "tools": "Tools", "fasteners": "Fasteners", "power": "Power tools", "equipment": "Equipment", "access": "Access", "masonry": "Masonry", "trees": "Trees"}
 const TIMBER_GRADES := ["cls", "c16", "c24"]
-const SHEET_GRADES := ["plywood", "osb", "mdf", "pir", "wool"]
+const SHEET_GRADES := ["plywood", "osb", "mdf", "plasterboard", "pir", "wool", "tile", "felt"]
 
 signal delete_mode_changed(on: bool)
 signal spawned(objects: Array)
@@ -38,7 +38,7 @@ var _quantity := 1
 var _fav_only := false
 var _recent_only := false
 
-var _grade_row: HBoxContainer
+var _grade_row: HFlowContainer
 var _chip_grid: GridContainer
 var _search_box: VBoxContainer
 var _search_label: Label
@@ -180,7 +180,7 @@ func _build() -> void:
 	browse.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	browse.add_theme_constant_override("separation", 8)
 	body.add_child(browse)
-	_grade_row = HBoxContainer.new()
+	_grade_row = HFlowContainer.new()
 	_grade_row.add_theme_constant_override("separation", 6)
 	browse.add_child(_grade_row)
 	_chip_grid = GridContainer.new()

@@ -181,6 +181,41 @@
     100,
     150
    ]
+  },
+  "plasterboard": {
+   "name": "Plasterboard",
+   "material": "plasterboard",
+   "size_mm": [
+    2400,
+    1200
+   ],
+   "thicknesses_mm": [
+    9,
+    12,
+    15
+   ]
+  },
+  "tile": {
+   "name": "Roof tile",
+   "material": "tile",
+   "size_mm": [
+    420,
+    330
+   ],
+   "thicknesses_mm": [
+    15
+   ]
+  },
+  "felt": {
+   "name": "Roofing felt",
+   "material": "felt",
+   "size_mm": [
+    5000,
+    1000
+   ],
+   "thicknesses_mm": [
+    2
+   ]
   }
  },
  "standard_lengths_mm": [
@@ -607,6 +642,74 @@
    "ground": true,
    "size_text": "800 x 500 x 120 mm inside, holds 48 litres",
    "description": "Timber formwork. Tip a bucket of concrete over it to pour (about three buckets fill it). While the concrete is soft, things you put in sink slowly; when it sets, whatever is in it is fixed there for good. The colour goes from dark and wet to pale grey as it sets."
+  },
+  {
+   "id": "clamp",
+   "name": "G-clamp",
+   "category": "Tools",
+   "mass_kg": 0.9,
+   "spacing_m": 0.3,
+   "size_text": "150 mm throat",
+   "description": "Let it go with its jaws round one or two pieces and it grips them (two pieces are held together exactly as they are; one piece or the bench is held to the clamp). Pick the clamp up to let go."
+  },
+  {
+   "id": "hand_plane",
+   "name": "Hand plane (No. 4)",
+   "category": "Tools",
+   "mass_kg": 1.6,
+   "spacing_m": 0.4,
+   "size_text": "330 mm bench plane",
+   "description": "Hold the trigger with the sole flat on timber and push it forward: every few centimetres it takes a thin shaving (about 0.8 mm), so the wood gets thinner, smoother and paler."
+  },
+  {
+   "id": "mitre_saw",
+   "name": "Mitre saw (chop saw)",
+   "category": "Power tools",
+   "mass_kg": 14.0,
+   "spacing_m": 1.0,
+   "ground": true,
+   "size_text": "250 mm blade, mains",
+   "description": "Put it on the bench, lay timber on the table against the fence, and with your hand on the handle (without gripping) pull the trigger: the blade comes down and cuts at the set angle. B / Y steps the angle 0, 15, 22.5, 30, 45 left and right. Cuts up to about 24 cm wide, 11 cm deep."
+  },
+  {
+   "id": "tool_cart",
+   "name": "Tool cart",
+   "category": "Equipment",
+   "mass_kg": 22.0,
+   "spacing_m": 1.6,
+   "ground": true,
+   "size_text": "1270 x 750 mm, two trays",
+   "description": "A wheeled cart: load it up, grab it and pull. It stays on the ground and rolls after your hand however heavy the load. The load does not count against your hand."
+  },
+  {
+   "id": "hand_truck",
+   "name": "Hand truck",
+   "category": "Equipment",
+   "mass_kg": 14.0,
+   "spacing_m": 1.0,
+   "ground": true,
+   "size_text": "590 x 700 x 1400 mm",
+   "description": "Stand sacks, buckets or bricks on the toe plate against the frame, grab and pull: it rolls after your hand."
+  },
+  {
+   "id": "rebar_1m2",
+   "name": "Rebar 12 mm (1.2 m)",
+   "category": "Masonry",
+   "mass_kg": 1.07,
+   "spacing_m": 0.12,
+   "stack": true,
+   "size_text": "12 mm ribbed steel, 1.2 m",
+   "description": "Lay it in a concrete mould while the concrete is soft: it is cast in when the slab sets, and a slab with two or more bars is reinforced."
+  },
+  {
+   "id": "rebar_2m4",
+   "name": "Rebar 12 mm (2.4 m)",
+   "category": "Masonry",
+   "mass_kg": 2.14,
+   "spacing_m": 0.12,
+   "stack": true,
+   "size_text": "12 mm ribbed steel, 2.4 m",
+   "description": "The long bar. Lay it in a mould while the concrete is soft to reinforce the slab."
   }
  ],
  "fasteners": [
@@ -657,6 +760,18 @@
    "withdrawal_n": 1150,
    "pitch_mm": 2.3,
    "mass_g": 9.0
+  },
+  {
+   "id": "screw_35x35",
+   "name": "Drywall screw 3.5 x 35 mm",
+   "kind": "screw",
+   "length_mm": 35,
+   "diameter_mm": 3.5,
+   "head_mm": 7.0,
+   "shear_n": 400,
+   "withdrawal_n": 450,
+   "pitch_mm": 1.5,
+   "mass_g": 3.0
   }
  ]
 }

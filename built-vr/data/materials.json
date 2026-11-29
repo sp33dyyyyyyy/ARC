@@ -119,5 +119,49 @@
   "cutting_resistance": 0.55,
   "grain_axis": "length",
   "fastener_factor": 1.0
+ },
+ "plasterboard": {
+  "name": "Plasterboard",
+  "density_kg_m3": 700,
+  "friction_static": 0.5,
+  "friction_dynamic": 0.35,
+  "stiffness_mpa": 2500,
+  "bending_strength_mpa": 5,
+  "cutting_resistance": 0.3,
+  "grain_axis": "none",
+  "fastener_factor": 0.5
+ },
+ "tile": {
+  "name": "Concrete roof tile",
+  "density_kg_m3": 2100,
+  "friction_static": 0.6,
+  "friction_dynamic": 0.45,
+  "stiffness_mpa": 20000,
+  "bending_strength_mpa": 8,
+  "cutting_resistance": 0.9,
+  "grain_axis": "none",
+  "fastener_factor": 0.3
+ },
+ "felt": {
+  "name": "Roofing felt",
+  "density_kg_m3": 1100,
+  "friction_static": 0.7,
+  "friction_dynamic": 0.6,
+  "stiffness_mpa": 10,
+  "bending_strength_mpa": 1,
+  "cutting_resistance": 0.1,
+  "grain_axis": "none",
+  "fastener_factor": 0.2
+ },
+ "steel": {
+  "name": "Reinforcing steel",
+  "density_kg_m3": 7850,
+  "friction_static": 0.6,
+  "friction_dynamic": 0.45,
+  "stiffness_mpa": 200000,
+  "bending_strength_mpa": 500,
+  "cutting_resistance": 1.0,
+  "grain_axis": "none",
+  "fastener_factor": 0.0
  }
 }

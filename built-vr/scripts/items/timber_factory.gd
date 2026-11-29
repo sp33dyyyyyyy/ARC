@@ -36,10 +36,12 @@ static func _make(material_id: String, size_mm: Vector3) -> Grabbable:
 	var g := Grabbable.new()
 	g.mass = ItemDB.piece_mass_kg(material_id, size_mm)
 	g.smooth_hold = true     # boards glide to the hand instead of snapping to it
-	var soft := material_id == "wool" or material_id == "pir"
-	g.walkable = not soft    # lay boards and sheets down as a floor and stand on them (insulation is too soft)
+	var soft := material_id == "wool" or material_id == "pir" or material_id == "felt"
+	g.walkable = not (soft or material_id == "plasterboard" or material_id == "tile")    # boards and sheets make a floor; these do not
 	if soft:
 		g.impact_kind = &"soft"
+	elif material_id == "tile":
+		g.impact_kind = &"brick"
 	g.linear_damp = 0.08
 	g.angular_damp = 0.8
 	var pm := PhysicsMaterial.new()
@@ -73,6 +75,16 @@ static func _wood_material(material_id: String) -> StandardMaterial3D:
 		bm.roughness = 0.95
 		_materials[material_id] = bm
 		return bm
+	if material_id == "plasterboard" or material_id == "tile" or material_id == "felt" or material_id == "steel":
+		var tm := StandardMaterial3D.new()
+		var tex: String = {"plasterboard": "plaster", "tile": "roof_tile", "felt": "felt", "steel": "steel"}[material_id]
+		tm.albedo_texture = load("res://assets/textures/materials/%s.jpg" % tex)
+		tm.uv1_triplanar = true
+		tm.uv1_scale = Vector3(1.0, 1.0, 1.0) if material_id != "steel" else Vector3(4.0, 4.0, 4.0)
+		tm.roughness = 0.6 if material_id == "steel" else 0.95
+		tm.metallic = 0.5 if material_id == "steel" else 0.0
+		_materials[material_id] = tm
+		return tm
 	if material_id == "wool" or material_id == "pir":
 		var im := StandardMaterial3D.new()
 		im.roughness = 1.0

@@ -4,10 +4,13 @@ extends Grabbable
 ## on the front-left. Origin is on the floor under the centre. Very heavy: it stays where you put it.
 
 const TOP_Y := 0.90
+const VICE_LOCAL := Vector3(-0.62, TOP_Y + 0.03 + 0.22, 0.26)   # the middle of the vice's jaws
+const VICE_REACH := 0.12
 
 func _init() -> void:
 	super._init()
 	mass = 80.0
+	add_to_group("workbenches")
 	smooth_hold = true
 	linear_damp = 0.08
 	angular_damp = 0.8
@@ -37,3 +40,22 @@ func _part(size: Vector3, pos: Vector3, mat: Material) -> void:
 
 func _visual(size: Vector3, pos: Vector3, mat: Material) -> void:
 	ToolModels.box(self, size, pos, mat)
+
+func vice_world() -> Vector3:
+	return to_global(VICE_LOCAL)
+
+## A piece of wood let go with part of it between the vice's jaws is gripped by the vice (picking it up releases it).
+static func hold_in_vice(piece: Grabbable) -> bool:
+	if not is_instance_valid(piece) or not piece.is_inside_tree() or piece.is_held() or piece.has_meta("snap_joints") and (piece.get_meta("snap_joints") as Array).size() > 0:
+		return false
+	for n in piece.get_tree().get_nodes_in_group("workbenches"):
+		var bench := n as Workbench
+		if bench == null or not is_instance_valid(bench):
+			continue
+		var jaw := bench.vice_world()
+		var near := Cutter.solid_of(piece).sdf(piece.to_local(jaw))      # negative inside the wood, about the distance outside it
+		if near <= VICE_REACH:
+			Snap._join(bench, piece)
+			Sfx.play_at(&"ratchet", jaw, 0.8, 0.9)
+			return true
+	return false

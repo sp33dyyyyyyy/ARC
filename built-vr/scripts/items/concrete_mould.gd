@@ -96,7 +96,7 @@ func _update_fill() -> void:
 	_fill_mat.albedo_color = Color(0.5, 0.5, 0.52).lerp(Color(1.0, 1.0, 1.0), 1.0 - soft)
 	_fill_mat.roughness = lerpf(0.95, 0.15, soft)
 	if hard:
-		_label.text = "Concrete: SET (%d L)" % roundi(volume_l)
+		_label.text = "Concrete: SET (%d L)%s" % [roundi(volume_l), ", reinforced" if is_reinforced() else ""]
 		_label.modulate = Color(0.85, 0.85, 0.85)
 	elif volume_l > 0.0:
 		_label.text = "%s: soft for %d s" % [mix_name, ceili(remaining)]
@@ -136,11 +136,23 @@ func _set_hard() -> void:
 		Snap._join(self, g)          # whatever is in the concrete is now part of it
 		g.set_meta("rooted", true)   # and cannot be picked out again
 		_cast.append(g)
+	_update_fill()
 	Sfx.play_at(&"clunk", global_position, 0.9, 0.55)
 	Sfx.play_at(&"thud", global_position, 0.6, 0.7)
 
 func cast_count() -> int:
 	return _cast.size()
+
+## How many reinforcing bars were in the concrete when it set.
+func rebar_count() -> int:
+	var n := 0
+	for g in _cast:
+		if is_instance_valid(g) and g.is_in_group("rebar"):
+			n += 1
+	return n
+
+func is_reinforced() -> bool:
+	return rebar_count() >= 2
 
 func _physics_process(dt: float) -> void:
 	super._physics_process(dt)
