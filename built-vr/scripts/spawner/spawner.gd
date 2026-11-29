@@ -37,7 +37,7 @@ func spawn(entry: Dictionary, length_mm: float, quantity: int, parent: Node, at:
 	if pieces.is_empty():
 		return pieces
 	var positions: Array[Vector3] = []
-	if entry.get("kind", "") in ["tool", "fastener"]:
+	if entry.get("kind", "") in ["tool", "fastener"] and not entry.get("stack", false):
 		# tools, equipment and fasteners spread out sideways instead of stacking
 		var spacing := float(entry.get("spacing_m", 0.35))
 		var origin_at := at

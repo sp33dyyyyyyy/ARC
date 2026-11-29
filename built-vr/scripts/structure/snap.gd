@@ -85,6 +85,7 @@ static func _join(a: Grabbable, b: Grabbable) -> void:
 		j.call("set_param_" + ax, Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, 0.0)
 	_remember(a, b, j)
 	_remember(b, a, j)
+	Sfx.play_at(&"clunk", b.global_position, 0.7, 0.9)
 	if not b.has_meta("snap_hooked"):
 		b.set_meta("snap_hooked", true)
 		b.tree_exiting.connect(unlock.bind(b))

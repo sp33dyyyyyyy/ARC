@@ -122,6 +122,7 @@ func set_locked(on: bool) -> void:
 	if on == locked or hook == null or not hook.is_inside_tree():
 		return
 	locked = on
+	Sfx.play_at(&"click", global_position, 0.7, 1.15 if on else 0.9)
 	if on:
 		_locked_len = length_m()
 		var local := to_local(hook.global_position) - MOUTH

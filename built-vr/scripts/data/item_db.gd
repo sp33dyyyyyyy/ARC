@@ -105,7 +105,7 @@ static func _add_tools() -> void:
 	for t in _cache.get("tools", []):
 		_add({"id": "tool:" + t["id"], "kind": "tool", "category": t.get("category", "Tools"), "tool_id": t["id"],
 			"name": t["name"], "material": "", "default_length_mm": 0.0, "spacing_m": float(t.get("spacing_m", 0.35)), "ground": bool(t.get("ground", false)),
-			"size_text": t["size_text"], "description": t["description"], "mass_kg": float(t["mass_kg"])})
+			"size_text": t["size_text"], "description": t["description"], "mass_kg": float(t["mass_kg"]), "stack": bool(t.get("stack", false))})
 
 static func _add_fasteners() -> void:
 	for f in _cache.get("fasteners", []):

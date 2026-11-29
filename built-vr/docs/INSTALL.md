@@ -86,7 +86,12 @@ Let a piece of timber go near another and it lines up the way a carpenter would 
 - The tack is rigid but not strong: it is there so a frame stands while you fasten it. Nails and screws make the real, load-rated joints.
 
 ## Sound
-All sounds are generated in code at first use (no audio files): knocks and thuds when things hit (louder and lower for heavy pieces, a ring for metal), hammer blows, saw rasp that follows your stroke, drill and screwdriver whine that follows the trigger, circular saw and jigsaw motors, a snap when a cut parts, a pop when something spawns, a click on the tablet. At most 12 sounds play at once. **Settings > Volume** sets the master level.
+Real recorded sound effects (CC0, see `assets/audio/README.md`), with several variations of each impact so repeated knocks don't sound identical: knocks and thuds when things hit (louder and lower for heavy pieces, a ring for metal, a dull thud for insulation, a clink for bricks), hammer blows, a real hand-saw rasp that follows your stroke, drill, screwdriver and impact driver whine that follows the trigger, separate circular saw, jigsaw, angle grinder, sander and router motors, a crack when a cut parts, a thwack for the nail gun, a ratchet for the tie-off strap, squelches for mortar, a scratch from the trowel and pencil, a click on the tablet and tape lock, a clunk when a battery or scaffold piece locks, and a beep when a battery finishes charging. At most 12 sounds play at once. **Settings > Volume** sets the master level.
+
+## Masonry and insulation (Masonry page, and mineral wool / PIR on the Sheets page)
+- **Brick (215 x 102.5 x 65 mm, 2.6 kg)** and **aircrete block (440 x 215 x 100 mm, 6.6 kg)** spawn in stacks. Dry-stacked they just sit by friction. Bricks cannot be sawn or nailed; aircrete blocks can be sawn with the hand saw.
+- **Laying:** fill a **mortar bucket** (it starts full: about 12 trowelfuls; tip a **mortar bag** over it to refill, four buckets to a bag), dip the **trowel** blade in the bucket and pull the trigger to load it, then pull the trigger with the blade just above a brick or block's top face to lay a bed of mortar. Let a brick go just above the bed: it **snaps on**, squared to the course, shifted to a half-brick bond, on a 10 mm joint, and is bonded to the unit below. Pick it up to break the bond.
+- **Insulation (Sheets page):** **mineral wool batt** (1200 x 600, 50 / 100 / 150 mm) and **PIR board** (2400 x 1200, 25 / 50 / 75 / 100 mm). They are very light, soft (you cannot stand on them, they thud quietly), hold almost nothing nailed to them, and saw easily.
 
 ## Rebuilding from source
 ```

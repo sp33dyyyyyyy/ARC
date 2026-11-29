@@ -180,5 +180,7 @@ func _finish() -> void:
 	if g == null or not is_instance_valid(g) or path.size() < 2 or length < 0.006:
 		return
 	var out := Cutter.groove(g, axis, path, BIT_R * 2.0, depth_m())
+	if out != null:
+		Sfx.play_at(&"click", out.global_position, 0.6, 0.9)
 	_flash_text = "Groove routed" if out != null else "Nothing routed"
 	_flash_left = 1.5

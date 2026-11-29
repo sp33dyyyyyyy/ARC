@@ -123,7 +123,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
 ## Called when the last hand lets go. Ladders and scaffold settle themselves here.
 func _after_release() -> void:
-	if snap_kind != "" or is_in_group("cuttable"):
+	if snap_kind != "" or is_in_group("cuttable") or is_in_group("masonry"):
 		call_deferred("_settle_into_place")
 
 ## A ladder or scaffold section that stands upright and still for a moment freezes where it is.
@@ -141,6 +141,8 @@ func _settle(dt: float) -> void:
 func _settle_into_place() -> void:
 	if snap_kind != "":
 		Snap.try_lock(self)
+	elif is_in_group("masonry") and MasonryBond.try_lay(self):
+		pass
 	else:
 		FramingSnap.try_snap(self)
 

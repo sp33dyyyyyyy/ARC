@@ -91,6 +91,7 @@ func grind_step(dt: float) -> Array:
 			rec.destroy()
 			_contact.erase(rec)
 			cut.append(rec)
+			Sfx.play_at(&"tink", head, 0.9, randf_range(0.9, 1.2))
 			last_status = "Cut off flush"
 	if not hit and _touches_steel():
 		_sparks.global_position = disc_world()

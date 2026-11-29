@@ -66,6 +66,7 @@ func _try_grab() -> void:
 	if best.climbable and best.climb_ready() and trigger_value() < 0.5:
 		_climb = best        # gripping a ladder or scaffold climbs it; hold the trigger as well to carry it
 		best.climb_begin(self)
+		Sfx.play_at(&"clang" if best.impact_kind == &"metal" else &"knock", global_position, 0.35, 1.3)
 		_pulse(0.3, 0.05)
 		return
 	_held = best

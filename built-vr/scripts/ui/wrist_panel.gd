@@ -5,7 +5,7 @@ extends Node3D
 
 const SIZE_M := Vector2(0.46, 0.345)
 const VP_SIZE := Vector2i(1280, 960)
-const RAIL := [["timber", "Timber"], ["sheets", "Sheets"], ["tools", "Tools"], ["fasteners", "Fasteners"], ["power", "Power"], ["equipment", "Bench"], ["access", "Access"], ["favourites", "Saved"], ["recents", "Recent"], ["search", "Search"], ["settings", "Settings"]]
+const RAIL := [["timber", "Timber"], ["sheets", "Sheets"], ["tools", "Tools"], ["fasteners", "Fasteners"], ["power", "Power"], ["equipment", "Bench"], ["access", "Access"], ["masonry", "Masonry"], ["favourites", "Saved"], ["recents", "Recent"], ["search", "Search"], ["settings", "Settings"]]
 
 var viewport: SubViewport
 var catalogue: CatalogueTab
@@ -59,11 +59,11 @@ func setup(spawner: Spawner, spawn_parent: Node3D, world: World, rig: XRRig, poi
 	col.add_child(main)
 	var rail := VBoxContainer.new()
 	rail.custom_minimum_size = Vector2(190, 0)
-	rail.add_theme_constant_override("separation", 8)
+	rail.add_theme_constant_override("separation", 6)
 	main.add_child(rail)
 	for r in RAIL:
 		var b := UITheme.button(r[1])
-		b.custom_minimum_size.y = 66
+		b.custom_minimum_size.y = 58
 		b.pressed.connect(show_mode.bind(r[0]))
 		rail.add_child(b)
 		_rail_buttons[r[0]] = b

@@ -79,7 +79,7 @@ func click(point: Vector3) -> String:
 		_a = g
 		_a_point = point
 		last_status = "One end on. Touch the other thing and pull again"
-		Sfx.play_at(&"clunk", point, 0.7, 1.3)
+		Sfx.play_at(&"ratchet", point, 0.8, 1.0)
 		return "first"
 	var other := _body_at(point)
 	if other == null:
@@ -91,7 +91,7 @@ func click(point: Vector3) -> String:
 	Lashing.create(get_tree().root, _a, _a_point, other, point)
 	_a = null
 	last_status = "Tied off"
-	Sfx.play_at(&"clunk", point, 1.0, 1.1)
+	Sfx.play_at(&"ratchet", point, 1.0, 1.1)
 	return "tied"
 
 func _physics_process(dt: float) -> void:

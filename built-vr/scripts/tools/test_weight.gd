@@ -7,6 +7,7 @@ var _side := 0.1
 
 func setup(mass_kg: int) -> void:
 	kg = mass_kg
+	impact_kind = &"metal"
 	mass = float(mass_kg)
 	smooth_hold = true
 	angular_damp = 0.8

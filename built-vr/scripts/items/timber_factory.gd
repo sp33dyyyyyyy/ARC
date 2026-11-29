@@ -6,7 +6,7 @@ extends RefCounted
 const MIN_LENGTH_MM := 50.0
 const MAX_LENGTH_MM := 6000.0
 const MIN_THICKNESS_MM := 1.0
-const MAX_THICKNESS_MM := 50.0
+const MAX_THICKNESS_MM := 150.0
 
 static var _materials: Dictionary = {}
 
@@ -36,7 +36,10 @@ static func _make(material_id: String, size_mm: Vector3) -> Grabbable:
 	var g := Grabbable.new()
 	g.mass = ItemDB.piece_mass_kg(material_id, size_mm)
 	g.smooth_hold = true     # boards glide to the hand instead of snapping to it
-	g.walkable = true        # lay boards and sheets down as a floor and stand on them
+	var soft := material_id == "wool" or material_id == "pir"
+	g.walkable = not soft    # lay boards and sheets down as a floor and stand on them (insulation is too soft)
+	if soft:
+		g.impact_kind = &"soft"
 	g.linear_damp = 0.08
 	g.angular_damp = 0.8
 	var pm := PhysicsMaterial.new()
@@ -62,6 +65,17 @@ static func _make(material_id: String, size_mm: Vector3) -> Grabbable:
 static func _wood_material(material_id: String) -> StandardMaterial3D:
 	if _materials.has(material_id):
 		return _materials[material_id]
+	if material_id == "wool" or material_id == "pir":
+		var im := StandardMaterial3D.new()
+		im.roughness = 1.0
+		if material_id == "wool":
+			im.albedo_texture = load("res://assets/textures/masonry/wool.jpg")
+			im.uv1_triplanar = true
+			im.uv1_scale = Vector3(3.0, 3.0, 3.0)
+		else:
+			im.albedo_color = Color(0.93, 0.62, 0.28)     # PIR board: orange-pink foam
+		_materials[material_id] = im
+		return im
 	var light := Color(0.78, 0.62, 0.40)
 	var dark := Color(0.55, 0.40, 0.22)
 	match material_id:
@@ -101,6 +115,8 @@ static func cut_material(material_id: String) -> StandardMaterial3D:
 	var base := _wood_material(material_id)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.86, 0.72, 0.5) if material_id != "mdf" else Color(0.7, 0.58, 0.42)
+	if material_id == "wool" or material_id == "pir":
+		mat.albedo_color = Color(1, 0.93, 0.7) if material_id == "wool" else Color(0.98, 0.78, 0.5)
 	mat.roughness = 0.9
 	mat.albedo_texture = base.albedo_texture
 	mat.uv1_triplanar = true

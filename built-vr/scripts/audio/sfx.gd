@@ -89,6 +89,11 @@ static func impact(pos: Vector3, speed: float, mass: float, kind: StringName = &
 			name = &"clang"
 		&"tool":
 			name = &"clunk"
+		&"brick":
+			name = &"brick"
+		&"soft":
+			name = &"thud"
+			loud *= 0.35
 		_:
 			name = &"thud" if mass > 3.0 else &"knock"
 	play_at(name, pos, 0.25 + 0.75 * loud, lerpf(1.25, 0.8, heavy) + randf_range(-0.05, 0.05))

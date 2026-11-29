@@ -9,23 +9,37 @@ func _peak(w: AudioStreamWAV) -> float:
 
 func run() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
-	# ---- the bank
+	# ---- the bank: recordings where we have them, synthesis for the rest
+	var synth_only := [&"pop", &"beep"]
 	for n in SoundBank.names():
 		var w := SoundBank.get_stream(n)
-		T.truthy(w != null, "sound %s builds" % n)
+		T.truthy(w != null, "sound %s exists" % n)
 		if w == null:
 			continue
-		T.truthy(_peak(w) > 0.3, "sound %s is audible, peak %f" % [n, _peak(w)])
-		T.eq(w.loop_mode == AudioStreamWAV.LOOP_FORWARD, SoundBank.is_loop(n), "sound %s loops only if it is a loop" % n)
-		if SoundBank.is_loop(n):
-			T.eq(w.loop_end, w.data.size() / 2, "loop %s covers the whole clip" % n)
-			var a: float = w.data.decode_s16(0)
-			var z: float = w.data.decode_s16(w.data.size() - 2)
-			T.truthy(absf(a - z) < 9000.0, "loop %s joins without a click, %f -> %f" % [n, z, a])
+		T.eq(SoundBank.is_recorded(n), not synth_only.has(n), "sound %s is %s" % [n, "synthesised" if synth_only.has(n) else "a recording"])
+		if w is AudioStreamWAV:
+			T.truthy(_peak(w) > 0.3, "sound %s is audible, peak %f" % [n, _peak(w)])
+			T.eq(w.loop_mode == AudioStreamWAV.LOOP_FORWARD, SoundBank.is_loop(n), "sound %s loops only if it is a loop" % n)
+			if SoundBank.is_loop(n):
+				T.eq(w.loop_end, w.data.size() / 2, "loop %s covers the whole clip" % n)
+			else:
+				T.truthy(w.data.size() / 2 < SoundBank.RATE, "one-shot %s is under a second" % n)
 		else:
-			T.truthy(w.data.size() / 2 < SoundBank.RATE, "one-shot %s is under a second" % n)
-	T.truthy(SoundBank.get_stream(&"thud") == SoundBank.get_stream(&"thud"), "streams are cached")
+			T.truthy(w is AudioStreamOggVorbis, "recording %s is an ogg" % n)
+			T.truthy(w.get_length() > 0.1, "recording %s has some length, %f s" % [n, w.get_length()])
+			if SoundBank.is_loop(n):
+				T.eq(w.loop, true, "recorded loop %s repeats" % n)
+				T.truthy(w.get_length() > 0.3, "and is long enough not to buzz, %f s" % w.get_length())
+			else:
+				T.eq(w.loop, false, "one-shot %s does not repeat" % n)
+				T.truthy(w.get_length() < 2.0, "one-shot %s is under 2 s" % n)
+	for n in SoundBank.RECORDED:
+		T.eq(SoundBank.recordings(n).size(), int(SoundBank.RECORDED[n]), "all %d variations of %s load" % [int(SoundBank.RECORDED[n]), n])
 	T.truthy(SoundBank.get_stream(&"no_such_sound") == null, "unknown sound gives null")
+	var seen := {}
+	for i in 60:
+		seen[SoundBank.get_stream(&"knock")] = true
+	T.truthy(seen.size() >= 4, "a sound that has variations plays different ones, %d seen" % seen.size())
 
 	# ---- the voice pool never exceeds its budget
 	Sfx.played = 0

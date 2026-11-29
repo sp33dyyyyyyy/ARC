@@ -30,7 +30,10 @@ func charge_step(dt: float) -> int:
 		if pack == null or not is_instance_valid(pack):
 			continue
 		if slot.distance_to(pack.global_position) <= SLOT_REACH and pack.charge < 1.0:
+			var before: float = pack.charge
 			pack.set_charge(pack.charge + RATE * dt, pack.capacity_ah)
+			if before < 1.0 and pack.charge >= 1.0:
+				Sfx.play_at(&"beep", slot, 0.7, 1.0)      # fully charged
 			n += 1
 	_label.text = "CHARGING" if n > 0 else "CHARGER"
 	return n

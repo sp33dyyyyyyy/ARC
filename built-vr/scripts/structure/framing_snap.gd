@@ -80,6 +80,7 @@ static func _finish(g: Grabbable, o: Grabbable, basis: Basis, centre_world: Vect
 	g.linear_velocity = Vector3.ZERO
 	g.angular_velocity = Vector3.ZERO
 	Snap._join(o, g)
+	Sfx.play_at(&"knock", g.global_position, 0.8, 1.0)
 
 ## Position along a plate's length at stud spacing, measured from its start, flush to the far end near it.
 static func _spaced(u: float, piece_w: float, plate_len: float) -> float:

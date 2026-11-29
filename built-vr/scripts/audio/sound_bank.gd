@@ -4,10 +4,18 @@ extends RefCounted
 ## One-shots are short decaying tones/noise; loops are built from whole cycles so they join cleanly.
 
 const RATE := 22050
-const ONE_SHOTS := [&"thud", &"knock", &"clack", &"tink", &"clang", &"click", &"pop", &"snap", &"beep", &"clunk", &"thwack"]
+const ONE_SHOTS := [&"thud", &"knock", &"clack", &"tink", &"clang", &"click", &"pop", &"snap", &"beep", &"clunk", &"thwack", &"ratchet", &"brick", &"squish", &"scrape"]
 const LOOPS := [&"saw", &"drill", &"circ", &"jig", &"grind", &"sand", &"router"]
 
+## Recorded sounds (CC0, assets/audio/README.md): how many variations of each one-shot there is (files name_01.ogg ...);
+## loops are loop_name.ogg. Anything without a recording falls back to the synthesised version below.
+const RECORDED := {&"knock": 9, &"thud": 4, &"clack": 6, &"tink": 3, &"clang": 5, &"clunk": 2, &"click": 4, &"snap": 4,
+	&"thwack": 4, &"ratchet": 1, &"brick": 2, &"squish": 4, &"scrape": 3}
+const RECORDED_LOOPS := [&"drill", &"saw", &"circ", &"jig", &"grind", &"sand", &"router"]
+const AUDIO_DIR := "res://assets/audio/"
+
 static var _cache: Dictionary = {}
+static var _rec: Dictionary = {}
 
 static func names() -> Array:
 	return ONE_SHOTS + LOOPS
@@ -15,7 +23,11 @@ static func names() -> Array:
 static func is_loop(name: StringName) -> bool:
 	return LOOPS.has(name)
 
-static func get_stream(name: StringName) -> AudioStreamWAV:
+## A stream to play for `name`: a recording (one of its variations, picked at random) if there is one, else the synthesised sound.
+static func get_stream(name: StringName) -> AudioStream:
+	var variants := recordings(name)
+	if not variants.is_empty():
+		return variants[randi() % variants.size()]
 	if _cache.has(name):
 		return _cache[name]
 	var s := _build(name)
@@ -23,8 +35,30 @@ static func get_stream(name: StringName) -> AudioStreamWAV:
 		_cache[name] = s
 	return s
 
+## The recorded variations of a sound (empty if it has none or the files are missing).
+static func recordings(name: StringName) -> Array:
+	if _rec.has(name):
+		return _rec[name]
+	var out: Array = []
+	if RECORDED.has(name):
+		for i in int(RECORDED[name]):
+			var st = load(AUDIO_DIR + "%s_%02d.ogg" % [name, i + 1])
+			if st != null:
+				out.append(st)
+	elif RECORDED_LOOPS.has(name):
+		var lp = load(AUDIO_DIR + "loop_%s.ogg" % name)
+		if lp != null:
+			lp.loop = true
+			out.append(lp)
+	_rec[name] = out
+	return out
+
+static func is_recorded(name: StringName) -> bool:
+	return not recordings(name).is_empty()
+
 static func clear_cache() -> void:
 	_cache.clear()
+	_rec.clear()
 
 # ------------------------------------------------------------------ recipes
 static func _build(name: StringName) -> AudioStreamWAV:

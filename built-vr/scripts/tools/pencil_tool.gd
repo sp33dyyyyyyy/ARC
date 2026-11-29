@@ -10,6 +10,7 @@ const REACH_BEHIND := 0.012   # ray starts this far up the pencil
 const REACH_AHEAD := 0.008    # and reaches this far past the tip
 
 var _drawing := false
+var _scratch_from := Vector3.ZERO
 var _last_collider: Grabbable
 var _last_point := Vector3.ZERO
 var _since_rebuild := 0
@@ -57,6 +58,9 @@ func mark_step(pressed: bool) -> bool:
 	var g: Grabbable = hit["collider"]
 	var p := g.to_local(hit["position"])
 	var new_stroke := not _drawing or g != _last_collider or p.distance_to(_last_point) > CONTINUE_DISTANCE
+	if new_stroke or p.distance_to(_scratch_from) > 0.06:
+		Sfx.play_at(&"scrape", hit["position"], 0.12, randf_range(1.5, 1.9))     # a quiet scratch every few centimetres
+		_scratch_from = p
 	Marks.add_point(g, p, new_stroke)
 	_since_rebuild += 1
 	if new_stroke or _since_rebuild >= 3:

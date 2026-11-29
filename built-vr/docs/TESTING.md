@@ -1,4 +1,4 @@
-# Testing status (milestone 8: + framing snap, tie-off strap, impact driver, nail gun, grinder, sander, router)
+# Testing status (milestone 11: + recorded sound effects, masonry, mortar, insulation)
 
 | Area | Automated (headless Godot) | Desktop run | On a real Quest 3 |
 |---|---|---|---|
@@ -42,7 +42,7 @@
 | Batteries (drain, swap, flat, infinite), charger, bits (load, angle, eject), drilling (rate, through hole, misaligned, flat), pilot holes, drill driving screws | yes | n/a | not done |
 | Circular saw: depth steps, spin gating, parts a sheet from its edge, too shallow, mid-board start, speed limit | yes | n/a | not done |
 | Drill and circular saw models in tool space (rendered) | yes | yes | not done |
-| Sounds: every one builds, is audible, loops join cleanly, voice pool never exceeds 12, impacts and volume setting | yes | n/a | **not done: how it sounds, spatial placement, loudness** |
+| Sounds: every recording loads (all variations), loops repeat and are long enough, voice pool never exceeds 12, impacts and volume setting | yes | partly (loop spectrograms checked by eye; nothing listened to) | **not done: how it sounds, whether each recording fits its tool, spatial placement, loudness balance** |
 | Climbing maths and rig: hand pull lifts the rig, hand stays put, letting go drops you, stands on boards and decks, steps off and falls | yes (headless rig with simulated hands) | n/a | **not done: real arm climbing, comfort of falling and stepping up** |
 | Ladders (CC0 models, hull collision, sizes, lean spawn, auto-freeze) and scaffold (sections, decks, snap-locking, joints, unlocking when grabbed, trigger+grip carries) | yes (physics sims) | yes (assembled items rendered) | **not done: leaning ladders by hand, tall towers (a joined tower of several sections can tip)** |
 | Compound solids (hidden internal walls, volume, centroid, slice, ray, translate) | yes | n/a | not done |
@@ -54,6 +54,7 @@
 | Circular saw cannot outrun its cut: 4x2 crosscut at 0.5, 0.9 and 1.5 m/s with a simulated hand parts the board, blade stays within a few cm of the cut | yes (physics sim) | n/a | **not done: real pushing speed and feel** |
 | Angled cuts: circular saw at 45 and 30 degrees across a 4x2 (simulated hand) parts the board and loses only the kerf; cut length is measured along where the plane crosses the wood | yes (physics sim) | n/a | **not done: mitre and bevel cuts by hand** |
 | Saw shoes, sander pad and router plate ride up onto a board edge instead of shoving it | partly (the loose-board jigsaw sim) | n/a | not done |
+| Bricks and blocks (mass, cuttable or not), mortar bucket/bag/trowel, bed laying, snapping onto a bed with half-brick bond and 10 mm joint, bonding and breaking the bond, insulation sheets (mass, soft, sawable, low nail hold), masonry page | yes | n/a | **not done: how laying feels by hand, a whole wall** |
 | Wrist tablet readability, pointing accuracy, scrolling, delete-by-aim | **not done** | **not done** | **not done** |
 | Whole scene runs 300 frames without script errors | n/a | yes (headless, no GPU) | not done |
 | APK builds, manifest has VR/OpenXR/quest3 entries, signed, arm64 only | yes (aapt2, apksigner) | n/a | not done |

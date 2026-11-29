@@ -24,6 +24,13 @@ static func _instance(tool_id: String) -> Grabbable:
 		"scaffold_section": return ScaffoldSection.new()
 		"scaffold_deck": return ScaffoldDeck.new()
 		"tie_strap": return TieStrap.new()
+		"brick", "aircrete_block":
+			var mu := MasonryUnit.new()
+			mu.setup(tool_id)
+			return mu
+		"mortar_bag": return MortarBag.new()
+		"mortar_bucket": return MortarBucket.new()
+		"trowel": return Trowel.new()
 		"ladder_step_1m3", "ladder_step_1m7", "ladder_straight_2m1":
 			var lad := Ladder.new()
 			lad.setup(tool_id)

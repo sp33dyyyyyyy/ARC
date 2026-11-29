@@ -154,6 +154,33 @@
     22,
     25
    ]
+  },
+  "pir": {
+   "name": "PIR insulation board",
+   "material": "pir",
+   "size_mm": [
+    2400,
+    1200
+   ],
+   "thicknesses_mm": [
+    25,
+    50,
+    75,
+    100
+   ]
+  },
+  "wool": {
+   "name": "Mineral wool batt",
+   "material": "wool",
+   "size_mm": [
+    1200,
+    600
+   ],
+   "thicknesses_mm": [
+    50,
+    100,
+    150
+   ]
   }
  },
  "standard_lengths_mm": [
@@ -453,6 +480,55 @@
    "ground": false,
    "size_text": "ratchet strap with hook",
    "description": "Ties two things together so they cannot slide apart, such as a ladder to scaffold. Touch the hook to the first thing and pull the trigger, touch the second and pull again. To undo, pull the trigger with the hook at the end of a strap."
+  },
+  {
+   "id": "brick",
+   "name": "Clay brick",
+   "category": "Masonry",
+   "mass_kg": 2.6,
+   "spacing_m": 0.12,
+   "stack": true,
+   "size_text": "215 x 102.5 x 65 mm, 2.6 kg",
+   "description": "Standard clay brick. Dry-stacked it just sits; to lay it, put a bed of mortar on the brick below with the trowel and set the brick on it: it snaps into the course (half-brick bond) and sticks. Pick it up to break the joint."
+  },
+  {
+   "id": "aircrete_block",
+   "name": "Aircrete block",
+   "category": "Masonry",
+   "mass_kg": 6.6,
+   "spacing_m": 0.3,
+   "stack": true,
+   "size_text": "440 x 215 x 100 mm, 6.6 kg",
+   "description": "Lightweight building block that you can saw with the hand saw. Lay it on mortar like a brick."
+  },
+  {
+   "id": "mortar_bag",
+   "name": "Mortar mix (25 kg)",
+   "category": "Masonry",
+   "mass_kg": 25.0,
+   "spacing_m": 0.7,
+   "ground": true,
+   "size_text": "25 kg bag, mixes four buckets",
+   "description": "Dry mix. Hold it tilted over a mortar bucket to tip it in: the bucket fills (four buckets to a bag)."
+  },
+  {
+   "id": "mortar_bucket",
+   "name": "Mortar bucket",
+   "category": "Masonry",
+   "mass_kg": 24.0,
+   "spacing_m": 0.5,
+   "ground": true,
+   "size_text": "wooden bucket, about 12 trowelfuls",
+   "description": "Holds mixed mortar. Dip the trowel in and pull the trigger to load it. Gets lighter as it empties."
+  },
+  {
+   "id": "trowel",
+   "name": "Brick trowel",
+   "category": "Masonry",
+   "mass_kg": 0.4,
+   "spacing_m": 0.3,
+   "size_text": "pointing trowel",
+   "description": "Trigger with the blade in a mortar bucket loads it; trigger with the blade just above a brick or block's top face lays a bed of mortar there."
   }
  ],
  "fasteners": [
