@@ -106,79 +106,43 @@ func run() -> void:
 	swapper.free()
 	hand.free()
 
-	# ---------------- bits: load, wrong angle, eject, driver bit enables screws
+	# ---------------- bits: it comes with the PH2 fitted, wrong angle, eject, swap to the hex socket
 	var drill := _drill()
 	drill.global_transform = Transform3D(Basis.IDENTITY, Vector3(0, 1, 0))
-	T.eq(drill.has_twist_bit() or drill.has_driver_bit(), false, "the drill starts with no bit")
-	var crooked := _bit("bit_twist_6")
+	T.eq(drill.has_driver_bit(), true, "the driver comes with a bit fitted")
+	T.eq(drill.bit["id"], "bit_ph2", "the Phillips PH2")
+	T.near(drill.bit_protrusion_m(), 0.040, 1e-6, "which sticks out 40 mm")
+	T.eq(drill.has_method("drill_step"), false, "there is no drilling")
+	T.eq(BitItem.SPECS.size(), 2, "only two bits exist: the Phillips driver and the hex socket")
+	for id in BitItem.SPECS:
+		T.eq(BitItem.SPECS[id]["kind"], "driver", "%s is a driver bit" % id)
+	var hex_in := _bit("bit_hex")
+	hex_in.global_transform = Transform3D(Basis.IDENTITY, drill.chuck_world() + Vector3(0, 0, -0.03))
+	T.eq(drill.load_bit(hex_in), false, "no second bit while one is in")
+	var out := drill.eject_bit(_tree.root)
+	T.truthy(out != null and out.spec["id"] == "bit_ph2", "ejecting gives the PH2 back")
+	T.eq(drill.has_driver_bit(), false, "the chuck is empty")
+	var crooked := _bit("bit_hex")
 	crooked.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(80.0)), drill.chuck_world() + Vector3(0, 0, 0.03))
 	T.eq(drill.load_bit(crooked), false, "a bit held at right angles does not go in")
 	crooked.free()
-	var b6 := _bit("bit_twist_6")
-	b6.global_transform = Transform3D(Basis.IDENTITY, drill.chuck_world() + Vector3(0, 0, -b6.spec["length_mm"] / 2000.0))   # shank end at the chuck, tip pointing forward
-	T.eq(drill.load_bit(b6), true, "a bit lined up with the chuck goes in")
-	T.eq(drill.has_twist_bit(), true, "it is a twist bit")
-	var second := _bit("bit_twist_3")
-	second.global_transform = Transform3D(Basis.IDENTITY, drill.chuck_world() + Vector3(0, 0, -0.04))
-	T.eq(drill.load_bit(second), false, "no second bit while one is in")
-	second.free()
-	var out := drill.eject_bit(_tree.root)
-	T.truthy(out != null and out.spec["id"] == "bit_twist_6", "ejecting gives the same bit back")
-	T.eq(drill.has_twist_bit(), false, "the chuck is empty again")
+	hex_in.global_transform = Transform3D(Basis.IDENTITY, drill.chuck_world() + Vector3(0, 0, -0.03))
+	T.eq(drill.load_bit(hex_in), true, "a hex socket lined up with the chuck goes in")
+	T.eq(drill.bit["drive"], "hex", "the driver now takes hex-head screws")
 	out.free()
-	var driver_bit := _bit("bit_ph2")
-	driver_bit.global_transform = Transform3D(Basis.IDENTITY, drill.chuck_world() + Vector3(0, 0, -0.0275))
-	T.eq(drill.load_bit(driver_bit), true, "the PH2 driver bit goes in")
-	T.eq(drill.has_driver_bit(), true, "so the drill can drive screws")
-	T.near(drill.bit_protrusion_m(), 0.040, 1e-6, "the driver bit sticks out 40 mm")
-	T.truthy(drill.eject_bit(_tree.root) != null, "and comes out")
 	for n in _tree.get_nodes_in_group("bits"):
 		n.free()
-
-	# ---------------- drilling
+	drill.eject_bit(_tree.root)
+	var back := _bit("bit_ph2")
+	back.global_transform = Transform3D(Basis.IDENTITY, drill.chuck_world() + Vector3(0, 0, -0.0275))
+	T.eq(drill.load_bit(back), true, "and the PH2 can go back")
+	for n in _tree.get_nodes_in_group("bits"):
+		n.free()
 	var plank := TimberFactory.build("c16", "4x2", 600.0)
-	plank.rotation = Vector3(0, 0, PI * 0.5)    # lies flat, 47 mm thick
+	plank.rotation = Vector3(0, 0, PI * 0.5)
 	plank.position = Vector3(0, 0.0235, 0)
 	plank.freeze = true
 	_tree.root.add_child(plank)
-	var b6b := _bit("bit_twist_6")
-	b6b.global_transform = Transform3D(Basis.IDENTITY, drill.chuck_world() + Vector3(0, 0, -b6b.spec["length_mm"] / 2000.0))
-	T.eq(drill.load_bit(b6b), true, "6 mm bit fitted")
-	var surface := 0.047
-	_aim(drill, Vector3(0.0, surface + 0.0005, 0.0), Vector3.DOWN)
-	var charge0 := drill.battery.charge
-	var r1 := drill.drill_step(1.0, 1.0)
-	T.eq(r1["hit"], true, "the bit bites")
-	T.near(r1["depth_mm"], 14.0, 0.01, "one second at full trigger drills 14 mm of 6 mm hole in C16")
-	T.eq(Holes.list(plank).size(), 1, "a hole is recorded in the board")
-	T.truthy(is_instance_valid(Holes.list(plank)[0]["node"]), "and its mouth is drawn")
-	T.truthy(drill.battery.charge < charge0, "drilling uses the battery")
-	drill.bit_wear = 0.0     # (the full-trigger second above wore the bit a little)
-	var half := drill.drill_step(0.5, 1.0)
-	T.near(half["depth_mm"] - r1["depth_mm"], 7.0, 0.01, "half trigger drills at half speed")
-	_aim(drill, Vector3(0.0, surface - 0.021 + 0.0005, 0.0), Vector3.DOWN)   # the hand follows the bit down
-	drill.drill_step(1.0, 1.0)
-	T.eq(Holes.list(plank).size(), 1, "carrying on in the same hole does not start a new one")
-	var depth := 0.0
-	for i in 20:
-		var tip_y := surface - float(Holes.list(plank)[0]["depth_mm"]) / 1000.0 + 0.0005
-		_aim(drill, Vector3(0.0, tip_y, 0.0), Vector3.DOWN)
-		depth = float(drill.drill_step(1.0, 0.5).get("depth_mm", depth))
-	T.near(depth, 47.0, 0.01, "it cannot drill deeper than the board is thick")
-	T.eq(Holes.list(plank)[0]["through"], true, "it has gone right through")
-	_aim(drill, Vector3(-0.02, surface + 0.0005, 0.0), Vector3(0.9, -0.43, 0.0))
-	T.eq(drill.drill_step(1.0, 0.5)["hit"], false, "a drill held far off square will not start a hole")
-	_aim(drill, Vector3(0.0, 1.5, 0.0), Vector3.DOWN)
-	T.eq(drill.drill_step(1.0, 0.5)["hit"], false, "drilling in mid air drills nothing")
-	var flat := _drill()
-	var fb := _bit("bit_twist_6")
-	fb.global_transform = Transform3D(Basis.IDENTITY, flat.chuck_world() + Vector3(0, 0, -0.045))
-	flat.load_bit(fb)
-	flat.battery.charge = 0.0
-	_aim(flat, Vector3(-0.03, surface + 0.0005, 0.0), Vector3.DOWN)
-	T.eq(flat.drill_step(1.0, 0.5)["hit"], false, "a flat battery will not drill")
-	T.eq(flat.last_status, "Battery flat", "and says so")
-	flat.free()
 
 	# ---------------- pilot holes
 	var host := TimberFactory.build("c16", "4x2", 600.0)
@@ -239,6 +203,7 @@ func run() -> void:
 	T.eq(dd.spin_step(1.0, false, 0.5)["hit"], false, "a flat battery will not drive")
 	dd.battery.charge = before
 	var nobit := _drill()
+	nobit.eject_bit(_tree.root)         # (it comes with a bit, so take it out)
 	T.eq(nobit.spin_step(1.0, false, 0.5)["hit"], false, "no driver bit, no driving")
 	T.eq(nobit.last_status, "Fit a driver bit (PH2 or hex socket)", "and it says what is missing")
 	nobit.free()

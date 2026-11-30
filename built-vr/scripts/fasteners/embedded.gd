@@ -51,8 +51,6 @@ static func create(spec_in: Dictionary, host_in: Grabbable, entry: Vector3, axis
 		e.split = e._near_edge() and not host_in.is_in_group("connectors")     # pre-punched plate: nothing to split
 		if e.split:
 			e.quality *= 0.4
-		if spec_in.get("needs_pilot", false):
-			e.quality *= 0.6   # a lag screw forced in without a pilot hole: torn fibres, much less hold
 	e.update_visual()
 	registry.append(e)
 	host_in.set_meta("fastener_count", int(host_in.get_meta("fastener_count", 0)) + 1)

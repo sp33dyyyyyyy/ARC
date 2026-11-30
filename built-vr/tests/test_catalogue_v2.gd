@@ -81,7 +81,7 @@ func run() -> void:
 	tab.set_mode("equipment")
 	T.eq(tab.visible_entries().size(), 7, "bench page: workbench, sawhorse, three test weights, tool cart and hand truck")
 	tab.set_mode("power")
-	T.eq(tab.visible_entries().size(), 23, "power page: drill, circular saw, jigsaw, mitre saw, five more power tools, two batteries, charger, seven bits, three spare blades, the bit case")
+	T.eq(tab.visible_entries().size(), 17, "power page: driver, circular saw, jigsaw, mitre saw, five more power tools, two batteries, charger, two bits, three spare blades")
 	tab.select_entry("tool:power_drill")
 	T.truthy(tab.info_text().contains("bit"), "drill info explains the bits")
 	T.eq(tab.length_row_visible(), false, "power tools hide the length controls")
@@ -93,7 +93,7 @@ func run() -> void:
 		T.truthy(tab._preview.has_model(), "%s preview builds" % id)
 	tab.select_entry("tool:battery_4ah")
 	T.truthy(tab._preview.has_model(), "battery preview builds")
-	tab.select_entry("tool:bit_twist_6")
+	tab.select_entry("tool:bit_ph2")
 	tab.set_quantity(3)
 	tab.spawn_button.pressed.emit()
 	var bits := 0

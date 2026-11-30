@@ -81,12 +81,23 @@ func run() -> void:
 	var a := _flat(Vector3(0, 0.0235, 0), 600.0)
 	var b := _flat(Vector3(0, 0.0235 + 0.047, 0), 600.0)      # on top of a: a 94 mm stack, b on top
 	var top_y := 0.094
-	# an undrilled stack: a bolt just sits on it
+	# an undrilled stack: there is no drill, so the bolt bores its own clearance hole through both boards
 	var spec8 := FastenerSpec.get_spec("bolt_m10x120")
-	var loose := _bolt_above("bolt_m10x120", 0.0, 0.0, top_y + 0.001)
+	var c0 := _flat(Vector3(10, 0.0235, 0), 600.0)
+	var d0 := _flat(Vector3(10, 0.0235 + 0.047, 0), 600.0)
+	var loose := _bolt_above("bolt_m10x120", 10.0, 0.0, top_y + 0.001)
 	loose.freeze = false
-	T.eq(Bolts.try_insert(loose) == null, true, "no hole, no insertion")
-	loose.free()
+	var bored: Embedded = Bolts.try_insert(loose)
+	T.truthy(bored != null, "a bolt pressed against undrilled wood bores its own hole")
+	T.eq(Holes.list(d0).size(), 1, "a hole is made in the top board")
+	T.eq(Holes.list(c0).size(), 1, "and in the one under it")
+	T.near(float(Holes.list(d0)[0]["diameter_mm"]), 10.5, 0.01, "half a millimetre wider than the bolt")
+	T.truthy(bored.limit_mm >= 119.0, "so it can go all the way through (%f)" % bored.limit_mm)
+	_settle(mgr, 2.0)
+	T.truthy(mgr.conn_between(d0, c0) != null, "and it joins the two boards")
+	bored.destroy()
+	for n in [c0, d0]:
+		n.free()
 	# holes: too small, right, too big
 	_hole(b, 0.0, -0.2, 8.0, 47.0)      # too small for an M10
 	_hole(b, 0.0, 0.0, 10.0, 47.0)      # exact is fine
@@ -100,21 +111,15 @@ func run() -> void:
 	T.truthy(Bolts.hole_for(b, b.to_local(Vector3(0.02, top_y, 0.0)), down_local, 10.0).is_empty(), "but 2 cm away it does not")
 	T.truthy(Bolts.hole_for(b, up_local, (b.global_basis.transposed() * Vector3(0.5, -1, 0)).normalized(), 10.0).is_empty(), "or at a steep angle")
 
-	# only the top board drilled: the bolt stops at the second board
+	# only the top board is drilled by hand: the bolt bores the board under it
 	var bolt1 := _bolt_above("bolt_m10x120", 0.0, 0.0, top_y + 0.001)
 	bolt1.freeze = false
 	var rec: Embedded = Bolts.try_insert(bolt1)
 	T.truthy(rec != null, "a bolt aimed into the hole slides in")
 	T.eq(bolt1.is_inside_tree(), false, "the loose bolt leaves the world")
-	T.near(rec.limit_mm, 47.0, 2.0, "it can only go as far as the first board is drilled (%f)" % rec.limit_mm)
+	T.truthy(rec.limit_mm >= 119.0, "it carries on through the board under it (%f)" % rec.limit_mm)
 	_settle(mgr, 2.0)
-	T.truthy(rec.depth_mm >= 46.0 and rec.depth_mm <= 48.0, "and stops at the undrilled board (%f mm)" % rec.depth_mm)
-	T.eq(rec.inserting, false, "no longer moving")
-	T.truthy(mgr.conn_between(b, a) == null, "it has not reached the lower board, so nothing is joined")
-	# drill the lower board too: the bolt carries on
-	_hole(a, 0.0, 0.0, 10.0, 47.0)
-	_settle(mgr, 2.0)
-	T.truthy(rec.depth_mm >= 119.0, "once the lower board is drilled it slides on through (%f mm)" % rec.depth_mm)
+	T.truthy(rec.depth_mm >= 119.0, "and slides on through (%f mm)" % rec.depth_mm)
 	T.near(rec.stack_mm, 94.0, 2.5, "the stack it passes through is 94 mm (%f)" % rec.stack_mm)
 	T.truthy(mgr.conn_between(b, a) != null, "it now joins the two boards")
 	var pin: float = mgr.conn_between(b, a).capacity_n

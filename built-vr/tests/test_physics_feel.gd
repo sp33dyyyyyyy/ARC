@@ -93,7 +93,7 @@ func run() -> void:
 	_tree.root.add_child(plate)
 	plate.global_position = Vector3(5, 3.0, 0)
 	plate.linear_velocity = Vector3(0, -25, 0)
-	var bit := BitItem.build("bit_twist_4")              # a 4 mm bit
+	var bit := BitItem.build("bit_ph2")              # a 6 mm bit
 	_tree.root.add_child(bit)
 	bit.global_position = Vector3(6, 3.0, 0)
 	bit.linear_velocity = Vector3(0, -25, 0)

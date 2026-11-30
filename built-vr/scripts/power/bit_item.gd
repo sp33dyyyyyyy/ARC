@@ -1,20 +1,15 @@
 class_name BitItem
 extends Grabbable
-## A loose drill bit or driver bit. Local frame: tip toward -Z, shank toward +Z, centred.
+## A loose driver bit (Phillips PH2 or hex socket). Local frame: tip toward -Z, shank toward +Z, centred.
 ## Touch the chuck of a power drill with the shank end to load it; grip the chuck with your free hand to take it out.
 
 const SPECS := {
-	"bit_twist_3": {"id": "bit_twist_3", "kind": "twist", "diameter_mm": 3.0, "length_mm": 70.0, "name": "Drill bit 3 mm"},
-	"bit_twist_4": {"id": "bit_twist_4", "kind": "twist", "diameter_mm": 4.0, "length_mm": 75.0, "name": "Drill bit 4 mm"},
-	"bit_twist_6": {"id": "bit_twist_6", "kind": "twist", "diameter_mm": 6.0, "length_mm": 90.0, "name": "Drill bit 6 mm"},
-	"bit_twist_8": {"id": "bit_twist_8", "kind": "twist", "diameter_mm": 8.0, "length_mm": 100.0, "name": "Drill bit 8 mm"},
-	"bit_twist_10": {"id": "bit_twist_10", "kind": "twist", "diameter_mm": 10.0, "length_mm": 120.0, "name": "Drill bit 10 mm"},
 	"bit_ph2": {"id": "bit_ph2", "kind": "driver", "drive": "ph", "diameter_mm": 6.0, "length_mm": 55.0, "name": "Phillips PH2 driver bit"},
 	"bit_hex": {"id": "bit_hex", "kind": "driver", "drive": "hex", "diameter_mm": 13.0, "length_mm": 60.0, "name": "Hex socket driver bit"},
 }
 
 var spec: Dictionary
-var wear := 0.0               # 0 new .. 1 finished; a stone sharpens twist bits
+var wear := 0.0
 
 static func build(id: String) -> BitItem:
 	if not SPECS.has(id) or not ObjectBudget.try_acquire():
@@ -31,8 +26,6 @@ func setup(s: Dictionary) -> void:
 	var thick := maxf(float(s["diameter_mm"]) / 1000.0, 0.012)
 	ToolModels.collider_box(self, Vector3(thick, thick, float(s["length_mm"]) / 1000.0), Vector3.ZERO)
 	add_to_group("bits")
-	if s["kind"] == "twist":
-		add_to_group("sharpenable")
 
 ## Visual only (also used while the bit is in the chuck): centred, tip toward -Z.
 static func model(s: Dictionary) -> Node3D:
@@ -51,7 +44,7 @@ static func model(s: Dictionary) -> Node3D:
 	shaft.rotation_degrees = Vector3(90, 0, 0)
 	root.add_child(shaft)
 	if s["kind"] == "twist":
-		for i in 4:   # a few flute bands so a spinning bit reads as a drill bit
+		for i in 4:   # a few flute bands (unused now that only driver bits remain)
 			var band := ToolModels.box(root, Vector3(r * 2.2, r * 2.2, 0.004), Vector3(0, 0, -len * 0.5 + 0.008 + i * 0.012), dark)
 			band.rotation_degrees.z = i * 30.0
 	elif s.get("drive", "ph") == "hex":   # a socket: a fat hex nose on a thinner shank

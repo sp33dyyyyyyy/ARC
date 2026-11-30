@@ -211,56 +211,14 @@ func run() -> void:
 	stone.global_position = hs.sharpen_point()
 	T.near(stone.rub(0.4, 5.0), 0.1, 1e-6, "it cannot sharpen past new")
 
-	# ---------------- drill bits: wear on drilling, slower when blunt, sharpened by the stone
-	var drill: PowerDrill = ToolFactory.build("power_drill")
-	drill.freeze = true
-	_tree.root.add_child(drill)
-	var bit := BitItem.build("bit_twist_6")
-	_tree.root.add_child(bit)
-	bit.wear = 0.5
-	bit.global_transform = Transform3D(Basis.IDENTITY, drill.chuck_world() + Vector3(0, 0, -0.045))
-	T.eq(drill.load_bit(bit), true, "loads the 6 mm bit")
-	T.near(drill.bit_wear, 0.5, 1e-9, "the drill takes on the bit's wear")
-	var out := drill.eject_bit(_tree.root)
-	T.near(out.wear, 0.5, 1e-9, "and gives it back with the same wear")
-	T.near(drill.bit_wear, 0.0, 1e-9, "an empty chuck has no wear")
-	out.global_position = Vector3(70, 1, 70)
-	stone.global_position = out.sharpen_point() + Vector3(0, 0.01, 0)
-	var g2 := stone.rub(0.4, 1.0)
-	T.truthy(g2 > 0.0 and out.wear < 0.5, "a stone sharpens a loose bit (%f)" % out.wear)
+	# ---------------- driver bits do not wear and the stone leaves them alone
 	var flat := BitItem.build("bit_ph2")
 	_tree.root.add_child(flat)
 	T.eq(flat.is_in_group("sharpenable"), false, "driver bits do not wear")
 	flat.free()
-	out.free()
-	# drilling wears the bit and a blunt bit is slower
-	var plank := TimberFactory.build("c16", "4x2", 600.0)
-	plank.freeze = true
-	_tree.root.add_child(plank)
-	plank.global_transform = Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(80, 0.0235, 80))
-	var b6 := BitItem.build("bit_twist_6")
-	_tree.root.add_child(b6)
-	b6.global_transform = Transform3D(Basis.IDENTITY, drill.chuck_world() + Vector3(0, 0, -0.045))
-	drill.load_bit(b6)
-	drill.global_transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3.RIGHT), Vector3.ZERO)
-	var tip_off := drill.tip_world() - drill.global_position
-	drill.global_position = Vector3(80, 0.047 + 0.0005, 80) - tip_off
-	var sharp_r := drill.drill_step(1.0, 1.0)
-	T.truthy(sharp_r["hit"], "the bit bites")
-	var sharp_depth: float = sharp_r["depth_mm"]
-	T.truthy(drill.bit_wear > 0.0, "drilling wears the bit (%f)" % drill.bit_wear)
-	for h in Holes.list(plank):
-		h["depth_mm"] = 0.0
-	drill.bit_wear = 1.0
-	var blunt_r := drill.drill_step(1.0, 1.0)
-	T.truthy(blunt_r["depth_mm"] < sharp_depth * 0.5, "a blunt bit drills much slower (%f vs %f mm)" % [blunt_r["depth_mm"], sharp_depth])
-	T.truthy(drill.last_status.contains("blunt"), "and the label says so: %s" % drill.last_status)
-	# the drill is itself sharpenable at the bit tip
-	drill.bit_wear = 0.6
-	stone.global_position = drill.sharpen_point()
-	T.truthy(stone.rub(0.4, 1.0) > 0.0 and drill.bit_wear < 0.6, "a stone sharpens the bit in the chuck")
+	var drill: PowerDrill = ToolFactory.build("power_drill")
+	T.eq(drill.is_in_group("sharpenable"), false, "and neither does the driver")
 	drill.free()
-	plank.free()
 	stone.release(sh)
 	stone.free()
 	sh.free()

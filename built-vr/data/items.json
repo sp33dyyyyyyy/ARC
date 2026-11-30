@@ -322,11 +322,11 @@
     },
     {
       "id": "power_drill",
-      "name": "Cordless drill/driver 18 V",
+      "name": "Cordless driver 18 V",
       "category": "Power tools",
       "mass_kg": 1.4,
-      "size_text": "18 V, 2 Ah, chuck, 2 speeds",
-      "description": "Fit a twist bit and hold the trigger to drill (holes stay in the wood and work as pilot holes). Fit the PH2 driver bit and it drives screws fast: touch a screw head with the bit, press it to the wood, hold the trigger. B / Y reverses. Touch a held battery to the base to swap packs. Grip the chuck with your free hand to take the bit out."
+      "size_text": "18 V, 2 Ah, chuck, PH2 bit fitted",
+      "description": "Drives screws fast: touch a screw head with the bit, press it to the wood, hold the trigger. B / Y reverses. Touch a held battery to the base to swap packs. Grip the chuck with your free hand to take the bit out, and touch the hex socket bit to it for lag screws. It does not drill holes."
     },
     {
       "id": "circular_saw",
@@ -412,58 +412,13 @@
       "description": "Set a pack on top. It charges 1% a second."
     },
     {
-      "id": "bit_twist_3",
-      "name": "Drill bit 3 mm",
-      "category": "Power tools",
-      "mass_kg": 0.03,
-      "spacing_m": 0.06,
-      "size_text": "3 mm x 70 mm twist bit",
-      "description": "Touch it to the drill chuck to load it. Good for pilot holes for small screws."
-    },
-    {
-      "id": "bit_twist_4",
-      "name": "Drill bit 4 mm",
-      "category": "Power tools",
-      "mass_kg": 0.03,
-      "spacing_m": 0.06,
-      "size_text": "4 mm x 75 mm twist bit",
-      "description": "Touch it to the drill chuck to load it."
-    },
-    {
-      "id": "bit_twist_6",
-      "name": "Drill bit 6 mm",
-      "category": "Power tools",
-      "mass_kg": 0.03,
-      "spacing_m": 0.06,
-      "size_text": "6 mm x 90 mm twist bit",
-      "description": "Touch it to the drill chuck to load it."
-    },
-    {
-      "id": "bit_twist_8",
-      "name": "Drill bit 8 mm",
-      "category": "Power tools",
-      "mass_kg": 0.03,
-      "spacing_m": 0.06,
-      "size_text": "8 mm x 100 mm twist bit",
-      "description": "Touch it to the drill chuck to load it."
-    },
-    {
-      "id": "bit_twist_10",
-      "name": "Drill bit 10 mm",
-      "category": "Power tools",
-      "mass_kg": 0.05,
-      "spacing_m": 0.06,
-      "size_text": "10 mm x 120 mm twist bit",
-      "description": "Touch it to the drill chuck to load it. Pilot holes for 12 mm lag screws."
-    },
-    {
       "id": "bit_ph2",
       "name": "Phillips PH2 driver bit",
       "category": "Power tools",
       "mass_kg": 0.03,
       "spacing_m": 0.06,
       "size_text": "PH2 x 55 mm",
-      "description": "Fit this in the drill to drive screws."
+      "description": "Fit this in the driver to drive screws (it comes fitted)."
     },
     {
       "id": "bit_hex",
@@ -472,7 +427,7 @@
       "mass_kg": 0.06,
       "spacing_m": 0.06,
       "size_text": "13 / 17 / 19 mm socket x 60 mm",
-      "description": "Fit this in the drill to drive lag screws (the impact driver already has one). Drill a pilot hole first."
+      "description": "Fit this in the driver to drive lag screws (the impact driver already has one)."
     },
     {
       "id": "ladder_step_1m3",
@@ -740,7 +695,7 @@
       "mass_kg": 0.35,
       "spacing_m": 0.3,
       "size_text": "200 x 60 mm whetstone",
-      "description": "Rub it along a hand saw's teeth or a drill bit to bring the edge back."
+      "description": "Rub it along a hand saw's teeth to bring the edge back."
     },
     {
       "id": "joist_hanger",
@@ -858,15 +813,6 @@
       "spacing_m": 0.4,
       "size_text": "12 segments, ties with a pin joint",
       "description": "Grab any part of it. Hold an END and pull the trigger while it touches something to tie it there; pull the trigger on a tied end to untie. Hang weights from scaffold, sling a load, or lash two things together. It takes one object slot but twelve physics bodies, so use it sparingly. Thick, heavy and grippy: it hardly stretches under a load."
-    },
-    {
-      "id": "bit_case",
-      "name": "Drill bit case",
-      "category": "Power tools",
-      "mass_kg": 0.7,
-      "spacing_m": 0.4,
-      "size_text": "7 bits: 3, 4, 6, 8, 10 mm, PH2, hex",
-      "description": "Hold the drill over it pointing down and touch the chuck to the top of the bit you want: it swaps into the chuck and the old bit goes back to its own slot, with its wear. A loose bit touched to its own empty slot stows itself."
     }
   ],
   "fasteners": [

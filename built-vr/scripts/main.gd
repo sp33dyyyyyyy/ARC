@@ -134,7 +134,7 @@ func _add_help_label() -> void:
 	_sign_text(sign_root, "GETTING STARTED", Vector3(lx, 3.56, z), 46, 0.0028, UITheme.ORANGE, HORIZONTAL_ALIGNMENT_LEFT, col_w)
 	_sign_text(sign_root, "1. Press X on your left controller to open the tablet\n2. Point the right controller at it, trigger to click\n3. Pick timber, tools, power tools\n4. Hammer: swing it face-first\n5. Saw: teeth on the wood, push", Vector3(lx, 3.38, z), 34, 0.0026, UITheme.WHITE, HORIZONTAL_ALIGNMENT_LEFT, col_w)
 	_sign_text(sign_root, "CONTROLS", Vector3(rx, 3.56, z), 46, 0.0028, UITheme.ORANGE, HORIZONTAL_ALIGNMENT_LEFT, col_w)
-	_sign_text(sign_root, "Grip: grab and hold\nTwo hands: carry heavy things\nLeft stick: move   Right stick: turn\nTrigger: use the tool in your hand\nB / Y: reverse drill, saw depth\nX: show or hide the tablet\nClick both sticks: FPS stats", Vector3(rx, 3.38, z), 34, 0.0026, UITheme.WHITE, HORIZONTAL_ALIGNMENT_LEFT, col_w)
+	_sign_text(sign_root, "Grip: grab and hold\nTwo hands: carry heavy things\nLeft stick: move   Right stick: turn\nTrigger: use the tool in your hand\nB / Y: reverse driver, saw depth\nX: show or hide the tablet\nClick both sticks: FPS stats", Vector3(rx, 3.38, z), 34, 0.0026, UITheme.WHITE, HORIZONTAL_ALIGNMENT_LEFT, col_w)
 	_sign_box(sign_root, Vector3(4.9, 0.02, 0.01), Vector3(0, 2.2, z), orange)
 	_sign_text(sign_root, "TIPS", Vector3(lx, 2.12, z), 40, 0.0028, UITheme.ORANGE, HORIZONTAL_ALIGNMENT_LEFT, col_w)
 	var tip := Color(1.0, 0.78, 0.45)

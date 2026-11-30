@@ -1,8 +1,8 @@
 class_name BladeWear
 extends RefCounted
-## How worn a saw blade or drill bit is: 0 = new, 1 = finished. A worn edge cuts more slowly (never below 30% of
+## How worn a saw blade is: 0 = new, 1 = finished. A worn edge cuts more slowly (never below 30% of
 ## full speed). Powered saws take a fresh spare blade (touch a held spare to the saw's blade to swap, the old one
-## becomes a spare); hand saws and drill bits are sharpened with a sharpening stone.
+## becomes a spare); hand saws are sharpened with a sharpening stone.
 
 const MIN_SHARP := 0.3
 const SWAP_REACH := 0.11

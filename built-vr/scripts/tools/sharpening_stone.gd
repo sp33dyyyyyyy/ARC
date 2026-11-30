@@ -1,6 +1,6 @@
 class_name SharpeningStone
 extends Grabbable
-## A whetstone. Hold it against a hand saw's teeth, or against a drill bit (in the chuck or loose), and rub it
+## A whetstone. Hold it against a hand saw's teeth, and rub it
 ## back and forth: the edge comes back at about 25% a second. Powered saw blades are swapped, not sharpened.
 
 const REACH := 0.07

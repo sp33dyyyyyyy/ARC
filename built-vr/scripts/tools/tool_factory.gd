@@ -41,7 +41,6 @@ static func _instance(tool_id: String) -> Grabbable:
 			rb.setup(1.2 if tool_id == "rebar_1m2" else 2.4)
 			return rb
 		"broom": return Broom.new()
-		"bit_case": return BitCase.new()
 		"rope": return Rope.new()
 		"ratchet", "spanner":
 			var wr := Wrench.new()

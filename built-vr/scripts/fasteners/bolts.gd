@@ -1,6 +1,6 @@
 class_name Bolts
 extends RefCounted
-## Through-bolts: drill a clearance hole through the pieces, slide a bolt through, put a washer and a nut on the end
+## Through-bolts: press a bolt against the wood and it bores its own clearance hole through the pieces behind, slides through, put a washer and a nut on the end
 ## and tighten it with a ratchet or spanner. An untightened bolt is only a pin (it holds sideways, not against being
 ## pulled apart); turns on the nut clamp the pieces and bring the strength up. Too many turns strips the thread.
 ## All the maths is here; the bolt itself is an Embedded record (kind "bolt") on the first piece.
@@ -75,7 +75,7 @@ static func hole_for(piece: Grabbable, entry: Vector3, axis: Vector3, diameter_m
 
 ## How far this bolt can go in: along its hole through every piece it passes, stopping at the first undrilled surface
 ## or blind hole, or the bolt's whole length once it comes out into the air.
-static func max_depth_mm(rec: Embedded) -> float:
+static func max_depth_mm(rec: Embedded, bore := false) -> float:
 	var length := float(rec.spec["length_mm"])
 	var d := float(rec.spec["diameter_mm"])
 	var tree := rec.host.get_tree()
@@ -87,9 +87,14 @@ static func max_depth_mm(rec: Embedded) -> float:
 	var cands := _candidates(tree, rec.host.global_position)
 	for i in MAX_PIECES:
 		var hole := hole_for(piece, entry_local, axis_local, d)
+		var pass_mm := Cutter.solid_of(piece).ray_exit(entry_local + axis_local * 0.0005, axis_local) * 1000.0 + 0.5
+		if hole.is_empty() and bore:
+			hole = Holes.create(piece, entry_local, axis_local, d + 0.5)      # the bolt bores its own clearance hole
+			hole["depth_mm"] = pass_mm
+			hole["through"] = true
+			Holes.update_visual(piece, hole)
 		if hole.is_empty():
 			return pos_mm
-		var pass_mm := Cutter.solid_of(piece).ray_exit(entry_local + axis_local * 0.0005, axis_local) * 1000.0 + 0.5
 		if float(hole["depth_mm"]) < pass_mm - 0.6:
 			return pos_mm + float(hole["depth_mm"])
 		pos_mm += pass_mm
@@ -143,11 +148,14 @@ static func try_insert(item: FastenerItem) -> Embedded:
 	var axis_local := (host.global_basis.transposed() * axis_w).normalized()
 	var hole := hole_for(host, found["entry_local"], axis_local, float(spec["diameter_mm"]))
 	if hole.is_empty():
-		return null
+		hole = Holes.create(host, found["entry_local"], axis_local, float(spec["diameter_mm"]) + 0.5)
+		hole["depth_mm"] = Cutter.solid_of(host).ray_exit(found["entry_local"] + axis_local * 0.0005, axis_local) * 1000.0 + 0.5
+		hole["through"] = true
+		Holes.update_visual(host, hole)
 	var rec := Embedded.create(spec, host, hole["entry"], hole["axis"])
 	rec.depth_mm = 2.0
 	rec.inserting = true
-	rec.limit_mm = max_depth_mm(rec)
+	rec.limit_mm = max_depth_mm(rec, true)
 	for h in item.holders.duplicate():
 		item.release(h)
 	var p := item.get_parent()

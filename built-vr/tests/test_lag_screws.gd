@@ -57,7 +57,7 @@ func run() -> void:
 			hex_head = true
 	T.truthy(hex_head, "the lag screw head is a six-sided cylinder")
 	hexmodel.free()
-	T.truthy(ItemDB.catalogue_entry("tool:bit_hex").size() > 0 and ItemDB.catalogue_entry("tool:bit_twist_10").size() > 0, "the hex socket and 10 mm drill bit are in the catalogue")
+	T.truthy(ItemDB.catalogue_entry("tool:bit_hex").size() > 0 and ItemDB.catalogue_entry("tool:bit_twist_10").size() == 0, "the hex socket is in the catalogue and there are no drill bits")
 	T.truthy(BitItem.build("bit_hex") != null, "the hex socket bit builds")
 
 	# ---------------- a hand screwdriver cannot turn a lag screw
@@ -119,11 +119,11 @@ func run() -> void:
 	mgr.update_fastener(rec)
 	T.truthy(mgr.conn_between(upper, lower) != null, "driven home again: joined again")
 
-	# without a pilot hole the same lag holds much less
+	# a lag screw needs no pilot hole
 	var lower2 := _flat(Vector3(24, tw * 0.5, 0), 800.0)
 	var upper2 := _flat(Vector3(24, tw * 1.5 + 0.0005, 0), 800.0)
 	var raw := Embedded.create(lag, upper2, upper2.to_local(Vector3(24, top_y, 0.0)), (upper2.global_basis.transposed() * Vector3.DOWN).normalized())
-	T.truthy(raw.quality < 0.7, "a lag screw with no pilot hole has poor hold, quality %f" % raw.quality)
+	T.truthy(raw.quality >= 0.99, "a lag screw is self-tapping, so it holds fully without a pilot hole, quality %f" % raw.quality)
 	raw.node.free()
 	Embedded.registry.erase(raw)
 	T.eq(Embedded.create(FastenerSpec.get_spec("lag_12x200"), upper2, upper2.to_local(Vector3(24.045, top_y, 0.0)), (upper2.global_basis.transposed() * Vector3.DOWN).normalized()).split, true, "a 12 mm lag 5 mm from the edge of a 4x2 splits it")
@@ -133,10 +133,7 @@ func run() -> void:
 	var dd: PowerDrill = ToolFactory.build("power_drill")
 	dd.freeze = true
 	_tree.root.add_child(dd)
-	var ph := BitItem.build("bit_ph2")
-	_tree.root.add_child(ph)
-	ph.global_transform = Transform3D(Basis.IDENTITY, dd.chuck_world() + Vector3(0, 0, -0.0275))
-	T.eq(dd.load_bit(ph), true, "PH2 bit loads")
+	T.eq(dd.bit["id"], "bit_ph2", "the driver comes with the PH2 bit")
 	_aim(dd, dd._tip_local(), Vector3(30, 2, 0), Vector3.DOWN)
 	var lag_b := _item("lag_8x80", dd.tip_world())
 	lag_b.global_transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3.RIGHT), dd.tip_world() - Vector3(0, lag_b.length_m() * 0.5, 0))

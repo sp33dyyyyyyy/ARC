@@ -32,7 +32,7 @@
 | Fastener capacity, embedment, load angle, damage; hammer and screw driving rules; structure solver (chains, branches, loops, resting loads, no NaN) | yes | n/a | not done |
 | Nail driven through a board into another by hammer strikes: embed, ~10 mm per blow, joint forms, hinge vs rigid, holds under a shove | yes (physics sim) | n/a | not done |
 | Crooked blow bends; soft tap ignored; nothing under the tip ignored; claw pulls nails and frees the joint; fastened piece refuses the saw | yes | n/a | not done |
-| More screws and lag screws (hex head, thread and tip visuals, power-only driving, hex socket bit, pilot hole and edge rules, joining through a stack of boards, 120 mm lag capacity) | yes | yes (rendered) | **not done: driving a 300 mm lag by hand-held tool** |
+| More screws and lag screws (hex head, thread and tip visuals, power-only driving, hex socket bit, edge rules, self-tapping, joining through a stack of boards, 120 mm lag capacity) | yes | yes (rendered) | **not done: driving a 300 mm lag by hand-held tool** |
 | Start sign and tablet layout (text blocks wrap inside columns, card text fits or ellipsises, settings fit the panel) | n/a | yes (rendered at 1600x1000 and 1280x960) | **not done: legibility inside the headset** |
 | Screwdriver: magnetic pickup, drives one pitch per turn, refuses a misaligned driver, backs out onto the bit | yes (twist fed in directly) | n/a | **not done: real wrist twisting** |
 | Overload: shelf on two shallow nails holds 10 kg, fails under 50 kg and falls; failure announced; stress view marker | yes (physics sim) | n/a | not done |
@@ -41,7 +41,7 @@
 | Saw rework: blade rests on wood, stays on its line against 3 cm drift and 12 degree twist, torn out by a hard yank, resumes the same kerf, freed by lifting (physics sims with a fake hand) | yes | n/a | **not done: real arm movement** |
 | Smooth hold maths: no overshoot, accel under 90 m/s2, gentler first frame, heavy eases slower | yes | n/a | **not done: how it feels** |
 | Powered screwdriver: trigger spins, half trigger half speed, flush stop, reverse, back on the bit | yes | n/a | not done |
-| Batteries (drain, swap, flat, infinite), charger, bits (load, angle, eject), drilling (rate, through hole, misaligned, flat), pilot holes, drill driving screws | yes | n/a | not done |
+| Batteries (drain, swap, flat, infinite), charger, driver bits (comes fitted, load, angle, eject, hex swap; no drilling exists), hole records and pilot fit rules (set up by hand), the driver driving screws | yes | n/a | not done |
 | Circular saw: depth steps, spin gating, parts a sheet from its edge, too shallow, mid-board start, speed limit | yes | n/a | not done |
 | Drill and circular saw models in tool space (rendered) | yes | yes | not done |
 | Sounds: every recording loads (all variations), loops repeat and are long enough, voice pool never exceeds 12, impacts and volume setting | yes | partly (loop spectrograms checked by eye; nothing listened to) | **not done: how it sounds, whether each recording fits its tool, spatial placement, loudness balance** |
@@ -72,9 +72,9 @@ Run the suite: `bash built-vr/tests/run.sh` (exit code 1 on any failure).
 
 | Safety kit: wearing and taking off, dust haze, muffled hearing (master-bus low-pass), spark flash, splinters, kickback, head knocks, the five kit items with premade models | yes | yes (rendered) | **not done: how the effects feel; whether the overlay is comfortable in the headset** |
 | Sawdust piles from cuts, shaves and sanding; broom clears and stirs dust; merge cap | yes | yes (rendered) | **not done: sweeping by hand** |
-| Blade and bit wear: slower cutting, spare-blade swap, sharpening stone, drill bit wear | yes | n/a | **not done: whether the wear rates feel right** |
+| Blade wear: slower cutting, spare-blade swap, sharpening stone | yes | n/a | **not done: whether the wear rates feel right** |
 | Steel connectors: nail through plates, join to two pieces, hanger / bracket / strap placement | yes | yes (rendered) | **not done: placing a hanger by hand** |
-| Bolts, nuts, washers, ratchet and spanner: clearance holes, sliding through several pieces, stack and nut fit, tightening, stripping, removal, joint strength | yes | yes (rendered) | **not done: working a ratchet by hand** |
+| Bolts, nuts, washers, ratchet and spanner: bolts boring their own clearance holes, sliding through several pieces, stack and nut fit, tightening, stripping, removal, joint strength | yes | yes (rendered) | **not done: working a ratchet by hand** |
 
 | Stacks of sheets and timber, shared physics materials, thin fast objects not tunnelling, Jolt tuning | yes | n/a | **not done: how a stack feels in the hand; frame cost of 40 velocity steps on the Quest** |
 | Two-handed carrying pivot maths | yes | n/a | **not done: carrying a long board by hand** |
@@ -84,7 +84,7 @@ Run the suite: `bash built-vr/tests/run.sh` (exit code 1 on any failure).
 | Physics budget levels, flight log, stress test, Clear all after cuts | yes | n/a | **not done: the stress test on the headset (that is the point of it)** |
 | Tool silhouettes (rendered by software GL and looked at from two angles each; collisions unchanged, all tests pass) | n/a | yes (rendered) | not done: how they look in the headset |
 | Online play: codes and PINs, hosting and joining (real ENet connections on the loopback address, host plus three joiners in one process), PIN challenge (none / wrong / right), full world, leaving, host closing, finding a world by its code over UDP, avatars following head and hands, the Online page keypad | yes | n/a | **not done: two real headsets on a real Wi-Fi (broadcast discovery may be blocked by a router; typing the address is the fallback); latency; Quest network permissions** |
-| Nail gun fastener selector, bottomless magazine (80 shots across all types, loose fasteners left alone; finite magazine behind a switch); drill bit case | yes | n/a | **not done: using them by hand** |
+| Nail gun fastener selector, bottomless magazine (80 shots across all types, loose fasteners left alone; finite magazine behind a switch) | yes | n/a | **not done: using them by hand** |
 
 ## Analysis pass (m16)
 Run in this container, software-rendered (no headset): every catalogue entry (120) spawned into the real scene and settled (none fell through the floor, flew off, had no collider, a zero mass or a NaN position); six full spawn-everything / clear-all cycles with node count, object count and memory flat (no leak, object budget back to 0); per-item node and mesh counts ranked (the heaviest was 2.4 m rebar at 31 meshes, now merged to 2); the start sign and every tablet page rendered and read for overlapping or clipped text; a randomised cutting check (`tests/test_cut_fuzz.gd`: 400 random multi-slice cases conserve volume and space, 60 random jigsaw paths never create material) and a scan for missing resource paths, dead assets and stale feature references (none found). Frame rate on the Quest itself, and how any of it feels in the hand, are **not** measured.
