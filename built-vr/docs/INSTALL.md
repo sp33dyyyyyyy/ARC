@@ -118,9 +118,6 @@ Saw blades and drill bits dull as they cut and then work slower (never below 30%
 4. **Tighten** with the ratchet: put its head on the nut (square to the bolt) and hold the trigger. Six turns is tight and the label says "Tight"; **more than ten turns strips the thread**. A nut with no washer bites into the wood and holds 30% less. B / Y loosens; backing the nut right off drops it, then the washer comes off the same way, and with the socket over a bolt head and no nut B / Y draws the bolt out.
 A tightened through-bolt holds against the pieces pulling apart as well as sideways; two bolts a hand apart make a rigid joint.
 
-## Paint (Tools page)
-**Paint tins** (white, red, blue, green, yellow, black; 5 litres, about 20 dips) and the **paint roller**. Dip the roller's sleeve into the tin to load it, then **hold the trigger and roll it over a piece**: every piece you roll over (timber, sheets, steel connectors) gets a coat in proportion to the area covered (a full load covers about a third of a square metre; one coat is a roller's width across the whole surface). A second colour over a first mixes with it. Paint stays on through cuts and sanding. **Overload it**: a freshly dipped roller (more than 80% load) on a vertical surface leaves **drip streaks** running down, up to 14 on a piece; roll it off on a flat surface first, or dip lightly, to avoid them.
-
 ## Physics feel
 - **Stacks stand.** The solver now does 40 velocity iterations and 6 position iterations a step (it was 10 and 2): twelve sheets of plywood used to sink to 70% of their height and a stack of timber slumped by several centimetres; now they stay put. Sleeping bodies cost nothing, so a settled workshop is cheap.
 - **Long boards settle.** A board of 2.4 m damps its spin about 2.5 times harder than a short block (it used to windmill after a knock), and timber's grip is now weighted a little towards its sliding figure, so boards slide more freely than they stick.
@@ -145,13 +142,13 @@ Let a piece of timber go near another and it lines up the way a carpenter would 
 - The tack is rigid but not strong: it is there so a frame stands while you fasten it. Nails and screws make the real, load-rated joints.
 
 ## Sound
-Real recorded sound effects (CC0, see `assets/audio/README.md`), with several variations of each impact so repeated knocks don't sound identical: knocks and thuds when things hit (louder and lower for heavy pieces, a ring for metal, a dull thud for insulation, a clink for tiles), hammer blows, a real hand-saw rasp that follows your stroke, drill, screwdriver and impact driver whine that follows the trigger, separate circular saw, jigsaw, angle grinder, sander and router motors, a crack when a cut parts, a thwack for the nail gun, a ratchet for the tie-off strap, squelches for concrete and paint, a scratch from the pencil, a click on the tablet and tape lock, a clunk when a battery or scaffold piece locks, and a beep when a battery finishes charging. At most 12 sounds play at once. **Settings > Volume** sets the master level.
+Real recorded sound effects (CC0, see `assets/audio/README.md`), with several variations of each impact so repeated knocks don't sound identical: knocks and thuds when things hit (louder and lower for heavy pieces, a ring for metal, a dull thud for insulation, a clink for tiles), hammer blows, a real hand-saw rasp that follows your stroke, drill, screwdriver and impact driver whine that follows the trigger, separate circular saw, jigsaw, angle grinder, sander and router motors, a crack when a cut parts, a thwack for the nail gun, a ratchet for the tie-off strap, squelches for concrete, a scratch from the pencil, a click on the tablet and tape lock, a clunk when a battery or scaffold piece locks, and a beep when a battery finishes charging. At most 12 sounds play at once. **Settings > Volume** sets the master level.
 
 ## Insulation (Sheets page)
 **Mineral wool batt** (1200 x 600, 50 / 100 / 150 mm) and **PIR board** (2400 x 1200, 25 / 50 / 75 / 100 mm). They are very light, soft (you cannot stand on them, they thud quietly), hold almost nothing nailed to them, and saw easily. Fit them between studs and joists.
 
 ## Tool looks
-The power tools, battery packs, charger, paint roller, tie-down strap and sharpening stone now have proper silhouettes (a saw with a blade guard and D handle, a jigsaw with a swept body, a nail gun with a visible nail magazine) instead of stacked boxes. They are drawn from profiles in code, so there are no extra files and no licence to credit. Colliders are unchanged.
+The power tools, battery packs, charger, tie-down strap and sharpening stone now have proper silhouettes (a saw with a blade guard and D handle, a jigsaw with a swept body, a nail gun with a visible nail magazine) instead of stacked boxes. They are drawn from profiles in code, so there are no extra files and no licence to credit. Colliders are unchanged.
 
 ## Rebuilding from source
 ```

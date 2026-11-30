@@ -43,7 +43,6 @@ static func _instance(tool_id: String) -> Grabbable:
 		"broom": return Broom.new()
 		"bit_case": return BitCase.new()
 		"rope": return Rope.new()
-		"paint_roller": return PaintRoller.new()
 		"ratchet", "spanner":
 			var wr := Wrench.new()
 			wr.setup(tool_id)
@@ -73,10 +72,6 @@ static func _instance(tool_id: String) -> Grabbable:
 		var hw := Hardware.new()
 		hw.setup("nut" if tool_id.begins_with("nut_") else "washer", int(tool_id.split("_m")[1]))
 		return hw
-	if tool_id.begins_with("paint_") and Paint.COLOURS.has(tool_id.trim_prefix("paint_")):
-		var tin := PaintTin.new()
-		tin.setup(tool_id.trim_prefix("paint_"))
-		return tin
 	if tool_id.begins_with("safety_"):
 		var si := SafetyItem.new()
 		si.setup(tool_id.trim_prefix("safety_"))

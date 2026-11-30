@@ -15,4 +15,4 @@ CC0 needs no attribution; sources are listed for traceability. Sounds without a 
 | `knock_01..09`, `thud_01..04`, `snap_01..04`, `clack_01..06`, `clang_01..05`, `click_01..04`, `thwack_01..04` | impacts, hammer, cuts parting, tape lock, nail gun | "100 CC0 metal and wood SFX" (Barina, MedicineStorm) |
 | `tink_01..03`, `ratchet_01`, `brick_01..02`, `scrape_01..03` | nail ping, straps, tile clink, pencil scrape | "68 Workshop Sounds" |
 | `clunk_01..02` | battery swap, scaffold locking | "Mechanical Sounds" (CG Goldn) |
-| `squish_01..04` | concrete, paint | "8 wet squish, slurp impacts" (qubodup) |
+| `squish_01..04` | concrete | "8 wet squish, slurp impacts" (qubodup) |

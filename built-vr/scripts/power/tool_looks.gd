@@ -234,20 +234,6 @@ static func charger(p: Node3D) -> void:
 	ToolModels.box(p, Vector3(0.012, 0.004, 0.012), Vector3(0.06, 0.026, -0.085), ShapeKit.mat(Color(0.2, 1.0, 0.3), 0.0, 0.3))   # charge light
 	ShapeKit.cylinder(p, 0.008, 0.04, ShapeKit.AZ, Vector3(0, -0.005, 0.115), ShapeKit.rubber())          # the mains lead strain relief
 
-## Paint roller: the grip along Z at the origin, the wire frame forward to the roller at z = -0.19 (the sleeve is added by the tool).
-static func paint_roller(p: Node3D) -> void:
-	var grip := ShapeKit.plastic(Color(0.9, 0.5, 0.1))
-	var steel := ShapeKit.steel(Color(0.6, 0.62, 0.66))
-	ShapeKit.cylinder(p, 0.0135, 0.12, ShapeKit.AZ, Vector3(0, 0, 0.0), grip, 0.0115)
-	ShapeKit.cylinder(p, 0.015, 0.012, ShapeKit.AZ, Vector3(0, 0, 0.066), ShapeKit.rubber())             # end cap
-	for i in 5:
-		ShapeKit.cylinder(p, 0.0145, 0.004, ShapeKit.AZ, Vector3(0, 0, -0.04 + i * 0.016), ShapeKit.plastic(Color(0.75, 0.38, 0.06)))   # grip rings
-	ShapeKit.cylinder(p, 0.011, 0.014, ShapeKit.AZ, Vector3(0, 0, -0.064), steel)                         # ferrule
-	ShapeKit.cylinder(p, 0.0027, 0.13, ShapeKit.AZ, Vector3(0, 0, -0.13), steel)                          # the wire arm
-	ShapeKit.cylinder(p, 0.0027, 0.21, ShapeKit.AX, Vector3(0, 0, -0.19), steel)                          # the axle through the sleeve
-	for side in [-1, 1]:
-		ShapeKit.cylinder(p, 0.022, 0.006, ShapeKit.AX, Vector3(side * 0.103, 0, -0.19), ShapeKit.plastic(Color(0.15, 0.15, 0.17)))      # end caps
-
 ## Ratchet tie-down strap: coiled webbing, ratchet buckle with a long handle, and a hook on the end.
 static func tie_strap(p: Node3D) -> void:
 	var orange := ShapeKit.plastic(Color(1.0, 0.5, 0.1))

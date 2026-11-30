@@ -138,7 +138,6 @@ static func _replace(g: Grabbable, parts: Array) -> Dictionary:
 	var marks: Array = g.get_meta("marks", [])
 	var smooth := Sanding.smoothness(g)
 	var volume_before := solid_of(g).volume()
-	var paint: Dictionary = g.get_meta("paint", {})
 
 	for h in holders:
 		g.release(h)
@@ -169,7 +168,6 @@ static func _replace(g: Grabbable, parts: Array) -> Dictionary:
 		p.set_meta("material_id", material_id)
 		if smooth > 0.0:
 			Sanding.set_smoothness(p, smooth)
-		Paint.carry(paint, p)
 		p.add_to_group("cuttable")
 		if _longest(part) >= Beams.MIN_LONG:
 			p.contact_monitor = true
