@@ -180,17 +180,16 @@ func run() -> void:
 	# a painted piece keeps painting in layers and mixes colours
 	T.truthy(Paint.coat_of(post) > 0.5, "the post is well covered (%f)" % Paint.coat_of(post))
 
-	# ---------------- masonry and steel take paint too
-	var brick := MasonryUnit.new()
-	brick.setup("brick")
-	brick.freeze = true
-	_tree.root.add_child(brick)
-	brick.global_position = Vector3(30, 0.0325, 0)
+	# ---------------- a block of timber and steel take paint too
+	var offcut := TimberFactory.build("c16", "4x2", 215.0)
+	offcut.freeze = true
+	_tree.root.add_child(offcut)
+	offcut.global_position = Vector3(30, 0.0325, 0)
 	r1.global_transform = Transform3D(Basis.IDENTITY, Vector3(30, 0.065 + PaintRoller.SLEEVE_R, 0.0) - Vector3(0, 0, -0.22))
 	r1.set_load(1.0, Paint.COLOURS["white"], "white")
 	var rb := r1.roll_step(Vector3(0.1, 0, 0), true)
-	T.eq(rb["piece"], brick, "a brick can be painted")
-	T.truthy(Paint.coat_of(brick) > 0.0, "and keeps the coat")
+	T.eq(rb["piece"], offcut, "a timber offcut can be painted")
+	T.truthy(Paint.coat_of(offcut) > 0.0, "and keeps the coat")
 	var strap := Connector.build("strap_300")
 	_tree.root.add_child(strap)
 	strap.freeze = true
@@ -221,6 +220,6 @@ func run() -> void:
 	T.near(Paint.coat_of(wall), before2, 1e-9, "trigger released: no paint")
 	r1.release(hand)
 	hand.free()
-	for n in [r1, wall, post, brick, strap, board]:
+	for n in [r1, wall, post, offcut, strap, board]:
 		if is_instance_valid(n):
 			n.free()

@@ -24,10 +24,6 @@ static func _instance(tool_id: String) -> Grabbable:
 		"scaffold_section": return ScaffoldSection.new()
 		"scaffold_deck": return ScaffoldDeck.new()
 		"tie_strap": return TieStrap.new()
-		"brick", "aircrete_block":
-			var mu := MasonryUnit.new()
-			mu.setup(tool_id)
-			return mu
 		"concrete_15", "concrete_20", "concrete_30", "concrete_40":
 			var cb := ConcreteBucket.new()
 			cb.setup(tool_id)
@@ -44,9 +40,6 @@ static func _instance(tool_id: String) -> Grabbable:
 			var rb := Rebar.new()
 			rb.setup(1.2 if tool_id == "rebar_1m2" else 2.4)
 			return rb
-		"mortar_bag": return MortarBag.new()
-		"mortar_bucket": return MortarBucket.new()
-		"trowel": return Trowel.new()
 		"broom": return Broom.new()
 		"bit_case": return BitCase.new()
 		"rope": return Rope.new()

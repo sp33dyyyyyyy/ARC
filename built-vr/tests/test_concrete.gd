@@ -101,10 +101,10 @@ func run() -> void:
 	mould.advance(0.0)
 
 	# ---- things dropped in while it is soft are fixed when it sets
-	var brick: MasonryUnit = ToolFactory.build("brick")
+	var brick: Grabbable = TimberFactory.build("c16", "4x2", 200.0)
 	brick.position = mould.to_global(Vector3(0.0, 0.04 + 0.02, 0.0))      # lying in the concrete
 	tree.root.add_child(brick)
-	var outside: MasonryUnit = ToolFactory.build("brick")
+	var outside: Grabbable = TimberFactory.build("c16", "4x2", 200.0)
 	outside.position = mould.to_global(Vector3(1.5, 0.05, 0.0))
 	tree.root.add_child(outside)
 	for i in 5:
@@ -115,14 +115,14 @@ func run() -> void:
 	mould.advance(10.5)
 	T.eq(mould.hard, true, "the slab has set")
 	T.eq(mould.cast_count(), 1, "one thing was in it")
-	T.eq(Snap.locked_count(brick), 1, "the brick in the concrete is fixed in it")
+	T.eq(Snap.locked_count(brick), 1, "the offcut in the concrete is fixed in it")
 	T.eq(brick.can_grab(null), false, "and cannot be picked out")
-	T.eq(Snap.locked_count(outside), 0, "a brick beside the mould is not")
+	T.eq(Snap.locked_count(outside), 0, "an offcut beside the mould is not")
 	T.eq(mould.add(1.0, 10.0, 10.0, "x"), 0.0, "a set slab takes no more concrete")
 	T.truthy(mould._label.text.contains("SET"), "the mould says it is set")
 	for i in 60:
 		await tree.physics_frame
-	T.truthy(brick.global_position.distance_to(mould.to_global(Vector3(0.0, 0.06, 0.0))) < 0.05, "the brick has not moved relative to the slab")
+	T.truthy(brick.global_position.distance_to(mould.to_global(Vector3(0.0, 0.06, 0.0))) < 0.05, "the offcut has not moved relative to the slab")
 
 	# ---- soft concrete slows what is in it
 	var m2: ConcreteMould = ToolFactory.build("concrete_mould")
@@ -143,7 +143,7 @@ func run() -> void:
 	tree.root.add_child(parent)
 	var tab := CatalogueTab.new()
 	tab.setup(Spawner.new(), parent, func(): return Vector3(0, 1, -2))
-	tab.set_mode("masonry")
+	tab.set_mode("concrete")
 	for id in ["tool:concrete_15", "tool:concrete_20", "tool:concrete_30", "tool:concrete_40", "tool:concrete_mould"]:
 		tab.select_entry(id)
 		T.truthy(tab._preview.has_model(), "%s preview builds" % id)

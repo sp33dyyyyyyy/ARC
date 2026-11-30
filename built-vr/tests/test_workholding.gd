@@ -184,12 +184,12 @@ func run() -> void:
 	var cart: Cart = ToolFactory.build("tool_cart")
 	cart.position = Vector3(30, 0.0, 0)
 	tree.root.add_child(cart)
-	var loadb: MasonryUnit = ToolFactory.build("brick")
+	var loadb: Grabbable = TimberFactory.build("c16", "4x2", 300.0)
 	loadb.position = cart.to_global(Vector3(0.0, 0.9 + 0.04, 0.0))
 	tree.root.add_child(loadb)
 	for i in 60:
 		await tree.physics_frame
-	T.truthy(loadb.global_position.y > 0.8 and loadb.global_position.y < 1.0, "a brick rests on the top tray, y = %f" % loadb.global_position.y)
+	T.truthy(loadb.global_position.y > 0.8 and loadb.global_position.y < 1.0, "a timber offcut rests on the top tray, y = %f" % loadb.global_position.y)
 	var h2 := _hand(tree)
 	h2.global_position = cart.global_position + Vector3(0.0, 1.0, 0.3)
 	cart.grab(h2)

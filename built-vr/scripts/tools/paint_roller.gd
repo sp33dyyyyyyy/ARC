@@ -1,7 +1,7 @@
 class_name PaintRoller
 extends Grabbable
 ## A paint roller. Dip the sleeve in a paint tin to load it, then hold the trigger and roll the sleeve over wood,
-## sheet, brick or steel: every piece you roll over gets paint in proportion to the area covered. A load covers
+## sheet or steel: every piece you roll over gets paint in proportion to the area covered. A load covers
 ## about a third of a square metre. A freshly dipped, overloaded roller leaves drips running down vertical
 ## surfaces: roll off the excess on a flat surface first, or dip lightly. Paint stays through cuts.
 ## Local frame: grip at the origin, the sleeve at -Z (axis along X).
@@ -97,7 +97,7 @@ func roll_step(move: Vector3, pressed: bool) -> Dictionary:
 	var best_sd := INF
 	var best_n := Vector3.UP
 	var cands: Array = []
-	for grp in ["cuttable", "masonry", "connectors"]:
+	for grp in ["cuttable", "connectors"]:
 		cands.append_array(get_tree().get_nodes_in_group(grp))
 	for node in cands:
 		var g := node as Grabbable

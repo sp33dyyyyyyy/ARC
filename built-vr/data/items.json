@@ -1,1236 +1,1187 @@
 {
- "timber_grades": {
-  "cls": {
-   "name": "CLS",
-   "material": "cls",
-   "sizes_mm": {
-    "2x1": [
-     19,
-     38
-    ],
-    "2x2": [
-     38,
-     38
-    ],
-    "3x2": [
-     38,
-     63
-    ],
-    "4x2": [
-     38,
-     89
-    ],
-    "6x2": [
-     38,
-     140
-    ],
-    "8x2": [
-     38,
-     184
-    ],
-    "4x4": [
-     89,
-     89
-    ]
-   }
+  "timber_grades": {
+    "cls": {
+      "name": "CLS",
+      "material": "cls",
+      "sizes_mm": {
+        "2x1": [
+          19,
+          38
+        ],
+        "2x2": [
+          38,
+          38
+        ],
+        "3x2": [
+          38,
+          63
+        ],
+        "4x2": [
+          38,
+          89
+        ],
+        "6x2": [
+          38,
+          140
+        ],
+        "8x2": [
+          38,
+          184
+        ],
+        "4x4": [
+          89,
+          89
+        ]
+      }
+    },
+    "c16": {
+      "name": "C16 regularised",
+      "material": "c16",
+      "sizes_mm": {
+        "2x1": [
+          22,
+          47
+        ],
+        "2x2": [
+          47,
+          47
+        ],
+        "3x2": [
+          47,
+          75
+        ],
+        "4x2": [
+          47,
+          100
+        ],
+        "6x2": [
+          47,
+          150
+        ],
+        "8x2": [
+          47,
+          200
+        ],
+        "4x4": [
+          100,
+          100
+        ]
+      }
+    },
+    "c24": {
+      "name": "C24 regularised",
+      "material": "c24",
+      "sizes_mm": {
+        "2x1": [
+          22,
+          47
+        ],
+        "2x2": [
+          47,
+          47
+        ],
+        "3x2": [
+          47,
+          75
+        ],
+        "4x2": [
+          47,
+          100
+        ],
+        "6x2": [
+          47,
+          150
+        ],
+        "8x2": [
+          47,
+          200
+        ],
+        "4x4": [
+          100,
+          100
+        ]
+      }
+    }
   },
-  "c16": {
-   "name": "C16 regularised",
-   "material": "c16",
-   "sizes_mm": {
-    "2x1": [
-     22,
-     47
-    ],
-    "2x2": [
-     47,
-     47
-    ],
-    "3x2": [
-     47,
-     75
-    ],
-    "4x2": [
-     47,
-     100
-    ],
-    "6x2": [
-     47,
-     150
-    ],
-    "8x2": [
-     47,
-     200
-    ],
-    "4x4": [
-     100,
-     100
-    ]
-   }
+  "sheets": {
+    "plywood": {
+      "name": "Plywood",
+      "material": "plywood",
+      "size_mm": [
+        2440,
+        1220
+      ],
+      "thicknesses_mm": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        22,
+        25
+      ]
+    },
+    "osb": {
+      "name": "OSB",
+      "material": "osb",
+      "size_mm": [
+        2440,
+        1220
+      ],
+      "thicknesses_mm": [
+        9,
+        11,
+        15,
+        18,
+        22
+      ]
+    },
+    "mdf": {
+      "name": "MDF",
+      "material": "mdf",
+      "size_mm": [
+        2440,
+        1220
+      ],
+      "thicknesses_mm": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        22,
+        25
+      ]
+    },
+    "pir": {
+      "name": "PIR insulation board",
+      "material": "pir",
+      "size_mm": [
+        2400,
+        1200
+      ],
+      "thicknesses_mm": [
+        25,
+        50,
+        75,
+        100
+      ]
+    },
+    "wool": {
+      "name": "Mineral wool batt",
+      "material": "wool",
+      "size_mm": [
+        1200,
+        600
+      ],
+      "thicknesses_mm": [
+        50,
+        100,
+        150
+      ]
+    },
+    "plasterboard": {
+      "name": "Plasterboard",
+      "material": "plasterboard",
+      "size_mm": [
+        2400,
+        1200
+      ],
+      "thicknesses_mm": [
+        9,
+        12,
+        15
+      ]
+    },
+    "tile": {
+      "name": "Roof tile",
+      "material": "tile",
+      "size_mm": [
+        420,
+        330
+      ],
+      "thicknesses_mm": [
+        15
+      ]
+    },
+    "felt": {
+      "name": "Roofing felt",
+      "material": "felt",
+      "size_mm": [
+        5000,
+        1000
+      ],
+      "thicknesses_mm": [
+        2
+      ]
+    }
   },
-  "c24": {
-   "name": "C24 regularised",
-   "material": "c24",
-   "sizes_mm": {
-    "2x1": [
-     22,
-     47
-    ],
-    "2x2": [
-     47,
-     47
-    ],
-    "3x2": [
-     47,
-     75
-    ],
-    "4x2": [
-     47,
-     100
-    ],
-    "6x2": [
-     47,
-     150
-    ],
-    "8x2": [
-     47,
-     200
-    ],
-    "4x4": [
-     100,
-     100
-    ]
-   }
-  }
- },
- "sheets": {
-  "plywood": {
-   "name": "Plywood",
-   "material": "plywood",
-   "size_mm": [
-    2440,
-    1220
-   ],
-   "thicknesses_mm": [
-    3,
-    6,
-    9,
-    12,
-    15,
-    18,
-    22,
-    25
-   ]
-  },
-  "osb": {
-   "name": "OSB",
-   "material": "osb",
-   "size_mm": [
-    2440,
-    1220
-   ],
-   "thicknesses_mm": [
-    9,
-    11,
-    15,
-    18,
-    22
-   ]
-  },
-  "mdf": {
-   "name": "MDF",
-   "material": "mdf",
-   "size_mm": [
-    2440,
-    1220
-   ],
-   "thicknesses_mm": [
-    3,
-    6,
-    9,
-    12,
-    15,
-    18,
-    22,
-    25
-   ]
-  },
-  "pir": {
-   "name": "PIR insulation board",
-   "material": "pir",
-   "size_mm": [
-    2400,
-    1200
-   ],
-   "thicknesses_mm": [
-    25,
-    50,
-    75,
-    100
-   ]
-  },
-  "wool": {
-   "name": "Mineral wool batt",
-   "material": "wool",
-   "size_mm": [
+  "standard_lengths_mm": [
+    300,
+    600,
+    900,
     1200,
-    600
-   ],
-   "thicknesses_mm": [
-    50,
-    100,
-    150
-   ]
-  },
-  "plasterboard": {
-   "name": "Plasterboard",
-   "material": "plasterboard",
-   "size_mm": [
+    1800,
     2400,
-    1200
-   ],
-   "thicknesses_mm": [
-    9,
-    12,
-    15
-   ]
-  },
-  "tile": {
-   "name": "Roof tile",
-   "material": "tile",
-   "size_mm": [
-    420,
-    330
-   ],
-   "thicknesses_mm": [
-    15
-   ]
-  },
-  "felt": {
-   "name": "Roofing felt",
-   "material": "felt",
-   "size_mm": [
-    5000,
-    1000
-   ],
-   "thicknesses_mm": [
-    2
-   ]
-  }
- },
- "standard_lengths_mm": [
-  300,
-  600,
-  900,
-  1200,
-  1800,
-  2400,
-  3000,
-  3600,
-  4800,
-  6000
- ],
- "tools": [
-  {
-   "id": "hand_saw",
-   "name": "Hand saw (560 mm)",
-   "mass_kg": 0.5,
-   "size_text": "560 mm blade, 8 teeth per inch",
-   "description": "Crosscut and rip saw. Put the teeth in the wood with the blade upright along your line and push; the cut shows as a dark groove and a percentage. The push stroke cuts, the pull barely does. Keep it straight or it binds."
-  },
-  {
-   "id": "tape",
-   "name": "Tape measure (7.5 m)",
-   "mass_kg": 0.4,
-   "size_text": "7.5 m / 25 ft blade, locking",
-   "description": "Hold the case in one hand and pull the hook with the other. Trigger locks the blade. The reading shows on the case and at the hook, metric or imperial (Settings)."
-  },
-  {
-   "id": "pencil",
-   "name": "Carpenter's pencil",
-   "mass_kg": 0.02,
-   "size_text": "175 mm, flat",
-   "description": "Hold the trigger while touching timber to draw a persistent line. Marks travel with the wood when you cut it."
-  },
-  {
-   "id": "spirit_level",
-   "name": "Spirit level (600 mm)",
-   "mass_kg": 0.9,
-   "size_text": "600 mm, level and plumb vials",
-   "description": "The bubble moves to the high end; centred means level. Stand it upright to check plumb with the end vial."
-  },
-  {
-   "id": "workbench",
-   "name": "Workbench (1.8 m)",
-   "category": "Equipment",
-   "mass_kg": 80.0,
-   "spacing_m": 2.2,
-   "size_text": "1800 x 700 x 900 mm, vice, shelf",
-   "description": "Heavy joiner's bench with a thick top, lower shelf and a bench vice. Very heavy: drag it into place or leave it where it lands. Timber rests on it.",
-   "ground": true
-  },
-  {
-   "id": "sawhorse",
-   "name": "Sawhorse",
-   "category": "Equipment",
-   "mass_kg": 9.0,
-   "spacing_m": 1.0,
-   "size_text": "900 x 450 x 750 mm",
-   "description": "Standard trestle. Lay a bar across two of them to saw it with the offcut free to fall.",
-   "ground": true
-  },
-  {
-   "id": "hammer",
-   "name": "Claw hammer",
-   "mass_kg": 0.45,
-   "size_text": "310 mm, claw and flat face",
-   "description": "Swing it face-first at a nail head to drive the nail. Hold the trigger with the claw on a nail head and lever the hammer away to pull it. A crooked blow bends the nail."
-  },
-  {
-   "id": "screwdriver",
-   "name": "Screwdriver (Phillips)",
-   "mass_kg": 0.2,
-   "size_text": "250 mm, magnetic tip",
-   "description": "Touch a screw head with the tip and it jumps on. Press the screw to the wood, hold the trigger and turn your wrist clockwise to drive it; release the trigger and turn back to re-grip. Anticlockwise backs a screw out."
-  },
-  {
-   "id": "test_weight_10",
-   "name": "Test weight 10 kg",
-   "category": "Equipment",
-   "mass_kg": 10.0,
-   "spacing_m": 0.3,
-   "size_text": "steel block, 10 kg",
-   "description": "Steel block for load-testing. Put it on a shelf or beam and watch the joints (turn on Stress view in Settings)."
-  },
-  {
-   "id": "test_weight_25",
-   "name": "Test weight 25 kg",
-   "category": "Equipment",
-   "mass_kg": 25.0,
-   "spacing_m": 0.3,
-   "size_text": "steel block, 25 kg",
-   "description": "Steel block for load-testing structures."
-  },
-  {
-   "id": "test_weight_50",
-   "name": "Test weight 50 kg",
-   "category": "Equipment",
-   "mass_kg": 50.0,
-   "spacing_m": 0.35,
-   "size_text": "steel block, 50 kg",
-   "description": "Heavy steel block for load-testing structures."
-  },
-  {
-   "id": "power_drill",
-   "name": "Cordless drill/driver 18 V",
-   "category": "Power tools",
-   "mass_kg": 1.4,
-   "size_text": "18 V, 2 Ah, chuck, 2 speeds",
-   "description": "Fit a twist bit and hold the trigger to drill (holes stay in the wood and work as pilot holes). Fit the PH2 driver bit and it drives screws fast: touch a screw head with the bit, press it to the wood, hold the trigger. B / Y reverses. Touch a held battery to the base to swap packs. Grip the chuck with your free hand to take the bit out."
-  },
-  {
-   "id": "circular_saw",
-   "name": "Circular saw 18 V (190 mm)",
-   "category": "Power tools",
-   "mass_kg": 2.6,
-   "size_text": "190 mm blade, depth 20 / 40 / 65 mm",
-   "description": "Rest the shoe on the wood, hold the trigger and let the blade spin up, then push forward along your line. B / Y changes depth. It follows its groove; push too fast and it bogs. Start at the board's edge, with the depth at least as deep as the wood is thick, to part it."
-  },
-  {
-   "id": "jigsaw",
-   "name": "Jigsaw 18 V",
-   "category": "Power tools",
-   "mass_kg": 2.0,
-   "size_text": "80 mm blade, up to 78 mm wood",
-   "description": "Curved cuts. Rest the shoe flat on the wood, hold the trigger to spin the blade up, then steer along your line by turning the saw: it only cuts forwards, and slows in thick wood. Take the cut from one edge to another, or all the way round a shape to cut it out. Draw your line with the pencil first."
-  },
-  {
-   "id": "impact_driver",
-   "name": "Impact driver 18 V",
-   "category": "Power tools",
-   "mass_kg": 1.1,
-   "size_text": "hex bit fitted, 14 turns a second",
-   "description": "Drives screws fast. Touch a screw head with the tip to pick it up (magnetic), press it square to the wood and hold the trigger. B / Y reverses."
-  },
-  {
-   "id": "nail_gun",
-   "name": "Nail gun 18 V",
-   "category": "Power tools",
-   "mass_kg": 2.4,
-   "size_text": "60-round magazine, nails or screws",
-   "description": "Press the nose square against the wood and pull the trigger: one nail, driven flush, joining the pieces like a hammered one. Touch loose nails to the magazine on its side to reload. Recoils. B / Y changes what it fires: 50 or 75 mm nails, or collated screws (3.5 x 35, 4.0 x 40, 5.0 x 60); each type keeps its own rounds."
-  },
-  {
-   "id": "angle_grinder",
-   "name": "Angle grinder 18 V",
-   "category": "Power tools",
-   "mass_kg": 2.0,
-   "size_text": "115 mm cutting disc",
-   "description": "Spin it up and touch the disc to a nail or screw sticking out of the wood to cut it off flush (sparks). It also throws sparks off steel. Not for timber."
-  },
-  {
-   "id": "sander",
-   "name": "Orbital sander 18 V",
-   "category": "Power tools",
-   "mass_kg": 1.6,
-   "size_text": "115 mm pad",
-   "description": "Rest the pad flat on timber, hold the trigger and move it about: the wood gets smoother and paler the more you sand. Sanding stays on a piece through cuts."
-  },
-  {
-   "id": "router",
-   "name": "Router 18 V",
-   "category": "Power tools",
-   "mass_kg": 2.4,
-   "size_text": "6 mm straight bit, depth 3 / 6 / 9 mm",
-   "description": "Rest the base flat on the wood, spin the bit up and move it about: it routs a groove along your path, finished when the bit comes out of the wood. B / Y sets the depth. Slow in hard wood."
-  },
-  {
-   "id": "battery_2ah",
-   "name": "Battery pack 18 V 2 Ah",
-   "category": "Power tools",
-   "mass_kg": 0.35,
-   "spacing_m": 0.15,
-   "size_text": "18 V, 2 Ah, ~12 min of full trigger",
-   "description": "Touch a held pack to a tool's battery to swap charges. Put a flat one on the charger."
-  },
-  {
-   "id": "battery_4ah",
-   "name": "Battery pack 18 V 4 Ah",
-   "category": "Power tools",
-   "mass_kg": 0.6,
-   "spacing_m": 0.15,
-   "size_text": "18 V, 4 Ah, ~24 min of full trigger",
-   "description": "A bigger pack that lasts twice as long. Swap it in by touching it to the tool's battery."
-  },
-  {
-   "id": "charger",
-   "name": "Battery charger",
-   "category": "Power tools",
-   "mass_kg": 1.2,
-   "spacing_m": 0.3,
-   "size_text": "charges a pack in about 100 seconds",
-   "description": "Set a pack on top. It charges 1% a second."
-  },
-  {
-   "id": "bit_twist_3",
-   "name": "Drill bit 3 mm",
-   "category": "Power tools",
-   "mass_kg": 0.03,
-   "spacing_m": 0.06,
-   "size_text": "3 mm x 70 mm twist bit",
-   "description": "Touch it to the drill chuck to load it. Good for pilot holes for small screws."
-  },
-  {
-   "id": "bit_twist_4",
-   "name": "Drill bit 4 mm",
-   "category": "Power tools",
-   "mass_kg": 0.03,
-   "spacing_m": 0.06,
-   "size_text": "4 mm x 75 mm twist bit",
-   "description": "Touch it to the drill chuck to load it."
-  },
-  {
-   "id": "bit_twist_6",
-   "name": "Drill bit 6 mm",
-   "category": "Power tools",
-   "mass_kg": 0.03,
-   "spacing_m": 0.06,
-   "size_text": "6 mm x 90 mm twist bit",
-   "description": "Touch it to the drill chuck to load it."
-  },
-  {
-   "id": "bit_twist_8",
-   "name": "Drill bit 8 mm",
-   "category": "Power tools",
-   "mass_kg": 0.03,
-   "spacing_m": 0.06,
-   "size_text": "8 mm x 100 mm twist bit",
-   "description": "Touch it to the drill chuck to load it."
-  },
-  {
-   "id": "bit_twist_10",
-   "name": "Drill bit 10 mm",
-   "category": "Power tools",
-   "mass_kg": 0.05,
-   "spacing_m": 0.06,
-   "size_text": "10 mm x 120 mm twist bit",
-   "description": "Touch it to the drill chuck to load it. Pilot holes for 12 mm lag screws."
-  },
-  {
-   "id": "bit_ph2",
-   "name": "Phillips PH2 driver bit",
-   "category": "Power tools",
-   "mass_kg": 0.03,
-   "spacing_m": 0.06,
-   "size_text": "PH2 x 55 mm",
-   "description": "Fit this in the drill to drive screws."
-  },
-  {
-   "id": "bit_hex",
-   "name": "Hex socket driver bit",
-   "category": "Power tools",
-   "mass_kg": 0.06,
-   "spacing_m": 0.06,
-   "size_text": "13 / 17 / 19 mm socket x 60 mm",
-   "description": "Fit this in the drill to drive lag screws (the impact driver already has one). Drill a pilot hole first."
-  },
-  {
-   "id": "ladder_step_1m3",
-   "name": "Stepladder (1.3 m)",
-   "category": "Access",
-   "mass_kg": 9.0,
-   "spacing_m": 1.2,
-   "ground": true,
-   "size_text": "960 x 500 x 1335 mm, wooden A-frame",
-   "description": "Wooden stepladder. Grip it to climb; the top platform is flat enough to stand on. Hold the trigger while gripping to pick it up and move it. Left standing, it stays put."
-  },
-  {
-   "id": "ladder_step_1m7",
-   "name": "Stepladder (1.7 m)",
-   "category": "Access",
-   "mass_kg": 11.0,
-   "spacing_m": 1.3,
-   "ground": true,
-   "size_text": "990 x 620 x 1720 mm, wooden A-frame",
-   "description": "Taller wooden stepladder with a platform at the top. Grip to climb, trigger and grip to carry."
-  },
-  {
-   "id": "ladder_straight_2m1",
-   "name": "Straight ladder (2.1 m)",
-   "category": "Access",
-   "mass_kg": 12.0,
-   "spacing_m": 1.0,
-   "ground": true,
-   "size_text": "660 x 180 x 2135 mm, three-section",
-   "description": "Straight ladder. Carry it with trigger and grip, stand it up against scaffold or a wall, let go and it stays put. Grip to climb."
-  },
-  {
-   "id": "scaffold_section",
-   "name": "Scaffold section (2 m)",
-   "category": "Access",
-   "mass_kg": 32.0,
-   "spacing_m": 1.6,
-   "ground": true,
-   "size_text": "1200 x 700 x 2000 mm steel frame",
-   "description": "Self-standing scaffold tower section with ladder rungs on both ends. Let one go above another and it locks on. Grip to climb; trigger and grip to move it."
-  },
-  {
-   "id": "scaffold_deck",
-   "name": "Scaffold deck",
-   "category": "Access",
-   "mass_kg": 11.0,
-   "spacing_m": 1.3,
-   "ground": false,
-   "size_text": "1090 x 580 x 40 mm timber board panel",
-   "description": "Drops onto a scaffold ledge and locks there. You can stand on it. Pick it up to pull it free."
-  },
-  {
-   "id": "tie_strap",
-   "name": "Tie-off strap",
-   "category": "Access",
-   "mass_kg": 0.5,
-   "spacing_m": 0.4,
-   "ground": false,
-   "size_text": "ratchet strap with hook",
-   "description": "Ties two things together so they cannot slide apart, such as a ladder to scaffold. Touch the hook to the first thing and pull the trigger, touch the second and pull again. To undo, pull the trigger with the hook at the end of a strap."
-  },
-  {
-   "id": "brick",
-   "name": "Clay brick",
-   "category": "Masonry",
-   "mass_kg": 2.6,
-   "spacing_m": 0.12,
-   "stack": true,
-   "size_text": "215 x 102.5 x 65 mm, 2.6 kg",
-   "description": "Standard clay brick. Dry-stacked it just sits; to lay it, put a bed of mortar on the brick below with the trowel and set the brick on it: it snaps into the course (half-brick bond) and sticks. Pick it up to break the joint."
-  },
-  {
-   "id": "aircrete_block",
-   "name": "Aircrete block",
-   "category": "Masonry",
-   "mass_kg": 6.6,
-   "spacing_m": 0.3,
-   "stack": true,
-   "size_text": "440 x 215 x 100 mm, 6.6 kg",
-   "description": "Lightweight building block that you can saw with the hand saw. Lay it on mortar like a brick."
-  },
-  {
-   "id": "mortar_bag",
-   "name": "Mortar mix (25 kg)",
-   "category": "Masonry",
-   "mass_kg": 25.0,
-   "spacing_m": 0.7,
-   "ground": true,
-   "size_text": "25 kg bag, mixes four buckets",
-   "description": "Dry mix. Hold it tilted over a mortar bucket to tip it in: the bucket fills (four buckets to a bag)."
-  },
-  {
-   "id": "mortar_bucket",
-   "name": "Mortar bucket",
-   "category": "Masonry",
-   "mass_kg": 24.0,
-   "spacing_m": 0.5,
-   "ground": true,
-   "size_text": "wooden bucket, about 12 trowelfuls",
-   "description": "Holds mixed mortar. Dip the trowel in and pull the trigger to load it. Gets lighter as it empties."
-  },
-  {
-   "id": "trowel",
-   "name": "Brick trowel",
-   "category": "Masonry",
-   "mass_kg": 0.4,
-   "spacing_m": 0.3,
-   "size_text": "pointing trowel",
-   "description": "Trigger with the blade in a mortar bucket loads it (a blob of mortar shows on the blade); trigger with the blade just above any face of a brick or block lays a bed of mortar there. The mortar dries in about 30 s from the moment it is laid."
-  },
-  {
-   "id": "concrete_15",
-   "name": "Rapid-set concrete (15 s)",
-   "category": "Masonry",
-   "mass_kg": 40.0,
-   "spacing_m": 0.75,
-   "ground": true,
-   "size_text": "15 litre bucket, sets 15 s after pouring",
-   "description": "Sets 15 seconds after you pour it into a mould. The bucket keeps as long as you like until then. Fastest to build with, hardest to pour in time."
-  },
-  {
-   "id": "concrete_20",
-   "name": "Fast-set concrete (20 s)",
-   "category": "Masonry",
-   "mass_kg": 40.0,
-   "spacing_m": 0.75,
-   "ground": true,
-   "size_text": "15 litre bucket, sets 20 s after pouring",
-   "description": "Sets 20 seconds after pouring. Quick, but you have to get on with it."
-  },
-  {
-   "id": "concrete_30",
-   "name": "Standard concrete (30 s)",
-   "category": "Masonry",
-   "mass_kg": 40.0,
-   "spacing_m": 0.75,
-   "ground": true,
-   "size_text": "15 litre bucket, sets 30 s after pouring",
-   "description": "Sets 30 seconds after pouring: time to push something into it and level it off."
-  },
-  {
-   "id": "concrete_40",
-   "name": "Slow-set concrete (40 s)",
-   "category": "Masonry",
-   "mass_kg": 40.0,
-   "spacing_m": 0.75,
-   "ground": true,
-   "size_text": "15 litre bucket, sets 40 s after pouring",
-   "description": "Sets 40 seconds after pouring: the most time to work. The mould's label counts down once you pour."
-  },
-  {
-   "id": "concrete_mould",
-   "name": "Concrete mould (formwork)",
-   "category": "Masonry",
-   "mass_kg": 14.0,
-   "spacing_m": 1.2,
-   "ground": true,
-   "size_text": "800 x 500 x 120 mm, 48 litres",
-   "description": "Timber formwork. Tip a bucket of concrete over it to pour (about three buckets fill it). While the concrete is soft, things you put in sink slowly; when it sets, whatever is in it is fixed there for good. The colour goes from dark and wet to pale grey as it sets."
-  },
-  {
-   "id": "clamp",
-   "name": "G-clamp",
-   "category": "Tools",
-   "mass_kg": 0.9,
-   "spacing_m": 0.3,
-   "size_text": "150 mm throat",
-   "description": "Let it go with its jaws round one or two pieces and it grips them (two pieces are held together exactly as they are; one piece or the bench is held to the clamp). Pick the clamp up to let go."
-  },
-  {
-   "id": "hand_plane",
-   "name": "Hand plane (No. 4)",
-   "category": "Tools",
-   "mass_kg": 1.6,
-   "spacing_m": 0.4,
-   "size_text": "330 mm bench plane",
-   "description": "Hold the trigger with the sole flat on timber and push it forward: every few centimetres it takes a thin shaving (about 0.8 mm), so the wood gets thinner, smoother and paler."
-  },
-  {
-   "id": "mitre_saw",
-   "name": "Mitre saw (chop saw)",
-   "category": "Power tools",
-   "mass_kg": 14.0,
-   "spacing_m": 1.0,
-   "ground": true,
-   "size_text": "250 mm blade, mains",
-   "description": "Put it on the bench, lay timber on the table against the fence, and with your hand on the handle (without gripping) pull the trigger: the blade comes down and cuts at the set angle. B / Y steps the angle 0, 15, 22.5, 30, 45 left and right. Cuts up to about 24 cm wide, 11 cm deep."
-  },
-  {
-   "id": "tool_cart",
-   "name": "Tool cart",
-   "category": "Equipment",
-   "mass_kg": 22.0,
-   "spacing_m": 1.6,
-   "ground": true,
-   "size_text": "1270 x 750 mm, two trays",
-   "description": "A wheeled cart: load it up, grab it and pull. It stays on the ground and rolls after your hand however heavy the load. The load does not count against your hand."
-  },
-  {
-   "id": "hand_truck",
-   "name": "Hand truck",
-   "category": "Equipment",
-   "mass_kg": 14.0,
-   "spacing_m": 1.0,
-   "ground": true,
-   "size_text": "590 x 700 x 1400 mm",
-   "description": "Stand sacks, buckets or bricks on the toe plate against the frame, grab and pull: it rolls after your hand."
-  },
-  {
-   "id": "rebar_1m2",
-   "name": "Rebar 12 mm (1.2 m)",
-   "category": "Masonry",
-   "mass_kg": 1.07,
-   "spacing_m": 0.12,
-   "stack": true,
-   "size_text": "12 mm ribbed steel, 1.2 m",
-   "description": "Lay it in a concrete mould while the concrete is soft: it is cast in when the slab sets, and a slab with two or more bars is reinforced."
-  },
-  {
-   "id": "rebar_2m4",
-   "name": "Rebar 12 mm (2.4 m)",
-   "category": "Masonry",
-   "mass_kg": 2.14,
-   "spacing_m": 0.12,
-   "stack": true,
-   "size_text": "12 mm ribbed steel, 2.4 m",
-   "description": "The long bar. Lay it in a mould while the concrete is soft to reinforce the slab."
-  },
-  {
-   "id": "safety_helmet",
-   "name": "Hard hat",
-   "category": "Safety",
-   "mass_kg": 0.4,
-   "spacing_m": 0.4,
-   "size_text": "orange, premade model",
-   "description": "Wear it (bring it to your head) so timber that falls or is thrown onto your head only gives a clonk. Reach up and grip to take it off."
-  },
-  {
-   "id": "safety_goggles",
-   "name": "Safety goggles",
-   "category": "Safety",
-   "mass_kg": 0.15,
-   "spacing_m": 0.3,
-   "size_text": "clear lens, premade model",
-   "description": "Wear them to cut the white flash from grinder sparks and chips to almost nothing."
-  },
-  {
-   "id": "safety_ear",
-   "name": "Ear defenders",
-   "category": "Safety",
-   "mass_kg": 0.2,
-   "spacing_m": 0.3,
-   "size_text": "premade model",
-   "description": "Wear them and loud tools muffle your hearing a quarter as much."
-  },
-  {
-   "id": "safety_mask",
-   "name": "Dust mask",
-   "category": "Safety",
-   "mass_kg": 0.05,
-   "spacing_m": 0.25,
-   "size_text": "FFP2 style",
-   "description": "Wear it and sawdust haze barely reaches you. Sweeping without one stirs up a cloud."
-  },
-  {
-   "id": "safety_gloves",
-   "name": "Work gloves",
-   "category": "Safety",
-   "mass_kg": 0.15,
-   "spacing_m": 0.3,
-   "size_text": "leather palms",
-   "description": "Put them on by bringing them to your other hand. No splinters from rough timber, and a saw kickback jolts you half as much."
-  },
-  {
-   "id": "broom",
-   "name": "Yard broom",
-   "category": "Safety",
-   "mass_kg": 0.9,
-   "spacing_m": 0.5,
-   "size_text": "1.4 m, 40 cm head",
-   "description": "Brush the head along the floor to clear sawdust. It stirs dust into the air, so wear a dust mask. Sawdust builds up wherever you cut, sand or plane wood."
-  },
-  {
-   "id": "blade_circular",
-   "name": "Circular saw blade 190 mm",
-   "category": "Power tools",
-   "mass_kg": 0.25,
-   "spacing_m": 0.25,
-   "size_text": "new, sharp",
-   "description": "Touch it, held, to the circular saw's blade to swap blades. The old blade becomes a spare."
-  },
-  {
-   "id": "blade_jigsaw",
-   "name": "Jigsaw blade",
-   "category": "Power tools",
-   "mass_kg": 0.03,
-   "spacing_m": 0.1,
-   "size_text": "new, sharp",
-   "description": "Touch it, held, to the jigsaw's blade to swap. Worn blades slow the cut."
-  },
-  {
-   "id": "blade_mitre",
-   "name": "Mitre saw blade 250 mm",
-   "category": "Power tools",
-   "mass_kg": 0.3,
-   "spacing_m": 0.3,
-   "size_text": "new, sharp",
-   "description": "Touch it, held, to the mitre saw's blade to swap. A dull blade chops more slowly."
-  },
-  {
-   "id": "sharpening_stone",
-   "name": "Sharpening stone",
-   "category": "Tools",
-   "mass_kg": 0.35,
-   "spacing_m": 0.3,
-   "size_text": "200 x 60 mm whetstone",
-   "description": "Rub it along a hand saw's teeth or a drill bit to bring the edge back."
-  },
-  {
-   "id": "joist_hanger",
-   "name": "Joist hanger 47 x 100",
-   "category": "Fasteners",
-   "mass_kg": 0.35,
-   "spacing_m": 0.2,
-   "size_text": "2 mm galvanised, for a 4x2",
-   "description": "Seat a joist end in it with the wings flat on the beam face, then nail through the wings into the beam and through the sides into the joist. Carries the joist without nails in its end grain."
-  },
-  {
-   "id": "angle_bracket",
-   "name": "Angle bracket 60 x 60 x 40",
-   "category": "Fasteners",
-   "mass_kg": 0.12,
-   "spacing_m": 0.15,
-   "size_text": "2 mm galvanised",
-   "description": "Nail one leg to each piece to hold a corner square, stud to plate, or post to base."
-  },
-  {
-   "id": "strap_300",
-   "name": "Restraint strap 25 x 300",
-   "category": "Fasteners",
-   "mass_kg": 0.12,
-   "spacing_m": 0.2,
-   "size_text": "2 mm galvanised, 300 mm",
-   "description": "Lay it across a joint and nail it to both pieces to tie them together, for roofs and floors."
-  },
-  {
-   "id": "gusset_plate",
-   "name": "Gusset plate 100 x 150",
-   "category": "Fasteners",
-   "mass_kg": 0.23,
-   "spacing_m": 0.2,
-   "size_text": "2 mm galvanised",
-   "description": "A flat plate for butt joints and truss corners: nail it to every piece it covers."
-  },
-  {
-   "id": "nut_m6",
-   "name": "Hex nut M6",
-   "category": "Fasteners",
-   "mass_kg": 0.019000000000000003,
-   "spacing_m": 0.06,
-   "size_text": "M6, 4 mm thick",
-   "description": "Hold it at the free end of a bolt that is right through the work (after the washer) and it goes on. Tighten with the ratchet or spanner."
-  },
-  {
-   "id": "nut_m8",
-   "name": "Hex nut M8",
-   "category": "Fasteners",
-   "mass_kg": 0.022,
-   "spacing_m": 0.06,
-   "size_text": "M8, 6 mm thick",
-   "description": "Hold it at the free end of a bolt that is right through the work (after the washer) and it goes on. Tighten with the ratchet or spanner."
-  },
-  {
-   "id": "nut_m10",
-   "name": "Hex nut M10",
-   "category": "Fasteners",
-   "mass_kg": 0.025,
-   "spacing_m": 0.06,
-   "size_text": "M10, 8 mm thick",
-   "description": "Hold it at the free end of a bolt that is right through the work (after the washer) and it goes on. Tighten with the ratchet or spanner."
-  },
-  {
-   "id": "washer_m6",
-   "name": "Washer M6",
-   "category": "Fasteners",
-   "mass_kg": 0.011,
-   "spacing_m": 0.05,
-   "size_text": "M6, 1.6 mm",
-   "description": "Fits on a bolt's free end before the nut. Without one the nut bites into the wood and holds 30% less."
-  },
-  {
-   "id": "washer_m8",
-   "name": "Washer M8",
-   "category": "Fasteners",
-   "mass_kg": 0.013000000000000001,
-   "spacing_m": 0.05,
-   "size_text": "M8, 1.6 mm",
-   "description": "Fits on a bolt's free end before the nut. Without one the nut bites into the wood and holds 30% less."
-  },
-  {
-   "id": "washer_m10",
-   "name": "Washer M10",
-   "category": "Fasteners",
-   "mass_kg": 0.015,
-   "spacing_m": 0.05,
-   "size_text": "M10, 1.6 mm",
-   "description": "Fits on a bolt's free end before the nut. Without one the nut bites into the wood and holds 30% less."
-  },
-  {
-   "id": "ratchet",
-   "name": "Ratchet and socket set",
-   "category": "Tools",
-   "mass_kg": 0.7,
-   "spacing_m": 0.4,
-   "size_text": "3/8 inch, sockets 10 / 13 / 17 mm",
-   "description": "Hold the trigger with the socket on a nut to ratchet it tighter (about 3 turns a second); B / Y loosens, and backing a nut right off lets it fall. With the socket on a bolt head and no nut, B / Y pulls the bolt out."
-  },
-  {
-   "id": "spanner",
-   "name": "Combination spanner 10-19 mm",
-   "category": "Tools",
-   "mass_kg": 0.35,
-   "spacing_m": 0.35,
-   "size_text": "open and ring ends",
-   "description": "Same job as the ratchet but slower (about 1.2 turns a second): work it by hand over a nut."
-  },
-  {
-   "id": "paint_white",
-   "name": "Paint tin (white)",
-   "category": "Tools",
-   "mass_kg": 5.5,
-   "spacing_m": 0.35,
-   "size_text": "5 litres, about 20 dips",
-   "description": "Dip the roller's sleeve in to load it.",
-   "ground": true
-  },
-  {
-   "id": "paint_red",
-   "name": "Paint tin (red)",
-   "category": "Tools",
-   "mass_kg": 5.5,
-   "spacing_m": 0.35,
-   "size_text": "5 litres, about 20 dips",
-   "description": "Dip the roller's sleeve in to load it.",
-   "ground": true
-  },
-  {
-   "id": "paint_blue",
-   "name": "Paint tin (blue)",
-   "category": "Tools",
-   "mass_kg": 5.5,
-   "spacing_m": 0.35,
-   "size_text": "5 litres, about 20 dips",
-   "description": "Dip the roller's sleeve in to load it.",
-   "ground": true
-  },
-  {
-   "id": "paint_green",
-   "name": "Paint tin (green)",
-   "category": "Tools",
-   "mass_kg": 5.5,
-   "spacing_m": 0.35,
-   "size_text": "5 litres, about 20 dips",
-   "description": "Dip the roller's sleeve in to load it.",
-   "ground": true
-  },
-  {
-   "id": "paint_yellow",
-   "name": "Paint tin (yellow)",
-   "category": "Tools",
-   "mass_kg": 5.5,
-   "spacing_m": 0.35,
-   "size_text": "5 litres, about 20 dips",
-   "description": "Dip the roller's sleeve in to load it.",
-   "ground": true
-  },
-  {
-   "id": "paint_black",
-   "name": "Paint tin (black)",
-   "category": "Tools",
-   "mass_kg": 5.5,
-   "spacing_m": 0.35,
-   "size_text": "5 litres, about 20 dips",
-   "description": "Dip the roller's sleeve in to load it.",
-   "ground": true
-  },
-  {
-   "id": "paint_roller",
-   "name": "Paint roller",
-   "category": "Tools",
-   "mass_kg": 0.35,
-   "spacing_m": 0.3,
-   "size_text": "180 mm sleeve",
-   "description": "Dip it in a tin, then hold the trigger and roll it over a piece: every piece you roll over gets painted. A full load covers about a third of a square metre. An overloaded roller drips on vertical surfaces. Paint stays on through cuts."
-  },
-  {
-   "id": "rope",
-   "name": "Rope 3 m",
-   "category": "Tools",
-   "mass_kg": 1.0,
-   "spacing_m": 0.4,
-   "size_text": "12 segments, ties with a pin joint",
-   "description": "Grab any part of it. Hold an END and pull the trigger while it touches something to tie it there; pull the trigger on a tied end to untie. Hang weights from scaffold, sling a load, or lash two things together. It takes one object slot but twelve physics bodies, so use it sparingly."
-  },
-  {
-   "id": "bit_case",
-   "name": "Drill bit case",
-   "category": "Power tools",
-   "mass_kg": 0.7,
-   "spacing_m": 0.4,
-   "size_text": "7 bits: 3, 4, 6, 8, 10 mm, PH2, hex",
-   "description": "Hold the drill over it pointing down and touch the chuck to the top of the bit you want: it swaps into the chuck and the old bit goes back to its own slot, with its wear. A loose bit touched to its own empty slot stows itself."
-  }
- ],
- "fasteners": [
-  {
-   "id": "nail_50",
-   "name": "Round wire nail 50 x 2.8 mm",
-   "kind": "nail",
-   "length_mm": 50,
-   "diameter_mm": 2.8,
-   "head_mm": 6.0,
-   "shear_n": 380,
-   "withdrawal_n": 130,
-   "pitch_mm": 0,
-   "mass_g": 2.4
-  },
-  {
-   "id": "nail_75",
-   "name": "Round wire nail 75 x 3.1 mm",
-   "kind": "nail",
-   "length_mm": 75,
-   "diameter_mm": 3.1,
-   "head_mm": 6.6,
-   "shear_n": 520,
-   "withdrawal_n": 210,
-   "pitch_mm": 0,
-   "mass_g": 4.5
-  },
-  {
-   "id": "screw_4x40",
-   "name": "Wood screw 4.0 x 40 mm",
-   "kind": "screw",
-   "length_mm": 40,
-   "diameter_mm": 4.0,
-   "head_mm": 8.0,
-   "shear_n": 650,
-   "withdrawal_n": 750,
-   "pitch_mm": 1.75,
-   "mass_g": 4.0
-  },
-  {
-   "id": "screw_5x60",
-   "name": "Decking screw 5.0 x 60 mm",
-   "kind": "screw",
-   "length_mm": 60,
-   "diameter_mm": 5.0,
-   "head_mm": 10.0,
-   "shear_n": 950,
-   "withdrawal_n": 1150,
-   "pitch_mm": 2.3,
-   "mass_g": 9.0
-  },
-  {
-   "id": "screw_35x35",
-   "name": "Drywall screw 3.5 x 35 mm",
-   "kind": "screw",
-   "length_mm": 35,
-   "diameter_mm": 3.5,
-   "head_mm": 7.0,
-   "shear_n": 400,
-   "withdrawal_n": 450,
-   "pitch_mm": 1.5,
-   "mass_g": 3.0
-  },
-  {
-   "id": "screw_3x25",
-   "name": "Wood screw 3.0 x 25 mm",
-   "kind": "screw",
-   "length_mm": 25,
-   "diameter_mm": 3.0,
-   "head_mm": 6.0,
-   "shear_n": 380,
-   "withdrawal_n": 430,
-   "pitch_mm": 1.35,
-   "mass_g": 1.6
-  },
-  {
-   "id": "screw_45x50",
-   "name": "Chipboard screw 4.5 x 50 mm",
-   "kind": "screw",
-   "length_mm": 50,
-   "diameter_mm": 4.5,
-   "head_mm": 9.0,
-   "shear_n": 800,
-   "withdrawal_n": 900,
-   "pitch_mm": 2.0,
-   "mass_g": 6.0
-  },
-  {
-   "id": "screw_5x80",
-   "name": "Decking screw 5.0 x 80 mm",
-   "kind": "screw",
-   "length_mm": 80,
-   "diameter_mm": 5.0,
-   "head_mm": 10.0,
-   "shear_n": 980,
-   "withdrawal_n": 1500,
-   "pitch_mm": 2.3,
-   "mass_g": 11.0
-  },
-  {
-   "id": "screw_6x120",
-   "name": "Framing screw 6.0 x 120 mm",
-   "kind": "screw",
-   "length_mm": 120,
-   "diameter_mm": 6.0,
-   "head_mm": 12.0,
-   "shear_n": 1500,
-   "withdrawal_n": 2000,
-   "pitch_mm": 2.7,
-   "mass_g": 24.0
-  },
-  {
-   "id": "lag_8x80",
-   "name": "Lag screw 8 x 80 mm",
-   "kind": "screw",
-   "length_mm": 80,
-   "diameter_mm": 8.0,
-   "head_mm": 13.0,
-   "shear_n": 2100,
-   "withdrawal_n": 2600,
-   "pitch_mm": 3.2,
-   "mass_g": 32.0,
-   "head_style": "hex",
-   "drive": "hex",
-   "needs_power": true,
-   "needs_pilot": true
-  },
-  {
-   "id": "lag_10x120",
-   "name": "Lag screw 10 x 120 mm",
-   "kind": "screw",
-   "length_mm": 120,
-   "diameter_mm": 10.0,
-   "head_mm": 17.0,
-   "shear_n": 3200,
-   "withdrawal_n": 3800,
-   "pitch_mm": 3.8,
-   "mass_g": 70.0,
-   "head_style": "hex",
-   "drive": "hex",
-   "needs_power": true,
-   "needs_pilot": true
-  },
-  {
-   "id": "lag_10x200",
-   "name": "Lag screw 10 x 200 mm",
-   "kind": "screw",
-   "length_mm": 200,
-   "diameter_mm": 10.0,
-   "head_mm": 17.0,
-   "shear_n": 3200,
-   "withdrawal_n": 5500,
-   "pitch_mm": 3.8,
-   "mass_g": 115.0,
-   "head_style": "hex",
-   "drive": "hex",
-   "needs_power": true,
-   "needs_pilot": true
-  },
-  {
-   "id": "lag_12x200",
-   "name": "Lag screw 12 x 200 mm",
-   "kind": "screw",
-   "length_mm": 200,
-   "diameter_mm": 12.0,
-   "head_mm": 19.0,
-   "shear_n": 4500,
-   "withdrawal_n": 6500,
-   "pitch_mm": 4.4,
-   "mass_g": 170.0,
-   "head_style": "hex",
-   "drive": "hex",
-   "needs_power": true,
-   "needs_pilot": true
-  },
-  {
-   "id": "lag_12x300",
-   "name": "Lag screw 12 x 300 mm",
-   "kind": "screw",
-   "length_mm": 300,
-   "diameter_mm": 12.0,
-   "head_mm": 19.0,
-   "shear_n": 4500,
-   "withdrawal_n": 8500,
-   "pitch_mm": 4.4,
-   "mass_g": 255.0,
-   "head_style": "hex",
-   "drive": "hex",
-   "needs_power": true,
-   "needs_pilot": true
-  },
-  {
-   "id": "bolt_m6x80",
-   "name": "Hex bolt M6 x 80 mm",
-   "kind": "bolt",
-   "length_mm": 80,
-   "diameter_mm": 6.0,
-   "head_mm": 10.0,
-   "shear_n": 3500,
-   "withdrawal_n": 4500,
-   "pitch_mm": 1.0,
-   "mass_g": 30.0,
-   "head_style": "hex",
-   "drive": "hex"
-  },
-  {
-   "id": "bolt_m8x100",
-   "name": "Hex bolt M8 x 100 mm",
-   "kind": "bolt",
-   "length_mm": 100,
-   "diameter_mm": 8.0,
-   "head_mm": 13.0,
-   "shear_n": 6000,
-   "withdrawal_n": 8000,
-   "pitch_mm": 1.25,
-   "mass_g": 62.0,
-   "head_style": "hex",
-   "drive": "hex"
-  },
-  {
-   "id": "bolt_m10x120",
-   "name": "Hex bolt M10 x 120 mm",
-   "kind": "bolt",
-   "length_mm": 120,
-   "diameter_mm": 10.0,
-   "head_mm": 17.0,
-   "shear_n": 9000,
-   "withdrawal_n": 12000,
-   "pitch_mm": 1.5,
-   "mass_g": 115.0,
-   "head_style": "hex",
-   "drive": "hex"
-  },
-  {
-   "id": "bolt_m10x180",
-   "name": "Hex bolt M10 x 180 mm",
-   "kind": "bolt",
-   "length_mm": 180,
-   "diameter_mm": 10.0,
-   "head_mm": 17.0,
-   "shear_n": 9000,
-   "withdrawal_n": 12000,
-   "pitch_mm": 1.5,
-   "mass_g": 165.0,
-   "head_style": "hex",
-   "drive": "hex"
-  }
- ]
+    3000,
+    3600,
+    4800,
+    6000
+  ],
+  "tools": [
+    {
+      "id": "hand_saw",
+      "name": "Hand saw (560 mm)",
+      "mass_kg": 0.5,
+      "size_text": "560 mm blade, 8 teeth per inch",
+      "description": "Crosscut and rip saw. Put the teeth in the wood with the blade upright along your line and push; the cut shows as a dark groove and a percentage. The push stroke cuts, the pull barely does. Keep it straight or it binds."
+    },
+    {
+      "id": "tape",
+      "name": "Tape measure (7.5 m)",
+      "mass_kg": 0.4,
+      "size_text": "7.5 m / 25 ft blade, locking",
+      "description": "Hold the case in one hand and pull the hook with the other. Trigger locks the blade. The reading shows on the case and at the hook, metric or imperial (Settings)."
+    },
+    {
+      "id": "pencil",
+      "name": "Carpenter's pencil",
+      "mass_kg": 0.02,
+      "size_text": "175 mm, flat",
+      "description": "Hold the trigger while touching timber to draw a persistent line. Marks travel with the wood when you cut it."
+    },
+    {
+      "id": "spirit_level",
+      "name": "Spirit level (600 mm)",
+      "mass_kg": 0.9,
+      "size_text": "600 mm, level and plumb vials",
+      "description": "The bubble moves to the high end; centred means level. Stand it upright to check plumb with the end vial."
+    },
+    {
+      "id": "workbench",
+      "name": "Workbench (1.8 m)",
+      "category": "Equipment",
+      "mass_kg": 80.0,
+      "spacing_m": 2.2,
+      "size_text": "1800 x 700 x 900 mm, vice, shelf",
+      "description": "Heavy joiner's bench with a thick top, lower shelf and a bench vice. Very heavy: drag it into place or leave it where it lands. Timber rests on it.",
+      "ground": true
+    },
+    {
+      "id": "sawhorse",
+      "name": "Sawhorse",
+      "category": "Equipment",
+      "mass_kg": 9.0,
+      "spacing_m": 1.0,
+      "size_text": "900 x 450 x 750 mm",
+      "description": "Standard trestle. Lay a bar across two of them to saw it with the offcut free to fall.",
+      "ground": true
+    },
+    {
+      "id": "hammer",
+      "name": "Claw hammer",
+      "mass_kg": 0.45,
+      "size_text": "310 mm, claw and flat face",
+      "description": "Swing it face-first at a nail head to drive the nail. Hold the trigger with the claw on a nail head and lever the hammer away to pull it. A crooked blow bends the nail."
+    },
+    {
+      "id": "screwdriver",
+      "name": "Screwdriver (Phillips)",
+      "mass_kg": 0.2,
+      "size_text": "250 mm, magnetic tip",
+      "description": "Touch a screw head with the tip and it jumps on. Press the screw to the wood, hold the trigger and turn your wrist clockwise to drive it; release the trigger and turn back to re-grip. Anticlockwise backs a screw out."
+    },
+    {
+      "id": "test_weight_10",
+      "name": "Test weight 10 kg",
+      "category": "Equipment",
+      "mass_kg": 10.0,
+      "spacing_m": 0.3,
+      "size_text": "steel block, 10 kg",
+      "description": "Steel block for load-testing. Put it on a shelf or beam and watch the joints (turn on Stress view in Settings)."
+    },
+    {
+      "id": "test_weight_25",
+      "name": "Test weight 25 kg",
+      "category": "Equipment",
+      "mass_kg": 25.0,
+      "spacing_m": 0.3,
+      "size_text": "steel block, 25 kg",
+      "description": "Steel block for load-testing structures."
+    },
+    {
+      "id": "test_weight_50",
+      "name": "Test weight 50 kg",
+      "category": "Equipment",
+      "mass_kg": 50.0,
+      "spacing_m": 0.35,
+      "size_text": "steel block, 50 kg",
+      "description": "Heavy steel block for load-testing structures."
+    },
+    {
+      "id": "power_drill",
+      "name": "Cordless drill/driver 18 V",
+      "category": "Power tools",
+      "mass_kg": 1.4,
+      "size_text": "18 V, 2 Ah, chuck, 2 speeds",
+      "description": "Fit a twist bit and hold the trigger to drill (holes stay in the wood and work as pilot holes). Fit the PH2 driver bit and it drives screws fast: touch a screw head with the bit, press it to the wood, hold the trigger. B / Y reverses. Touch a held battery to the base to swap packs. Grip the chuck with your free hand to take the bit out."
+    },
+    {
+      "id": "circular_saw",
+      "name": "Circular saw 18 V (190 mm)",
+      "category": "Power tools",
+      "mass_kg": 2.6,
+      "size_text": "190 mm blade, depth 20 / 40 / 65 mm",
+      "description": "Rest the shoe on the wood, hold the trigger and let the blade spin up, then push forward along your line. B / Y changes depth. It follows its groove; push too fast and it bogs. Start at the board's edge, with the depth at least as deep as the wood is thick, to part it."
+    },
+    {
+      "id": "jigsaw",
+      "name": "Jigsaw 18 V",
+      "category": "Power tools",
+      "mass_kg": 2.0,
+      "size_text": "80 mm blade, up to 78 mm wood",
+      "description": "Curved cuts. Rest the shoe flat on the wood, hold the trigger to spin the blade up, then steer along your line by turning the saw: it only cuts forwards, and slows in thick wood. Take the cut from one edge to another, or all the way round a shape to cut it out. Draw your line with the pencil first."
+    },
+    {
+      "id": "impact_driver",
+      "name": "Impact driver 18 V",
+      "category": "Power tools",
+      "mass_kg": 1.1,
+      "size_text": "hex bit fitted, 14 turns a second",
+      "description": "Drives screws fast. Touch a screw head with the tip to pick it up (magnetic), press it square to the wood and hold the trigger. B / Y reverses."
+    },
+    {
+      "id": "nail_gun",
+      "name": "Nail gun 18 V",
+      "category": "Power tools",
+      "mass_kg": 2.4,
+      "size_text": "60-round magazine, nails or screws",
+      "description": "Press the nose square against the wood and pull the trigger: one nail, driven flush, joining the pieces like a hammered one. Touch loose nails to the magazine on its side to reload. Recoils. B / Y changes what it fires: 50 or 75 mm nails, or collated screws (3.5 x 35, 4.0 x 40, 5.0 x 60); each type keeps its own rounds."
+    },
+    {
+      "id": "angle_grinder",
+      "name": "Angle grinder 18 V",
+      "category": "Power tools",
+      "mass_kg": 2.0,
+      "size_text": "115 mm cutting disc",
+      "description": "Spin it up and touch the disc to a nail or screw sticking out of the wood to cut it off flush (sparks). It also throws sparks off steel. Not for timber."
+    },
+    {
+      "id": "sander",
+      "name": "Orbital sander 18 V",
+      "category": "Power tools",
+      "mass_kg": 1.6,
+      "size_text": "115 mm pad",
+      "description": "Rest the pad flat on timber, hold the trigger and move it about: the wood gets smoother and paler the more you sand. Sanding stays on a piece through cuts."
+    },
+    {
+      "id": "router",
+      "name": "Router 18 V",
+      "category": "Power tools",
+      "mass_kg": 2.4,
+      "size_text": "6 mm straight bit, depth 3 / 6 / 9 mm",
+      "description": "Rest the base flat on the wood, spin the bit up and move it about: it routs a groove along your path, finished when the bit comes out of the wood. B / Y sets the depth. Slow in hard wood."
+    },
+    {
+      "id": "battery_2ah",
+      "name": "Battery pack 18 V 2 Ah",
+      "category": "Power tools",
+      "mass_kg": 0.35,
+      "spacing_m": 0.15,
+      "size_text": "18 V, 2 Ah, ~12 min of full trigger",
+      "description": "Touch a held pack to a tool's battery to swap charges. Put a flat one on the charger."
+    },
+    {
+      "id": "battery_4ah",
+      "name": "Battery pack 18 V 4 Ah",
+      "category": "Power tools",
+      "mass_kg": 0.6,
+      "spacing_m": 0.15,
+      "size_text": "18 V, 4 Ah, ~24 min of full trigger",
+      "description": "A bigger pack that lasts twice as long. Swap it in by touching it to the tool's battery."
+    },
+    {
+      "id": "charger",
+      "name": "Battery charger",
+      "category": "Power tools",
+      "mass_kg": 1.2,
+      "spacing_m": 0.3,
+      "size_text": "charges a pack in about 100 seconds",
+      "description": "Set a pack on top. It charges 1% a second."
+    },
+    {
+      "id": "bit_twist_3",
+      "name": "Drill bit 3 mm",
+      "category": "Power tools",
+      "mass_kg": 0.03,
+      "spacing_m": 0.06,
+      "size_text": "3 mm x 70 mm twist bit",
+      "description": "Touch it to the drill chuck to load it. Good for pilot holes for small screws."
+    },
+    {
+      "id": "bit_twist_4",
+      "name": "Drill bit 4 mm",
+      "category": "Power tools",
+      "mass_kg": 0.03,
+      "spacing_m": 0.06,
+      "size_text": "4 mm x 75 mm twist bit",
+      "description": "Touch it to the drill chuck to load it."
+    },
+    {
+      "id": "bit_twist_6",
+      "name": "Drill bit 6 mm",
+      "category": "Power tools",
+      "mass_kg": 0.03,
+      "spacing_m": 0.06,
+      "size_text": "6 mm x 90 mm twist bit",
+      "description": "Touch it to the drill chuck to load it."
+    },
+    {
+      "id": "bit_twist_8",
+      "name": "Drill bit 8 mm",
+      "category": "Power tools",
+      "mass_kg": 0.03,
+      "spacing_m": 0.06,
+      "size_text": "8 mm x 100 mm twist bit",
+      "description": "Touch it to the drill chuck to load it."
+    },
+    {
+      "id": "bit_twist_10",
+      "name": "Drill bit 10 mm",
+      "category": "Power tools",
+      "mass_kg": 0.05,
+      "spacing_m": 0.06,
+      "size_text": "10 mm x 120 mm twist bit",
+      "description": "Touch it to the drill chuck to load it. Pilot holes for 12 mm lag screws."
+    },
+    {
+      "id": "bit_ph2",
+      "name": "Phillips PH2 driver bit",
+      "category": "Power tools",
+      "mass_kg": 0.03,
+      "spacing_m": 0.06,
+      "size_text": "PH2 x 55 mm",
+      "description": "Fit this in the drill to drive screws."
+    },
+    {
+      "id": "bit_hex",
+      "name": "Hex socket driver bit",
+      "category": "Power tools",
+      "mass_kg": 0.06,
+      "spacing_m": 0.06,
+      "size_text": "13 / 17 / 19 mm socket x 60 mm",
+      "description": "Fit this in the drill to drive lag screws (the impact driver already has one). Drill a pilot hole first."
+    },
+    {
+      "id": "ladder_step_1m3",
+      "name": "Stepladder (1.3 m)",
+      "category": "Access",
+      "mass_kg": 9.0,
+      "spacing_m": 1.2,
+      "ground": true,
+      "size_text": "960 x 500 x 1335 mm, wooden A-frame",
+      "description": "Wooden stepladder. Grip it to climb; the top platform is flat enough to stand on. Hold the trigger while gripping to pick it up and move it. Left standing, it stays put."
+    },
+    {
+      "id": "ladder_step_1m7",
+      "name": "Stepladder (1.7 m)",
+      "category": "Access",
+      "mass_kg": 11.0,
+      "spacing_m": 1.3,
+      "ground": true,
+      "size_text": "990 x 620 x 1720 mm, wooden A-frame",
+      "description": "Taller wooden stepladder with a platform at the top. Grip to climb, trigger and grip to carry."
+    },
+    {
+      "id": "ladder_straight_2m1",
+      "name": "Straight ladder (2.1 m)",
+      "category": "Access",
+      "mass_kg": 12.0,
+      "spacing_m": 1.0,
+      "ground": true,
+      "size_text": "660 x 180 x 2135 mm, three-section",
+      "description": "Straight ladder. Carry it with trigger and grip, stand it up against scaffold or a wall, let go and it stays put. Grip to climb."
+    },
+    {
+      "id": "scaffold_section",
+      "name": "Scaffold section (2 m)",
+      "category": "Access",
+      "mass_kg": 32.0,
+      "spacing_m": 1.6,
+      "ground": true,
+      "size_text": "1200 x 700 x 2000 mm steel frame",
+      "description": "Self-standing scaffold tower section with ladder rungs on both ends. Let one go above another and it locks on. Grip to climb; trigger and grip to move it."
+    },
+    {
+      "id": "scaffold_deck",
+      "name": "Scaffold deck",
+      "category": "Access",
+      "mass_kg": 11.0,
+      "spacing_m": 1.3,
+      "ground": false,
+      "size_text": "1090 x 580 x 40 mm timber board panel",
+      "description": "Drops onto a scaffold ledge and locks there. You can stand on it. Pick it up to pull it free."
+    },
+    {
+      "id": "tie_strap",
+      "name": "Tie-off strap",
+      "category": "Access",
+      "mass_kg": 0.5,
+      "spacing_m": 0.4,
+      "ground": false,
+      "size_text": "ratchet strap with hook",
+      "description": "Ties two things together so they cannot slide apart, such as a ladder to scaffold. Touch the hook to the first thing and pull the trigger, touch the second and pull again. To undo, pull the trigger with the hook at the end of a strap."
+    },
+    {
+      "id": "concrete_15",
+      "name": "Rapid-set concrete (15 s)",
+      "category": "Concrete",
+      "mass_kg": 40.0,
+      "spacing_m": 0.75,
+      "ground": true,
+      "size_text": "15 litre bucket, sets 15 s after pouring",
+      "description": "Sets 15 seconds after you pour it into a mould. The bucket keeps as long as you like until then. Fastest to build with, hardest to pour in time."
+    },
+    {
+      "id": "concrete_20",
+      "name": "Fast-set concrete (20 s)",
+      "category": "Concrete",
+      "mass_kg": 40.0,
+      "spacing_m": 0.75,
+      "ground": true,
+      "size_text": "15 litre bucket, sets 20 s after pouring",
+      "description": "Sets 20 seconds after pouring. Quick, but you have to get on with it."
+    },
+    {
+      "id": "concrete_30",
+      "name": "Standard concrete (30 s)",
+      "category": "Concrete",
+      "mass_kg": 40.0,
+      "spacing_m": 0.75,
+      "ground": true,
+      "size_text": "15 litre bucket, sets 30 s after pouring",
+      "description": "Sets 30 seconds after pouring: time to push something into it and level it off."
+    },
+    {
+      "id": "concrete_40",
+      "name": "Slow-set concrete (40 s)",
+      "category": "Concrete",
+      "mass_kg": 40.0,
+      "spacing_m": 0.75,
+      "ground": true,
+      "size_text": "15 litre bucket, sets 40 s after pouring",
+      "description": "Sets 40 seconds after pouring: the most time to work. The mould's label counts down once you pour."
+    },
+    {
+      "id": "concrete_mould",
+      "name": "Concrete mould (formwork)",
+      "category": "Concrete",
+      "mass_kg": 14.0,
+      "spacing_m": 1.2,
+      "ground": true,
+      "size_text": "800 x 500 x 120 mm, 48 litres",
+      "description": "Timber formwork. Tip a bucket of concrete over it to pour (about three buckets fill it). While the concrete is soft, things you put in sink slowly; when it sets, whatever is in it is fixed there for good. The colour goes from dark and wet to pale grey as it sets."
+    },
+    {
+      "id": "clamp",
+      "name": "G-clamp",
+      "category": "Tools",
+      "mass_kg": 0.9,
+      "spacing_m": 0.3,
+      "size_text": "150 mm throat",
+      "description": "Let it go with its jaws round one or two pieces and it grips them (two pieces are held together exactly as they are; one piece or the bench is held to the clamp). Pick the clamp up to let go."
+    },
+    {
+      "id": "hand_plane",
+      "name": "Hand plane (No. 4)",
+      "category": "Tools",
+      "mass_kg": 1.6,
+      "spacing_m": 0.4,
+      "size_text": "330 mm bench plane",
+      "description": "Hold the trigger with the sole flat on timber and push it forward: every few centimetres it takes a thin shaving (about 0.8 mm), so the wood gets thinner, smoother and paler."
+    },
+    {
+      "id": "mitre_saw",
+      "name": "Mitre saw (chop saw)",
+      "category": "Power tools",
+      "mass_kg": 14.0,
+      "spacing_m": 1.0,
+      "ground": true,
+      "size_text": "250 mm blade, mains",
+      "description": "Put it on the bench, lay timber on the table against the fence, and with your hand on the handle (without gripping) pull the trigger: the blade comes down and cuts at the set angle. B / Y steps the angle 0, 15, 22.5, 30, 45 left and right. Cuts up to about 24 cm wide, 11 cm deep."
+    },
+    {
+      "id": "tool_cart",
+      "name": "Tool cart",
+      "category": "Equipment",
+      "mass_kg": 22.0,
+      "spacing_m": 1.6,
+      "ground": true,
+      "size_text": "1270 x 750 mm, two trays",
+      "description": "A wheeled cart: load it up, grab it and pull. It stays on the ground and rolls after your hand however heavy the load. The load does not count against your hand."
+    },
+    {
+      "id": "hand_truck",
+      "name": "Hand truck",
+      "category": "Equipment",
+      "mass_kg": 14.0,
+      "spacing_m": 1.0,
+      "ground": true,
+      "size_text": "590 x 700 x 1400 mm",
+      "description": "Stand sacks, buckets or bundles of timber on the toe plate against the frame, grab and pull: it rolls after your hand."
+    },
+    {
+      "id": "rebar_1m2",
+      "name": "Rebar 12 mm (1.2 m)",
+      "category": "Concrete",
+      "mass_kg": 1.07,
+      "spacing_m": 0.12,
+      "stack": true,
+      "size_text": "12 mm ribbed steel, 1.2 m",
+      "description": "Lay it in a concrete mould while the concrete is soft: it is cast in when the slab sets, and a slab with two or more bars is reinforced."
+    },
+    {
+      "id": "rebar_2m4",
+      "name": "Rebar 12 mm (2.4 m)",
+      "category": "Concrete",
+      "mass_kg": 2.14,
+      "spacing_m": 0.12,
+      "stack": true,
+      "size_text": "12 mm ribbed steel, 2.4 m",
+      "description": "The long bar. Lay it in a mould while the concrete is soft to reinforce the slab."
+    },
+    {
+      "id": "safety_helmet",
+      "name": "Hard hat",
+      "category": "Safety",
+      "mass_kg": 0.4,
+      "spacing_m": 0.4,
+      "size_text": "orange, premade model",
+      "description": "Wear it (bring it to your head) so timber that falls or is thrown onto your head only gives a clonk. Reach up and grip to take it off."
+    },
+    {
+      "id": "safety_goggles",
+      "name": "Safety goggles",
+      "category": "Safety",
+      "mass_kg": 0.15,
+      "spacing_m": 0.3,
+      "size_text": "clear lens, premade model",
+      "description": "Wear them to cut the white flash from grinder sparks and chips to almost nothing."
+    },
+    {
+      "id": "safety_ear",
+      "name": "Ear defenders",
+      "category": "Safety",
+      "mass_kg": 0.2,
+      "spacing_m": 0.3,
+      "size_text": "premade model",
+      "description": "Wear them and loud tools muffle your hearing a quarter as much."
+    },
+    {
+      "id": "safety_mask",
+      "name": "Dust mask",
+      "category": "Safety",
+      "mass_kg": 0.05,
+      "spacing_m": 0.25,
+      "size_text": "FFP2 style",
+      "description": "Wear it and sawdust haze barely reaches you. Sweeping without one stirs up a cloud."
+    },
+    {
+      "id": "safety_gloves",
+      "name": "Work gloves",
+      "category": "Safety",
+      "mass_kg": 0.15,
+      "spacing_m": 0.3,
+      "size_text": "leather palms",
+      "description": "Put them on by bringing them to your other hand. No splinters from rough timber, and a saw kickback jolts you half as much."
+    },
+    {
+      "id": "broom",
+      "name": "Yard broom",
+      "category": "Safety",
+      "mass_kg": 0.9,
+      "spacing_m": 0.5,
+      "size_text": "1.4 m, 40 cm head",
+      "description": "Brush the head along the floor to clear sawdust. It stirs dust into the air, so wear a dust mask. Sawdust builds up wherever you cut, sand or plane wood."
+    },
+    {
+      "id": "blade_circular",
+      "name": "Circular saw blade 190 mm",
+      "category": "Power tools",
+      "mass_kg": 0.25,
+      "spacing_m": 0.25,
+      "size_text": "new, sharp",
+      "description": "Touch it, held, to the circular saw's blade to swap blades. The old blade becomes a spare."
+    },
+    {
+      "id": "blade_jigsaw",
+      "name": "Jigsaw blade",
+      "category": "Power tools",
+      "mass_kg": 0.03,
+      "spacing_m": 0.1,
+      "size_text": "new, sharp",
+      "description": "Touch it, held, to the jigsaw's blade to swap. Worn blades slow the cut."
+    },
+    {
+      "id": "blade_mitre",
+      "name": "Mitre saw blade 250 mm",
+      "category": "Power tools",
+      "mass_kg": 0.3,
+      "spacing_m": 0.3,
+      "size_text": "new, sharp",
+      "description": "Touch it, held, to the mitre saw's blade to swap. A dull blade chops more slowly."
+    },
+    {
+      "id": "sharpening_stone",
+      "name": "Sharpening stone",
+      "category": "Tools",
+      "mass_kg": 0.35,
+      "spacing_m": 0.3,
+      "size_text": "200 x 60 mm whetstone",
+      "description": "Rub it along a hand saw's teeth or a drill bit to bring the edge back."
+    },
+    {
+      "id": "joist_hanger",
+      "name": "Joist hanger 47 x 100",
+      "category": "Fasteners",
+      "mass_kg": 0.35,
+      "spacing_m": 0.2,
+      "size_text": "2 mm galvanised, for a 4x2",
+      "description": "Seat a joist end in it with the wings flat on the beam face, then nail through the wings into the beam and through the sides into the joist. Carries the joist without nails in its end grain."
+    },
+    {
+      "id": "angle_bracket",
+      "name": "Angle bracket 60 x 60 x 40",
+      "category": "Fasteners",
+      "mass_kg": 0.12,
+      "spacing_m": 0.15,
+      "size_text": "2 mm galvanised",
+      "description": "Nail one leg to each piece to hold a corner square, stud to plate, or post to base."
+    },
+    {
+      "id": "strap_300",
+      "name": "Restraint strap 25 x 300",
+      "category": "Fasteners",
+      "mass_kg": 0.12,
+      "spacing_m": 0.2,
+      "size_text": "2 mm galvanised, 300 mm",
+      "description": "Lay it across a joint and nail it to both pieces to tie them together, for roofs and floors."
+    },
+    {
+      "id": "gusset_plate",
+      "name": "Gusset plate 100 x 150",
+      "category": "Fasteners",
+      "mass_kg": 0.23,
+      "spacing_m": 0.2,
+      "size_text": "2 mm galvanised",
+      "description": "A flat plate for butt joints and truss corners: nail it to every piece it covers."
+    },
+    {
+      "id": "nut_m6",
+      "name": "Hex nut M6",
+      "category": "Fasteners",
+      "mass_kg": 0.019000000000000003,
+      "spacing_m": 0.06,
+      "size_text": "M6, 4 mm thick",
+      "description": "Hold it at the free end of a bolt that is right through the work (after the washer) and it goes on. Tighten with the ratchet or spanner."
+    },
+    {
+      "id": "nut_m8",
+      "name": "Hex nut M8",
+      "category": "Fasteners",
+      "mass_kg": 0.022,
+      "spacing_m": 0.06,
+      "size_text": "M8, 6 mm thick",
+      "description": "Hold it at the free end of a bolt that is right through the work (after the washer) and it goes on. Tighten with the ratchet or spanner."
+    },
+    {
+      "id": "nut_m10",
+      "name": "Hex nut M10",
+      "category": "Fasteners",
+      "mass_kg": 0.025,
+      "spacing_m": 0.06,
+      "size_text": "M10, 8 mm thick",
+      "description": "Hold it at the free end of a bolt that is right through the work (after the washer) and it goes on. Tighten with the ratchet or spanner."
+    },
+    {
+      "id": "washer_m6",
+      "name": "Washer M6",
+      "category": "Fasteners",
+      "mass_kg": 0.011,
+      "spacing_m": 0.05,
+      "size_text": "M6, 1.6 mm",
+      "description": "Fits on a bolt's free end before the nut. Without one the nut bites into the wood and holds 30% less."
+    },
+    {
+      "id": "washer_m8",
+      "name": "Washer M8",
+      "category": "Fasteners",
+      "mass_kg": 0.013000000000000001,
+      "spacing_m": 0.05,
+      "size_text": "M8, 1.6 mm",
+      "description": "Fits on a bolt's free end before the nut. Without one the nut bites into the wood and holds 30% less."
+    },
+    {
+      "id": "washer_m10",
+      "name": "Washer M10",
+      "category": "Fasteners",
+      "mass_kg": 0.015,
+      "spacing_m": 0.05,
+      "size_text": "M10, 1.6 mm",
+      "description": "Fits on a bolt's free end before the nut. Without one the nut bites into the wood and holds 30% less."
+    },
+    {
+      "id": "ratchet",
+      "name": "Ratchet and socket set",
+      "category": "Tools",
+      "mass_kg": 0.7,
+      "spacing_m": 0.4,
+      "size_text": "3/8 inch, sockets 10 / 13 / 17 mm",
+      "description": "Hold the trigger with the socket on a nut to ratchet it tighter (about 3 turns a second); B / Y loosens, and backing a nut right off lets it fall. With the socket on a bolt head and no nut, B / Y pulls the bolt out."
+    },
+    {
+      "id": "spanner",
+      "name": "Combination spanner 10-19 mm",
+      "category": "Tools",
+      "mass_kg": 0.35,
+      "spacing_m": 0.35,
+      "size_text": "open and ring ends",
+      "description": "Same job as the ratchet but slower (about 1.2 turns a second): work it by hand over a nut."
+    },
+    {
+      "id": "paint_white",
+      "name": "Paint tin (white)",
+      "category": "Tools",
+      "mass_kg": 5.5,
+      "spacing_m": 0.35,
+      "size_text": "5 litres, about 20 dips",
+      "description": "Dip the roller's sleeve in to load it.",
+      "ground": true
+    },
+    {
+      "id": "paint_red",
+      "name": "Paint tin (red)",
+      "category": "Tools",
+      "mass_kg": 5.5,
+      "spacing_m": 0.35,
+      "size_text": "5 litres, about 20 dips",
+      "description": "Dip the roller's sleeve in to load it.",
+      "ground": true
+    },
+    {
+      "id": "paint_blue",
+      "name": "Paint tin (blue)",
+      "category": "Tools",
+      "mass_kg": 5.5,
+      "spacing_m": 0.35,
+      "size_text": "5 litres, about 20 dips",
+      "description": "Dip the roller's sleeve in to load it.",
+      "ground": true
+    },
+    {
+      "id": "paint_green",
+      "name": "Paint tin (green)",
+      "category": "Tools",
+      "mass_kg": 5.5,
+      "spacing_m": 0.35,
+      "size_text": "5 litres, about 20 dips",
+      "description": "Dip the roller's sleeve in to load it.",
+      "ground": true
+    },
+    {
+      "id": "paint_yellow",
+      "name": "Paint tin (yellow)",
+      "category": "Tools",
+      "mass_kg": 5.5,
+      "spacing_m": 0.35,
+      "size_text": "5 litres, about 20 dips",
+      "description": "Dip the roller's sleeve in to load it.",
+      "ground": true
+    },
+    {
+      "id": "paint_black",
+      "name": "Paint tin (black)",
+      "category": "Tools",
+      "mass_kg": 5.5,
+      "spacing_m": 0.35,
+      "size_text": "5 litres, about 20 dips",
+      "description": "Dip the roller's sleeve in to load it.",
+      "ground": true
+    },
+    {
+      "id": "paint_roller",
+      "name": "Paint roller",
+      "category": "Tools",
+      "mass_kg": 0.35,
+      "spacing_m": 0.3,
+      "size_text": "180 mm sleeve",
+      "description": "Dip it in a tin, then hold the trigger and roll it over a piece: every piece you roll over gets painted. A full load covers about a third of a square metre. An overloaded roller drips on vertical surfaces. Paint stays on through cuts."
+    },
+    {
+      "id": "rope",
+      "name": "Rope 3 m",
+      "category": "Tools",
+      "mass_kg": 1.0,
+      "spacing_m": 0.4,
+      "size_text": "12 segments, ties with a pin joint",
+      "description": "Grab any part of it. Hold an END and pull the trigger while it touches something to tie it there; pull the trigger on a tied end to untie. Hang weights from scaffold, sling a load, or lash two things together. It takes one object slot but twelve physics bodies, so use it sparingly."
+    },
+    {
+      "id": "bit_case",
+      "name": "Drill bit case",
+      "category": "Power tools",
+      "mass_kg": 0.7,
+      "spacing_m": 0.4,
+      "size_text": "7 bits: 3, 4, 6, 8, 10 mm, PH2, hex",
+      "description": "Hold the drill over it pointing down and touch the chuck to the top of the bit you want: it swaps into the chuck and the old bit goes back to its own slot, with its wear. A loose bit touched to its own empty slot stows itself."
+    }
+  ],
+  "fasteners": [
+    {
+      "id": "nail_50",
+      "name": "Round wire nail 50 x 2.8 mm",
+      "kind": "nail",
+      "length_mm": 50,
+      "diameter_mm": 2.8,
+      "head_mm": 6.0,
+      "shear_n": 380,
+      "withdrawal_n": 130,
+      "pitch_mm": 0,
+      "mass_g": 2.4
+    },
+    {
+      "id": "nail_75",
+      "name": "Round wire nail 75 x 3.1 mm",
+      "kind": "nail",
+      "length_mm": 75,
+      "diameter_mm": 3.1,
+      "head_mm": 6.6,
+      "shear_n": 520,
+      "withdrawal_n": 210,
+      "pitch_mm": 0,
+      "mass_g": 4.5
+    },
+    {
+      "id": "screw_4x40",
+      "name": "Wood screw 4.0 x 40 mm",
+      "kind": "screw",
+      "length_mm": 40,
+      "diameter_mm": 4.0,
+      "head_mm": 8.0,
+      "shear_n": 650,
+      "withdrawal_n": 750,
+      "pitch_mm": 1.75,
+      "mass_g": 4.0
+    },
+    {
+      "id": "screw_5x60",
+      "name": "Decking screw 5.0 x 60 mm",
+      "kind": "screw",
+      "length_mm": 60,
+      "diameter_mm": 5.0,
+      "head_mm": 10.0,
+      "shear_n": 950,
+      "withdrawal_n": 1150,
+      "pitch_mm": 2.3,
+      "mass_g": 9.0
+    },
+    {
+      "id": "screw_35x35",
+      "name": "Drywall screw 3.5 x 35 mm",
+      "kind": "screw",
+      "length_mm": 35,
+      "diameter_mm": 3.5,
+      "head_mm": 7.0,
+      "shear_n": 400,
+      "withdrawal_n": 450,
+      "pitch_mm": 1.5,
+      "mass_g": 3.0
+    },
+    {
+      "id": "screw_3x25",
+      "name": "Wood screw 3.0 x 25 mm",
+      "kind": "screw",
+      "length_mm": 25,
+      "diameter_mm": 3.0,
+      "head_mm": 6.0,
+      "shear_n": 380,
+      "withdrawal_n": 430,
+      "pitch_mm": 1.35,
+      "mass_g": 1.6
+    },
+    {
+      "id": "screw_45x50",
+      "name": "Chipboard screw 4.5 x 50 mm",
+      "kind": "screw",
+      "length_mm": 50,
+      "diameter_mm": 4.5,
+      "head_mm": 9.0,
+      "shear_n": 800,
+      "withdrawal_n": 900,
+      "pitch_mm": 2.0,
+      "mass_g": 6.0
+    },
+    {
+      "id": "screw_5x80",
+      "name": "Decking screw 5.0 x 80 mm",
+      "kind": "screw",
+      "length_mm": 80,
+      "diameter_mm": 5.0,
+      "head_mm": 10.0,
+      "shear_n": 980,
+      "withdrawal_n": 1500,
+      "pitch_mm": 2.3,
+      "mass_g": 11.0
+    },
+    {
+      "id": "screw_6x120",
+      "name": "Framing screw 6.0 x 120 mm",
+      "kind": "screw",
+      "length_mm": 120,
+      "diameter_mm": 6.0,
+      "head_mm": 12.0,
+      "shear_n": 1500,
+      "withdrawal_n": 2000,
+      "pitch_mm": 2.7,
+      "mass_g": 24.0
+    },
+    {
+      "id": "lag_8x80",
+      "name": "Lag screw 8 x 80 mm",
+      "kind": "screw",
+      "length_mm": 80,
+      "diameter_mm": 8.0,
+      "head_mm": 13.0,
+      "shear_n": 2100,
+      "withdrawal_n": 2600,
+      "pitch_mm": 3.2,
+      "mass_g": 32.0,
+      "head_style": "hex",
+      "drive": "hex",
+      "needs_power": true,
+      "needs_pilot": true
+    },
+    {
+      "id": "lag_10x120",
+      "name": "Lag screw 10 x 120 mm",
+      "kind": "screw",
+      "length_mm": 120,
+      "diameter_mm": 10.0,
+      "head_mm": 17.0,
+      "shear_n": 3200,
+      "withdrawal_n": 3800,
+      "pitch_mm": 3.8,
+      "mass_g": 70.0,
+      "head_style": "hex",
+      "drive": "hex",
+      "needs_power": true,
+      "needs_pilot": true
+    },
+    {
+      "id": "lag_10x200",
+      "name": "Lag screw 10 x 200 mm",
+      "kind": "screw",
+      "length_mm": 200,
+      "diameter_mm": 10.0,
+      "head_mm": 17.0,
+      "shear_n": 3200,
+      "withdrawal_n": 5500,
+      "pitch_mm": 3.8,
+      "mass_g": 115.0,
+      "head_style": "hex",
+      "drive": "hex",
+      "needs_power": true,
+      "needs_pilot": true
+    },
+    {
+      "id": "lag_12x200",
+      "name": "Lag screw 12 x 200 mm",
+      "kind": "screw",
+      "length_mm": 200,
+      "diameter_mm": 12.0,
+      "head_mm": 19.0,
+      "shear_n": 4500,
+      "withdrawal_n": 6500,
+      "pitch_mm": 4.4,
+      "mass_g": 170.0,
+      "head_style": "hex",
+      "drive": "hex",
+      "needs_power": true,
+      "needs_pilot": true
+    },
+    {
+      "id": "lag_12x300",
+      "name": "Lag screw 12 x 300 mm",
+      "kind": "screw",
+      "length_mm": 300,
+      "diameter_mm": 12.0,
+      "head_mm": 19.0,
+      "shear_n": 4500,
+      "withdrawal_n": 8500,
+      "pitch_mm": 4.4,
+      "mass_g": 255.0,
+      "head_style": "hex",
+      "drive": "hex",
+      "needs_power": true,
+      "needs_pilot": true
+    },
+    {
+      "id": "bolt_m6x80",
+      "name": "Hex bolt M6 x 80 mm",
+      "kind": "bolt",
+      "length_mm": 80,
+      "diameter_mm": 6.0,
+      "head_mm": 10.0,
+      "shear_n": 3500,
+      "withdrawal_n": 4500,
+      "pitch_mm": 1.0,
+      "mass_g": 30.0,
+      "head_style": "hex",
+      "drive": "hex"
+    },
+    {
+      "id": "bolt_m8x100",
+      "name": "Hex bolt M8 x 100 mm",
+      "kind": "bolt",
+      "length_mm": 100,
+      "diameter_mm": 8.0,
+      "head_mm": 13.0,
+      "shear_n": 6000,
+      "withdrawal_n": 8000,
+      "pitch_mm": 1.25,
+      "mass_g": 62.0,
+      "head_style": "hex",
+      "drive": "hex"
+    },
+    {
+      "id": "bolt_m10x120",
+      "name": "Hex bolt M10 x 120 mm",
+      "kind": "bolt",
+      "length_mm": 120,
+      "diameter_mm": 10.0,
+      "head_mm": 17.0,
+      "shear_n": 9000,
+      "withdrawal_n": 12000,
+      "pitch_mm": 1.5,
+      "mass_g": 115.0,
+      "head_style": "hex",
+      "drive": "hex"
+    },
+    {
+      "id": "bolt_m10x180",
+      "name": "Hex bolt M10 x 180 mm",
+      "kind": "bolt",
+      "length_mm": 180,
+      "diameter_mm": 10.0,
+      "head_mm": 17.0,
+      "shear_n": 9000,
+      "withdrawal_n": 12000,
+      "pitch_mm": 1.5,
+      "mass_g": 165.0,
+      "head_style": "hex",
+      "drive": "hex"
+    }
+  ]
 }

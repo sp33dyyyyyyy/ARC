@@ -73,7 +73,7 @@ func _physics_process(dt: float) -> void:
 
 ## Puts bodies that have been nearly still for a while to sleep and drops continuous collision on slow ones.
 func _settle_idle(dt: float) -> void:
-	var bodies := get_tree().get_nodes_in_group("cuttable") + get_tree().get_nodes_in_group("masonry")
+	var bodies := get_tree().get_nodes_in_group("cuttable")
 	for n in bodies:
 		var g := n as Grabbable
 		if g == null or not is_instance_valid(g) or g.freeze or g.is_held() or g.sleeping:

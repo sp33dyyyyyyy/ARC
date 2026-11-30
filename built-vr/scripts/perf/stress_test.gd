@@ -1,6 +1,6 @@
 class_name StressTest
 extends Node
-## An on-device physics stress test: builds a brick wall, a tall stack of plywood sheets and a pile of timber right
+## An on-device physics stress test: builds a crib stack of timber offcuts, a tall stack of plywood sheets and a pile of timber right
 ## in front of you, runs for a while measuring frame rate and physics time, writes the numbers to the flight log
 ## and removes everything again. Run it from Settings in the headset, then "Save debug log" and send that file.
 
@@ -28,18 +28,16 @@ func start(parent: Node, origin: Vector3) -> int:
 	_phys_ms.clear()
 	var saved_limit := ObjectBudget.limit
 	ObjectBudget.limit = maxi(saved_limit, 400)
-	var bricks := int(40 * scale)
-	var courses := maxi(bricks / 4, 1)
+	var offcuts := int(40 * scale)
+	var courses := maxi(offcuts / 4, 1)
 	for c in courses:
 		for k in 4:
-			var b := MasonryUnit.new()
-			b.setup("brick")
-			if not ObjectBudget.try_acquire():
-				b.free()
+			var b := TimberFactory.build("c16", "4x2", 400.0)
+			if b == null:
 				continue
-			b.tree_exiting.connect(ObjectBudget.release, CONNECT_ONE_SHOT)
 			parent.add_child(b)
-			b.global_position = origin + Vector3(-1.2 + k * 0.2155 + (0.1075 if c % 2 == 1 else 0.0), 0.0325 + c * 0.0655, 0.0)
+			b.global_position = origin + Vector3(-1.2 + k * 0.1, 0.019 + c * 0.0385, 0.0)
+			b.rotation = Vector3(0, 0, 0)
 			_bodies.append(b)
 	for i in int(12 * scale):
 		var s := TimberFactory.sheet("plywood", 18.0, Vector2(1200, 600))

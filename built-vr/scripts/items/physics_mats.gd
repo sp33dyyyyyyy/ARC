@@ -2,12 +2,12 @@ class_name PhysicsMats
 extends RefCounted
 ## One shared physics material per kind of stuff: how grippy it is, how much it bounces, whether it soaks up an
 ## impact. Friction comes from data/materials.json; bounce and "absorbent" are here. Soft insulation does not bounce
-## at all, steel rings and bounces a little, brick and aircrete are dead and grippy.
+## at all, steel rings and bounces a little.
 
 const BOUNCE := {"c16": 0.05, "c24": 0.05, "cls": 0.05, "plywood": 0.04, "osb": 0.03, "mdf": 0.02, "steel": 0.10, "galv_steel": 0.08,
-	"brick": 0.04, "aircrete": 0.0, "plasterboard": 0.0, "tile": 0.10, "felt": 0.0, "wool": 0.0, "pir": 0.0}
-const ROUGH := ["aircrete", "brick", "wool", "pir", "felt", "osb"]       # grips like sandpaper against anything
-const ABSORBENT := ["wool", "pir", "felt", "plasterboard", "aircrete"]    # deadens an impact
+	"plasterboard": 0.0, "tile": 0.10, "felt": 0.0, "wool": 0.0, "pir": 0.0}
+const ROUGH := ["wool", "pir", "felt", "osb"]       # grips like sandpaper against anything
+const ABSORBENT := ["wool", "pir", "felt", "plasterboard"]    # deadens an impact
 
 static var _cache := {}
 

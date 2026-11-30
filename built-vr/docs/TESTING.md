@@ -56,7 +56,7 @@
 | Circular saw cannot outrun its cut: 4x2 crosscut at 0.5, 0.9 and 1.5 m/s with a simulated hand parts the board, blade stays within a few cm of the cut | yes (physics sim) | n/a | **not done: real pushing speed and feel** |
 | Angled cuts: circular saw at 45 and 30 degrees across a 4x2 (simulated hand) parts the board and loses only the kerf; cut length is measured along where the plane crosses the wood | yes (physics sim) | n/a | **not done: mitre and bevel cuts by hand** |
 | Saw shoes, sander pad and router plate ride up onto a board edge instead of shoving it | partly (the loose-board jigsaw sim) | n/a | not done |
-| Bricks and blocks (mass, cuttable or not), mortar bucket/bag/trowel (mortar blob on the blade, open bucket without a shell), bed laying on any face with a 30 s drying window, snapping onto a bed with half-brick bond and 10 mm joint, bonding and breaking the bond, forgiving snap reach, dipping a brick in the bucket, ghost preview and "why not" hints, bonding to a set slab, a four-course wall built by dipping, insulation sheets (mass, soft, sawable, low nail hold), masonry page | yes | n/a | **not done: how laying feels by hand, a whole wall** |
+| Insulation sheets (mass, soft, sawable, low nail hold), mineral wool and PIR on the Sheets page | yes | n/a | not done: how it feels to fit between studs |
 | Concrete: four mixes with set times 15 / 20 / 30 / 40 s (clock starts on pour, bucket keeps indefinitely, label, set state), pouring into the mould, quicker-batch rule, cast-in objects fixed and ungrabbable, soft concrete slows a falling weight | yes | n/a | **not done: pouring by hand, whether 15 s is playable** |
 | Clamp grips two boards and lets go when picked up; vice grips wood in its jaws; plane takes 0.8 mm shavings and smooths; mitre saw (square, 45 degrees, chop sequence, too wide); carts carry a load and stay on the ground; rebar reinforces a slab; plasterboard, tile and felt masses and behaviour; tile snaps onto rafters | yes | n/a | **not done: how the clamp and vice feel to use, whether the mitre saw handle area is easy to find, how the cart pulls by hand** |
 | Wrist tablet readability, pointing accuracy, scrolling, delete-by-aim | **not done** | **not done** | **not done** |
@@ -77,7 +77,7 @@ Run the suite: `bash built-vr/tests/run.sh` (exit code 1 on any failure).
 | Bolts, nuts, washers, ratchet and spanner: clearance holes, sliding through several pieces, stack and nut fit, tightening, stripping, removal, joint strength | yes | yes (rendered) | **not done: working a ratchet by hand** |
 | Paint: coats, mixing, rolling area and load, drips on vertical surfaces, paint through cuts and sanding | yes | yes (rendered) | **not done: how rolling feels; drip realism** |
 
-| Stacks of sheets and bricks, shared physics materials, thin fast objects not tunnelling, Jolt tuning | yes | n/a | **not done: how a stack feels in the hand; frame cost of 40 velocity steps on the Quest** |
+| Stacks of sheets and timber, shared physics materials, thin fast objects not tunnelling, Jolt tuning | yes | n/a | **not done: how a stack feels in the hand; frame cost of 40 velocity steps on the Quest** |
 | Two-handed carrying pivot maths | yes | n/a | **not done: carrying a long board by hand** |
 | Joint flex, creep, creak, acceleration load | yes | n/a | **not done: how a swaying frame feels** |
 | Beam sag (against the formula), bending break, squash, loads that have moved away | yes | n/a | **not done: whether the sag is easy to see** |

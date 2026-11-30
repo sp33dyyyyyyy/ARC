@@ -32,14 +32,10 @@ func run() -> void:
 	T.near(PhysicsMats.for_material("wool").bounce, 0.0, 1e-9, "insulation does not bounce")
 	T.truthy(PhysicsMats.for_material("wool").absorbent and PhysicsMats.for_material("wool").rough, "and is rough and absorbent")
 	T.truthy(PhysicsMats.for_material("steel").bounce > PhysicsMats.for_material("c16").bounce, "steel bounces a little more than wood")
-	T.truthy(PhysicsMats.for_material("brick").rough, "brick grips")
+	T.truthy(PhysicsMats.for_material("osb").rough, "OSB grips")
 	var plank := TimberFactory.build("c16", "4x2", 600.0)
 	T.truthy(plank.physics_material_override == PhysicsMats.for_material("c16", 0.85), "timber pieces use the shared material")
 	plank.free()
-	var brick := MasonryUnit.new()
-	brick.setup("brick")
-	T.truthy(brick.physics_material_override == PhysicsMats.for_material("brick"), "bricks do too")
-	brick.free()
 	var strap := Connector.build("strap_300")
 	T.truthy(strap.physics_material_override == PhysicsMats.for_material("galv_steel"), "and steel connectors")
 	strap.free()
@@ -62,28 +58,24 @@ func run() -> void:
 	T.truthy(absf(top.global_position.y - (0.009 + 11 * 0.018)) < 0.006, "and has not sunk or popped: top at %.1f mm (stack of 12 x 18 mm)" % (top.global_position.y * 1000.0))
 	for s in sheets:
 		s.free()
-	# a wall of bricks: ten courses, running bond
-	var wall: Array = []
-	for course in 10:
-		for k in 4:
-			var br := MasonryUnit.new()
-			br.setup("brick")
-			_tree.root.add_child(br)
-			var off := 0.0 if course % 2 == 0 else 0.1075
-			br.global_position = Vector3(k * 0.2155 + off, 0.0325 + course * 0.0655, 0)
-			wall.append(br)
+	# a crib of timber offcuts: ten layers, each at right angles to the one below
+	var crib: Array = []
+	for layer in 10:
+		for k in 3:
+			var t := TimberFactory.build("c16", "4x2", 600.0)
+			_tree.root.add_child(t)
+			var flat := Basis(Vector3.BACK, PI * 0.5)         # lying on its wide face, 38 mm tall, long axis along Z
+			var y := 0.019 + layer * 0.039
+			if layer % 2 == 0:
+				t.global_transform = Transform3D(flat, Vector3((k - 1) * 0.12, y, 0))
+			else:
+				t.global_transform = Transform3D(Basis(Vector3.UP, PI * 0.5) * flat, Vector3(0, y, (k - 1) * 0.12))
+			crib.append(t)
 	await _wait(216)
-	var worst := 0.0
-	for k in wall.size():
-		var br: Grabbable = wall[k]
-		var course := k / 4
-		var col := k % 4
-		var off := 0.0 if course % 2 == 0 else 0.1075
-		var want := Vector3(col * 0.2155 + off, 0.0325 + course * 0.0655, 0)
-		worst = maxf(worst, br.global_position.distance_to(want))
-	T.truthy(worst < 0.012, "a dry-stacked ten course brick wall stands (worst brick moved %.1f mm)" % (worst * 1000.0))
-	for br in wall:
-		br.free()
+	var top_t: Grabbable = crib[crib.size() - 1]
+	T.truthy(top_t.global_position.y > 0.019 + 9 * 0.039 - 0.02, "a ten layer crib of 4x2 offcuts stays up (top at %.0f mm)" % (top_t.global_position.y * 1000.0))
+	for t in crib:
+		t.free()
 
 	# ---------------- thin and fast things do not tunnel
 	var bar := TimberFactory.build("c16", "4x2", 1200.0)
