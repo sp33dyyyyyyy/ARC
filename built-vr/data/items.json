@@ -357,8 +357,8 @@
       "name": "Nail gun 18 V",
       "category": "Power tools",
       "mass_kg": 2.4,
-      "size_text": "60-round magazine, nails or screws",
-      "description": "Press the nose square against the wood and pull the trigger: one nail, driven flush, joining the pieces like a hammered one. Touch loose nails to the magazine on its side to reload. Recoils. B / Y changes what it fires: 50 or 75 mm nails, or collated screws (3.5 x 35, 4.0 x 40, 5.0 x 60); each type keeps its own rounds."
+      "size_text": "unlimited nails and screws",
+      "description": "Press the nose square against the wood and pull the trigger: one nail, driven flush, joining the pieces like a hammered one. It never runs out, so there is nothing to load. Recoils. B / Y changes what it fires: 50 or 75 mm nails, or collated screws (3.5 x 35, 4.0 x 40, 5.0 x 60)."
     },
     {
       "id": "angle_grinder",
@@ -923,10 +923,10 @@
       "id": "rope",
       "name": "Rope 3 m",
       "category": "Tools",
-      "mass_kg": 1.0,
+      "mass_kg": 6.0,
       "spacing_m": 0.4,
       "size_text": "12 segments, ties with a pin joint",
-      "description": "Grab any part of it. Hold an END and pull the trigger while it touches something to tie it there; pull the trigger on a tied end to untie. Hang weights from scaffold, sling a load, or lash two things together. It takes one object slot but twelve physics bodies, so use it sparingly."
+      "description": "Grab any part of it. Hold an END and pull the trigger while it touches something to tie it there; pull the trigger on a tied end to untie. Hang weights from scaffold, sling a load, or lash two things together. It takes one object slot but twelve physics bodies, so use it sparingly. Thick, heavy and grippy: it hardly stretches under a load."
     },
     {
       "id": "bit_case",

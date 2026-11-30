@@ -24,16 +24,27 @@ func setup(wrench_kind: String) -> void:
 	var black := ToolModels.material(Color(0.12, 0.12, 0.14), 0.2, 0.6)
 	if kind == "ratchet":
 		_head = Vector3(0, 0, -0.2)
-		ToolModels.box(self, Vector3(0.016, 0.014, 0.18), Vector3(0, 0, -0.09), chrome)           # handle
-		ToolModels.box(self, Vector3(0.034, 0.03, 0.04), Vector3(0, 0, -0.19), chrome)           # ratchet head
-		ToolModels.box(self, Vector3(0.020, 0.020, 0.025), Vector3(0, 0, -0.215), black)         # socket
-		ToolModels.box(self, Vector3(0.022, 0.018, 0.06), Vector3(0, 0, 0.0), black)             # grip
+		# Poly Haven "Ratchet Wrench" (CC0): its handle runs along +Y with the head at the top and the drive square along
+		# Z; turned so the handle runs back along +Z, the head is at -Z and the drive points up/down.
+		var rm := ToolModels.load_model("res://assets/models/ratchet_wrench/ratchet_wrench.gltf", Vector3(-90, 0, 0), Vector3.ONE, Vector3(0, 0, -0.10))
+		if rm != null:
+			add_child(rm)
+		else:
+			ToolModels.box(self, Vector3(0.016, 0.014, 0.18), Vector3(0, 0, -0.09), chrome)           # handle
+			ToolModels.box(self, Vector3(0.034, 0.03, 0.04), Vector3(0, 0, -0.19), chrome)           # ratchet head
+			ToolModels.box(self, Vector3(0.020, 0.020, 0.025), Vector3(0, 0, -0.215), black)         # socket
+			ToolModels.box(self, Vector3(0.022, 0.018, 0.06), Vector3(0, 0, 0.0), black)             # grip
 		ToolModels.collider_box(self, Vector3(0.03, 0.03, 0.26), Vector3(0, 0, -0.1))
 	else:
 		_head = Vector3(0, 0, -0.17)
-		ToolModels.box(self, Vector3(0.016, 0.006, 0.20), Vector3(0, 0, -0.08), chrome)
-		ToolModels.box(self, Vector3(0.036, 0.008, 0.04), Vector3(0, 0, -0.18), chrome)
-		ToolModels.box(self, Vector3(0.026, 0.008, 0.03), Vector3(0, 0, 0.03), chrome)
+		# Poly Haven "Combination Wrench" (CC0), scaled to 27 cm; one end open, one ring.
+		var sm := ToolModels.load_model("res://assets/models/combination_wrench/combination_wrench.gltf", Vector3.ZERO, Vector3.ONE * 0.8, Vector3(0, 0, -0.03))
+		if sm != null:
+			add_child(sm)
+		else:
+			ToolModels.box(self, Vector3(0.016, 0.006, 0.20), Vector3(0, 0, -0.08), chrome)
+			ToolModels.box(self, Vector3(0.036, 0.008, 0.04), Vector3(0, 0, -0.18), chrome)
+			ToolModels.box(self, Vector3(0.026, 0.008, 0.03), Vector3(0, 0, 0.03), chrome)
 		ToolModels.collider_box(self, Vector3(0.03, 0.012, 0.26), Vector3(0, 0, -0.08))
 	_label = ToolModels.status_label(self, Vector3(0, 0.07, -0.1))
 	add_to_group("wrenches")

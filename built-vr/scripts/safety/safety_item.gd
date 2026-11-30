@@ -2,7 +2,7 @@ class_name SafetyItem
 extends Grabbable
 ## A piece of safety kit you can pick up. Bring it to your head (gloves: to your other hand) to put it on; reach up
 ## to your head with an empty hand and grip to take the last piece off again. Models: helmet, goggles and ear
-## defenders are from the CC0 "Low Poly Construction" pack; the dust mask and gloves are built here.
+## defenders are from the CC0 "Low Poly Construction" pack; the gloves are Poly Haven "Garden Gloves 01" (CC0); the dust mask is built here.
 
 const MODELS := {
 	"helmet": {"path": "res://assets/models/low_poly_construction/helmet.glb", "scale": 0.33, "rot": Vector3.ZERO, "lift": 0.108, "box": Vector3(0.30, 0.15, 0.27)},
@@ -40,8 +40,13 @@ func setup(safety_kind: String) -> void:
 		_build_mask()
 		box = Vector3(0.14, 0.10, 0.08)
 	else:
-		_build_gloves()
-		box = Vector3(0.20, 0.05, 0.13)
+		var gm := ToolModels.load_model("res://assets/models/garden_gloves_01/garden_gloves_01.gltf", Vector3.ZERO, Vector3.ONE * 0.8, Vector3.ZERO)
+		if gm != null:      # Poly Haven "Garden Gloves 01" (CC0): a pair lying flat
+			add_child(gm)
+			box = Vector3(0.19, 0.05, 0.25)
+		else:
+			_build_gloves()
+			box = Vector3(0.20, 0.05, 0.13)
 	ToolModels.collider_box(self, box, Vector3(0, box.y * 0.5, 0))
 
 func _build_mask() -> void:

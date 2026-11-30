@@ -21,9 +21,14 @@ func _init() -> void:
 	var wood := ToolModels.material(Color(0.72, 0.55, 0.33), 0.0, 0.8)
 	var bristle := ToolModels.material(Color(0.78, 0.62, 0.25), 0.0, 1.0)
 	var block := ToolModels.material(Color(0.55, 0.38, 0.2), 0.0, 0.8)
-	ToolModels.box(self, Vector3(0.028, 1.2, 0.028), Vector3(0, 0.0, 0.0), wood)           # handle
-	ToolModels.box(self, Vector3(0.40, 0.04, 0.07), Vector3(0, -0.62, 0.0), block)         # head block
-	ToolModels.box(self, Vector3(0.38, 0.09, 0.06), Vector3(0, -0.685, 0.0), bristle)      # bristles
+	# Poly Haven "Wooden Broom" (CC0): handle along +Y, bristles at the bottom.
+	var model := ToolModels.load_model("res://assets/models/wooden_broom/wooden_broom.gltf", Vector3.ZERO, Vector3.ONE, Vector3(0, -0.608, 0))
+	if model != null:
+		add_child(model)
+	else:
+		ToolModels.box(self, Vector3(0.028, 1.2, 0.028), Vector3(0, 0.0, 0.0), wood)           # handle
+		ToolModels.box(self, Vector3(0.40, 0.04, 0.07), Vector3(0, -0.62, 0.0), block)         # head block
+		ToolModels.box(self, Vector3(0.38, 0.09, 0.06), Vector3(0, -0.685, 0.0), bristle)      # bristles
 	ToolModels.collider_box(self, Vector3(0.03, 1.2, 0.03), Vector3.ZERO)
 	ToolModels.collider_box(self, Vector3(0.40, 0.14, 0.07), Vector3(0, -0.66, 0.0))
 

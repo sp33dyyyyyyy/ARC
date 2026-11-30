@@ -43,7 +43,10 @@ static func _make(material_id: String, size_mm: Vector3) -> Grabbable:
 	elif material_id == "tile":
 		g.impact_kind = &"brick"
 	g.linear_damp = 0.08
-	g.angular_damp = 0.8
+	# a long board has a lot of swing in it: damp the spin of long, light pieces more so it settles instead of
+	# windmilling, while short blocks and heavy sheets keep the livelier feel
+	var longest := maxf(size_m.x, maxf(size_m.y, size_m.z))
+	g.angular_damp = 0.8 + 1.4 * clampf((longest - 0.6) / 1.8, 0.0, 1.0)
 	g.physics_material_override = PhysicsMats.for_material(material_id, 0.85)   # slides a little easier along the ground
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()

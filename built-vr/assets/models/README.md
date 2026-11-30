@@ -12,13 +12,14 @@
 | `assets/textures/materials/*` (plasterboard, roof tile, felt, steel: resized Poly Haven textures) | https://polyhaven.com/a/white_plaster_02 , /grey_roof_tiles , /bitumen , /rusty_metal_03 | Poly Haven | CC0 1.0 |
 | `low_poly_construction/wood_stand.glb` (sawhorse visual; converted from the pack's FBX) | https://lowpolyassets.itch.io/low-poly-construction-pack | Anker's Assets | CC0 1.0 |
 | `low_poly_construction/helmet.glb`, `goggles.glb`, `headphones.glb` (safety kit; converted from the pack's FBX) | https://lowpolyassets.itch.io/low-poly-construction-pack | Anker's Assets | CC0 1.0 |
+| `ratchet_wrench/*`, `combination_wrench/*`, `wooden_broom/*`, `garden_gloves_01/*` (1k textures) | https://polyhaven.com/a/ratchet_wrench , /combination_wrench , /wooden_broom , /garden_gloves_01 | Poly Haven | CC0 1.0 |
 | `wooden_ladder/*`, `wooden_ladder_02/*`, `ladder_sectioned_01/*` (1k textures) | https://polyhaven.com/a/wooden_ladder , /wooden_ladder_02 , /ladder_sectioned_01 | Poly Haven | CC0 1.0 |
 
 CC0 needs no attribution; it is given here for traceability. The tape measure case carries the brand text "MALAMUTE 25'" in its texture.
 Collision, mass, moving parts and behaviour are written by this project; only the visual meshes come from these files.
 
 ## Searched but not used
-Items with no suitable CC0 model found (still built from primitives, tuned in-engine): circular saw, mitre saw, rebar, jigsaw, impact driver, nail gun, angle grinder, sander, router, tie-off strap, scaffold section and deck, tool battery packs, charger, drill/driver bits, nails and screws, test weights.
+Items with no suitable CC0 model found (still built from primitives, tuned in-engine; third pass found nothing new for power tools: Poly Haven has only the drill, Sketchfab needs a login to download, Poly Pizza, Kenney and Meshy refuse automated requests from the build environment, and the OpenGameArt and itch.io power-tool models are CC-BY or poor): circular saw, mitre saw, rebar, jigsaw, impact driver, nail gun, angle grinder, sander, router, tie-off strap, scaffold section and deck, tool battery packs, charger, drill/driver bits, nails and screws, test weights.
 Checked in the second pass ("premade models for all tools") and rejected: OpenGameArt "Power Saw" (circular saw: untextured, uneven rig of duplicate copies, CC-BY-SA/GPL), "Grinder" (it is a coffee grinder, not an angle grinder), "Battery1 pack" (a plain cylinder), "Nailgun" CC-BY 3.0 (crude paintball-gun shape, parts need hand alignment), "Power Hammer" (fantasy hammer), "Metal Workbench" (a garage cabinet wall, not a bench). No free mitre/table saw, impact driver, sander, router, charger, bits, fasteners, scaffold, sawhorse, test weight, rebar or strap models were found on OpenGameArt, Poly Haven or Quaternius.
 Checked and rejected: OpenGameArt "Cordless Drill" (5.5 MB, no battery, worse than Drill 01), "Battery (for RC cars)" (a LiPo pack with wires, not a tool battery), "Vintage Dumbbell 3D" (lopsided mesh), Poly Haven `WoodenTable_03` (a drawer cabinet, not a bench).
 

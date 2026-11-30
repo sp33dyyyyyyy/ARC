@@ -10,7 +10,7 @@ extends Grabbable
 const SEGMENTS := 12
 const SEG_LEN := 0.25
 const SEG_R := 0.012
-const SEG_MASS := 0.25
+const SEG_MASS := 0.5          # 6 kg of thick rope: heavy links stretch far less under a load than light ones
 const TIE_REACH := 0.12
 
 var index := 0
@@ -29,8 +29,35 @@ func _init() -> void:
 	angular_damp = 2.0
 	impact_kind = &"soft"
 	smooth_hold = false
+	physics_material_override = _rope_material()
 	add_to_group("rope_segments")
 	_build_visual()
+
+static var _phys_mat: PhysicsMaterial
+static var _tex: ImageTexture
+
+## Rope grips (it does not slide off a beam) and does not bounce.
+static func _rope_material() -> PhysicsMaterial:
+	if _phys_mat == null:
+		_phys_mat = PhysicsMaterial.new()
+		_phys_mat.friction = 0.95
+		_phys_mat.bounce = 0.0
+		_phys_mat.absorbent = true
+	return _phys_mat
+
+## Twisted three-strand look: diagonal bands of alternating light and dark fibre, wrapped round the segment.
+static func _rope_texture() -> ImageTexture:
+	if _tex == null:
+		var img := Image.create(32, 64, false, Image.FORMAT_RGB8)
+		for y in 64:
+			for x in 32:
+				var u := fmod(float(x) / 32.0 * 3.0 + float(y) / 64.0 * 1.0, 1.0)      # three strands, one twist per 64 px
+				var band := 0.5 + 0.5 * sin(u * TAU)
+				var fibre := 0.92 + 0.08 * sin(float(y) * 1.9 + float(x) * 0.7)
+				var c := Color(0.52, 0.4, 0.24).lerp(Color(0.86, 0.74, 0.5), band) * fibre
+				img.set_pixel(x, y, Color(c.r, c.g, c.b))
+		_tex = ImageTexture.create_from_image(img)
+	return _tex
 
 func _build_visual() -> void:
 	var m := MeshInstance3D.new()
@@ -38,7 +65,11 @@ func _build_visual() -> void:
 	cm.radius = SEG_R
 	cm.height = SEG_LEN + SEG_R * 0.5
 	m.mesh = cm
-	m.material_override = ToolModels.material(Color(0.78, 0.65, 0.4), 0.0, 1.0)
+	var rm := StandardMaterial3D.new()
+	rm.albedo_texture = _rope_texture()
+	rm.uv1_scale = Vector3(1.0, 2.0, 1.0)
+	rm.roughness = 1.0
+	m.material_override = rm
 	m.rotation_degrees = Vector3(0, 0, 90)       # the capsule's length along local X
 	add_child(m)
 	var cs := CollisionShape3D.new()

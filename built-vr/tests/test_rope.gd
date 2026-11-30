@@ -82,7 +82,7 @@ func run() -> void:
 	T.truthy(hang.y > 0.4, "the weight hangs off the rope instead of dropping to the ground (y %.2f m)" % hang.y)
 	T.truthy(hang.y < 3.0, "well below the anchor")
 	T.truthy(hang.distance_to(anchor.global_position) < Rope.SEGMENTS * Rope.SEG_LEN + 0.6, "no further than a rope's length away (%f m)" % hang.distance_to(anchor.global_position))
-	T.truthy(rope.laid_length() < Rope.SEGMENTS * Rope.SEG_LEN * 1.15, "under 20 kg the rope stretches less than 15%% (%f m)" % rope.laid_length())
+	T.truthy(rope.laid_length() < Rope.SEGMENTS * Rope.SEG_LEN * 1.09, "under 20 kg the rope stretches less than 9%% (%f m)" % rope.laid_length())
 	var lowest := 99.0
 	var highest := -99.0
 	for i in 144:

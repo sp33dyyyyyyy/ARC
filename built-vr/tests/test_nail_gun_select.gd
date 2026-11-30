@@ -42,6 +42,7 @@ func run() -> void:
 	var mgr := StructureManager.new()
 	_tree.root.add_child(mgr)
 	var gun: NailGun = ToolFactory.build("nail_gun")
+	gun.infinite = false       # these tests are about the magazine, which is bottomless by default
 	gun.freeze = true
 	gun.gravity_scale = 0.0
 	_tree.root.add_child(gun)

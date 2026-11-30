@@ -18,7 +18,10 @@ static func for_material(material_id: String, friction_scale := 1.0) -> PhysicsM
 		return _cache[key]
 	var m := MaterialDB.get_material(material_id)
 	var pm := PhysicsMaterial.new()
-	pm.friction = float(m.get("friction_static", 0.5)) * friction_scale
+	# one coefficient has to do for both gripping and sliding: weight it towards static so things stay put, but let the
+	# dynamic figure pull it down a little (timber slides a bit more freely than it grips)
+	var stat := float(m.get("friction_static", 0.5))
+	pm.friction = lerpf(stat, float(m.get("friction_dynamic", stat)), 0.35) * friction_scale
 	pm.bounce = float(BOUNCE.get(material_id, 0.03))
 	pm.rough = material_id in ROUGH
 	pm.absorbent = material_id in ABSORBENT

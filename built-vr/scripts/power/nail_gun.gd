@@ -1,10 +1,10 @@
 class_name NailGun
 extends Grabbable
 ## 18 V cordless framing nailer. Press the nose square against the wood and pull the trigger: it fires one nail,
-## driven flush, and the nail joins the pieces like a hammered one. Holds 60 rounds; touch loose nails to the
-## magazine on its side to load them. **B / Y changes what it fires**: 50 or 75 mm nails, or collated screws (3.5 x 35
-## drywall, 4.0 x 40 wood, 5.0 x 60 decking). Each type keeps its own rounds when you switch away. Local frame: the
-## nose points toward -Z.
+## driven flush, and the nail joins the pieces like a hammered one. **It never runs out**: the magazine is bottomless
+## (`infinite`), so there is nothing to load. **B / Y changes what it fires**: 50 or 75 mm nails, or collated screws (3.5 x 35
+## drywall, 4.0 x 40 wood, 5.0 x 60 decking). With `infinite` off it holds 60 rounds of a type and loose ones can be
+## touched to the magazine on its side. Local frame: the nose points toward -Z.
 
 const NOSE_LOCAL := Vector3(0, 0.0, -0.21)
 const MAG_LOCAL := Vector3(0.04, -0.05, -0.06)
@@ -18,6 +18,7 @@ const SCREW_COOLDOWN_SCALE := 1.8
 
 var battery := BatteryPort.new()
 var rounds := 30
+var infinite := true         # a bottomless magazine: firing never uses a round and nothing needs loading
 var nail_id := "nail_75"
 var last_status := ""
 var _stock := {}            # rounds held for the types that are not selected right now (id -> count)
@@ -53,6 +54,8 @@ func nose_world() -> Vector3:
 
 func status_text() -> String:
 	var others := ""
+	if infinite:
+		return "18 V  %d%%\nFires %s: unlimited%s" % [battery.percent(), String(FastenerSpec.get_spec(nail_id).get("name", nail_id)), ("\n" + last_status) if last_status != "" else ""]
 	for id in FIRE_TYPES:
 		if id != nail_id and int(_stock.get(id, 0)) > 0:
 			others += "\n+ %d x %s" % [int(_stock[id]), String(FastenerSpec.get_spec(id).get("name", id))]
@@ -70,7 +73,7 @@ func select(id: String) -> bool:
 	rounds = int(_stock.get(id, 0))
 	_stock.erase(id)
 	nail_id = id
-	last_status = "Now firing %s (%d loaded)" % [String(FastenerSpec.get_spec(id).get("name", id)), rounds]
+	last_status = "Now firing %s" % String(FastenerSpec.get_spec(id).get("name", id)) if infinite else "Now firing %s (%d loaded)" % [String(FastenerSpec.get_spec(id).get("name", id)), rounds]
 	Sfx.play_at(&"click", to_global(MAG_LOCAL), 0.6, 1.3)
 	return true
 
@@ -82,7 +85,7 @@ func cycle_type() -> void:
 ## Loads a loose nail or screw of the type being fired (or any listed type into an empty magazine). Returns true if
 ## it went in. Lags, bolts and big screws are not for the gun.
 func load_nail(item: FastenerItem) -> bool:
-	if not (String(item.spec["id"]) in FIRE_TYPES) or rounds >= MAX_ROUNDS:
+	if infinite or not (String(item.spec["id"]) in FIRE_TYPES) or rounds >= MAX_ROUNDS:
 		return false
 	if rounds > 0 and item.spec["id"] != nail_id:
 		last_status = "Different fasteners in there: B / Y to switch"
@@ -102,7 +105,7 @@ func fire() -> Dictionary:
 	if not battery.has_power():
 		last_status = "Battery flat"
 		return none
-	if rounds <= 0:
+	if rounds <= 0 and not infinite:
 		last_status = "Out of %s - touch loose ones to the magazine, or B / Y for another type" % ("screws" if FastenerSpec.get_spec(nail_id)["kind"] == "screw" else "nails")
 		return none
 	var axis := -global_basis.z
@@ -123,7 +126,8 @@ func fire() -> Dictionary:
 	rec.update_visual()
 	if StructureManager.instance != null:
 		StructureManager.instance.update_fastener(rec)
-	rounds -= 1
+	if not infinite:
+		rounds -= 1
 	var is_screw: bool = spec["kind"] == "screw"
 	_cool = COOLDOWN * (SCREW_COOLDOWN_SCALE if is_screw else 1.0)
 	battery.drain(0.5 if is_screw else 0.4, 1.0)
