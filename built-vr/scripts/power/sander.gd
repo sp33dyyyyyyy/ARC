@@ -26,12 +26,8 @@ func _init() -> void:
 	add_to_group("noisy")
 	mass = 1.6
 	impact_kind = &"tool"
-	var orange := ToolModels.material(Color(1.0, 0.48, 0.1), 0.1, 0.5)
-	var black := ToolModels.material(Color(0.1, 0.1, 0.11), 0.1, 0.6)
 	_pad = ToolModels.box(self, PAD, Vector3(0, PAD.y * 0.5, 0), ToolModels.material(Color(0.25, 0.25, 0.27), 0.0, 0.9))
-	ToolModels.box(self, Vector3(0.1, 0.05, 0.1), Vector3(0, 0.037, 0), orange)             # body
-	ToolModels.box(self, Vector3(0.05, 0.05, 0.05), Vector3(0, 0.1, -0.005), black)          # palm grip
-	ToolModels.box(self, Vector3(0.05, 0.035, 0.08), Vector3(0, 0.1, 0.07), ToolModels.material(Color(1.0, 0.8, 0.1)))   # battery
+	ToolLooks.sander(self)
 	ToolModels.base_plate(self, PAD, Vector3(0, PAD.y * 0.5, 0))
 	ToolModels.collider_box(self, Vector3(0.1, 0.05, 0.1), Vector3(0, 0.037, 0))
 	ToolModels.collider_box(self, Vector3(0.05, 0.05, 0.05), Vector3(0, 0.1, -0.005))

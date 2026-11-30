@@ -12,9 +12,7 @@ func _init() -> void:
 	super._init()
 	mass = 1.2
 	smooth_hold = true
-	ToolModels.box(self, Vector3(0.16, 0.05, 0.2), Vector3.ZERO, ToolModels.material(Color(0.12, 0.12, 0.13), 0.1, 0.6))
-	ToolModels.box(self, Vector3(0.08, 0.012, 0.11), Vector3(0, 0.03, 0), ToolModels.material(Color(0.05, 0.05, 0.05)))
-	ToolModels.box(self, Vector3(0.162, 0.008, 0.202), Vector3(0, -0.012, 0), ToolModels.material(Color(1.0, 0.8, 0.1)))
+	ToolLooks.charger(self)
 	ToolModels.collider_box(self, Vector3(0.16, 0.055, 0.2), Vector3.ZERO)
 	_label = ToolModels.label(self, Vector3(0, 0.0262, 0.085), Vector3(-90, 0, 0), 0.0004, 40)
 	_label.modulate = Color(1, 1, 1)

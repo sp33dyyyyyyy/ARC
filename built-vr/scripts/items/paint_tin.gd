@@ -61,6 +61,20 @@ func setup(id: String) -> void:
 	rim.position = Vector3(0, HEIGHT, 0)
 	rim.scale = Vector3(1, 0.5, 1)
 	add_child(rim)
+	var bale := MeshInstance3D.new()          # the wire bale handle: a thin ring standing on the rim
+	var bt := TorusMesh.new()
+	bt.inner_radius = RADIUS - 0.0012
+	bt.outer_radius = RADIUS + 0.0012
+	bt.rings = 24
+	bt.ring_segments = 6
+	bale.mesh = bt
+	bale.material_override = tin
+	bale.rotation_degrees = Vector3(90, 0, 0)
+	bale.position = Vector3(0, HEIGHT, 0)
+	bale.scale = Vector3(1, 1, 0.9)
+	add_child(bale)
+	for side in [-1, 1]:                       # the ears the bale hooks into
+		ToolModels.box(self, Vector3(0.012, 0.012, 0.006), Vector3(side * (RADIUS + 0.004), HEIGHT - 0.01, 0), tin)
 	_paint = MeshInstance3D.new()
 	var pm := CylinderMesh.new()
 	pm.top_radius = RADIUS - 0.006

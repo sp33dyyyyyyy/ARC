@@ -17,8 +17,7 @@ func _init() -> void:
 	mass = 0.35
 	impact_kind = &"brick"
 	smooth_hold = false
-	ToolModels.box(self, Vector3(0.20, 0.03, 0.06), Vector3(0, 0.015, 0), ToolModels.material(Color(0.55, 0.55, 0.52), 0.0, 1.0))
-	ToolModels.box(self, Vector3(0.20, 0.006, 0.06), Vector3(0, 0.006, 0), ToolModels.material(Color(0.36, 0.34, 0.3), 0.0, 1.0))
+	ToolLooks.sharpening_stone(self)
 	ToolModels.collider_box(self, Vector3(0.20, 0.03, 0.06), Vector3(0, 0.015, 0))
 
 func _physics_process(dt: float) -> void:

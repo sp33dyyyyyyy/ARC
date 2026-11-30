@@ -46,15 +46,8 @@ func _init() -> void:
 	super._init()
 	add_to_group("noisy")
 	mass = 2.6
-	var red := ToolModels.material(Color(0.8, 0.12, 0.1), 0.1, 0.5)
-	var black := ToolModels.material(Color(0.1, 0.1, 0.11), 0.1, 0.6)
 	var steel := ToolModels.material(Color(0.75, 0.77, 0.8), 0.9, 0.3)
-	ToolModels.box(self, Vector3(0.15, 0.006, 0.27), Vector3(-0.035, 0.003, 0.02), steel)          # shoe plate
-	ToolModels.box(self, Vector3(0.09, 0.09, 0.15), Vector3(-0.075, 0.06, 0.0), red)               # motor housing
-	ToolModels.box(self, Vector3(0.016, 0.07, 0.2), Vector3(0.012, 0.05, 0.0), black)              # upper blade guard
-	ToolModels.box(self, Vector3(0.05, 0.05, 0.14), Vector3(-0.075, 0.125, 0.04), black)           # top handle
-	ToolModels.box(self, Vector3(0.045, 0.1, 0.04), Vector3(-0.075, 0.1, 0.11), black)             # rear grip
-	ToolModels.box(self, Vector3(0.06, 0.05, 0.09), Vector3(-0.075, 0.05, 0.13), ToolModels.material(Color(1.0, 0.8, 0.1)))   # battery
+	ToolLooks.circular_saw(self)
 	ToolModels.base_plate(self, Vector3(0.15, 0.006, 0.27), Vector3(-0.035, 0.003, 0.02))
 	ToolModels.collider_box(self, Vector3(0.09, 0.09, 0.15), Vector3(-0.075, 0.06, 0.0))
 	ToolModels.collider_box(self, Vector3(0.05, 0.1, 0.14), Vector3(-0.075, 0.12, 0.07))

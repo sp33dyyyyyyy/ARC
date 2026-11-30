@@ -36,13 +36,7 @@ func _init() -> void:
 	var yellow := ToolModels.material(Color(1.0, 0.8, 0.1), 0.1, 0.5)
 	var black := ToolModels.material(Color(0.1, 0.1, 0.11), 0.1, 0.6)
 	var steel := ToolModels.material(Color(0.75, 0.77, 0.8), 0.9, 0.3)
-	ToolModels.box(self, Vector3(0.05, 0.06, 0.2), Vector3(0, 0.0, -0.06), black)              # barrel housing
-	ToolModels.box(self, Vector3(0.03, 0.04, 0.05), Vector3(0, 0.0, -0.185), steel)             # nose
-	ToolModels.box(self, Vector3(0.06, 0.07, 0.07), Vector3(0, 0.0, 0.07), yellow)              # motor housing
-	ToolModels.box(self, Vector3(0.036, 0.1, 0.04), Vector3(0, -0.06, 0.05), black)             # handle
-	ToolModels.box(self, Vector3(0.05, 0.04, 0.09), Vector3(0, -0.115, 0.075), yellow)          # battery
-	var mag := ToolModels.box(self, Vector3(0.03, 0.032, 0.15), MAG_LOCAL, steel)               # magazine
-	mag.rotation_degrees.x = 12.0
+	ToolLooks.nail_gun(self)
 	ToolModels.collider_box(self, Vector3(0.05, 0.06, 0.2), Vector3(0, 0.0, -0.06))
 	ToolModels.collider_box(self, Vector3(0.03, 0.04, 0.05), Vector3(0, 0.0, -0.185))
 	ToolModels.collider_box(self, Vector3(0.06, 0.07, 0.07), Vector3(0, 0.0, 0.07))

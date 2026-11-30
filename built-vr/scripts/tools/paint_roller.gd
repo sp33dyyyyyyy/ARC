@@ -33,9 +33,7 @@ func _init() -> void:
 	impact_kind = &"tool"
 	var steel := ToolModels.material(Color(0.6, 0.62, 0.66), 0.8, 0.4)
 	var grip := ToolModels.material(Color(0.9, 0.5, 0.1), 0.0, 0.7)
-	ToolModels.box(self, Vector3(0.026, 0.026, 0.12), Vector3(0, 0, 0.0), grip)
-	ToolModels.box(self, Vector3(0.004, 0.004, 0.14), Vector3(0, 0.0, -0.12), steel)
-	ToolModels.box(self, Vector3(0.20, 0.004, 0.004), Vector3(0, 0.0, -0.19), steel)
+	ToolLooks.paint_roller(self)
 	var sleeve := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = SLEEVE_R

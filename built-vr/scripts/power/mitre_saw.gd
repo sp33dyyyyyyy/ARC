@@ -42,18 +42,15 @@ func _init() -> void:
 	var grey := ToolModels.material(Color(0.28, 0.29, 0.32), 0.4, 0.5)
 	var steel := ToolModels.material(Color(0.78, 0.8, 0.83), 0.9, 0.3)
 	var black := ToolModels.material(Color(0.1, 0.1, 0.11), 0.1, 0.6)
-	ToolModels.box(self, Vector3(0.7, TABLE_TOP, 0.5), Vector3(0, TABLE_TOP * 0.5, 0.0), grey)                 # base and table
-	ToolModels.box(self, Vector3(0.7, 0.1, 0.03), Vector3(0, TABLE_TOP + 0.05, -0.235), grey)                  # fence
-	ToolModels.box(self, Vector3(0.1, 0.22, 0.1), Vector3(0, 0.17, -0.27), green)                              # column behind
+	ToolLooks.mitre_base(self, TABLE_TOP)
 	_head = Node3D.new()
 	_head.position = Vector3(0, 0.28, -0.2)
 	add_child(_head)
-	ToolModels.box(_head, Vector3(0.12, 0.1, 0.34), Vector3(0, 0.04, 0.17), green)                             # motor and arm
-	ToolModels.box(_head, Vector3(0.03, 0.06, 0.1), Vector3(0, 0.1, 0.34), black)                              # handle
 	ToolModels.box(self, Vector3(0.02, 0.02, 0.02), HANDLE_LOCAL, black)
 	_blade = Node3D.new()
 	_blade.position = Vector3(0, -0.02, 0.2)
 	_head.add_child(_blade)
+	ToolLooks.mitre_head(_head, _blade)
 	var disc := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.125

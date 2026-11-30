@@ -35,22 +35,8 @@ func _init() -> void:
 	add_to_group("noisy")
 	mass = 2.4
 	impact_kind = &"tool"
-	var orange := ToolModels.material(Color(1.0, 0.48, 0.1), 0.1, 0.5)
-	var black := ToolModels.material(Color(0.1, 0.1, 0.11), 0.1, 0.6)
 	var steel := ToolModels.material(Color(0.75, 0.77, 0.8), 0.9, 0.3)
-	ToolModels.box(self, Vector3(0.13, 0.012, 0.13), Vector3(0, 0.006, 0), ToolModels.material(Color(0.15, 0.15, 0.17), 0.3, 0.6))   # base plate
-	var body := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.045
-	cm.bottom_radius = 0.045
-	cm.height = 0.13
-	body.mesh = cm
-	body.material_override = orange
-	body.position = Vector3(0, 0.077, 0)
-	add_child(body)
-	ToolModels.box(self, Vector3(0.03, 0.03, 0.03), Vector3(-0.075, 0.115, 0), black)      # knobs
-	ToolModels.box(self, Vector3(0.03, 0.03, 0.03), Vector3(0.075, 0.115, 0), black)
-	ToolModels.box(self, Vector3(0.05, 0.03, 0.07), Vector3(0, 0.135, 0.06), ToolModels.material(Color(1.0, 0.8, 0.1)))   # battery
+	ToolLooks.router(self)
 	ToolModels.base_plate(self, Vector3(0.13, 0.012, 0.13), Vector3(0, 0.006, 0))
 	ToolModels.collider_box(self, Vector3(0.09, 0.13, 0.09), Vector3(0, 0.077, 0))
 	_bit = ToolModels.box(self, Vector3(BIT_R * 2.0, depth_m(), BIT_R * 2.0), Vector3(0, -depth_m() * 0.5, 0), steel)

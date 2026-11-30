@@ -16,6 +16,15 @@ func setup(mass_kg: int) -> void:
 	pm.friction = 0.7
 	physics_material_override = pm
 	ToolModels.box(self, Vector3(_side, _side, _side), Vector3.ZERO, ToolModels.material(Color(0.28, 0.3, 0.33), 0.8, 0.5))
+	var handle := MeshInstance3D.new()          # a cast loop handle on top
+	var ht := TorusMesh.new()
+	ht.inner_radius = _side * 0.17
+	ht.outer_radius = _side * 0.24
+	handle.mesh = ht
+	handle.material_override = ToolModels.material(Color(0.2, 0.22, 0.25), 0.6, 0.5)
+	handle.rotation_degrees = Vector3(90, 0, 0)
+	handle.position = Vector3(0, _side * 0.5 + _side * 0.12, 0)
+	add_child(handle)
 	ToolModels.collider_box(self, Vector3(_side, _side, _side), Vector3.ZERO)
 	var l := ToolModels.label(self, Vector3(0, _side * 0.5 + 0.0005, 0), Vector3(-90, 0, 0), maxf(_side * 0.004, 0.0004), 56)
 	l.modulate = Color(1, 1, 1)

@@ -16,14 +16,7 @@ func _init() -> void:
 	for c in get_children():   # replace the screwdriver's visuals and colliders
 		if not (c is AudioStreamPlayer3D):
 			c.free()
-	var orange := ToolModels.material(Color(1.0, 0.48, 0.1), 0.1, 0.5)
-	var black := ToolModels.material(Color(0.1, 0.1, 0.11), 0.1, 0.6)
-	var steel := ToolModels.material(Color(0.75, 0.77, 0.8), 0.9, 0.3)
-	ToolModels.box(self, Vector3(0.05, 0.055, 0.12), Vector3(0, 0.03, -0.04), orange)         # head
-	ToolModels.box(self, Vector3(0.022, 0.022, 0.03), Vector3(0, 0.03, -0.115), black)         # anvil
-	ToolModels.box(self, Vector3(0.007, 0.007, 0.05), Vector3(0, 0.03, -0.145), steel)         # hex bit
-	ToolModels.box(self, Vector3(0.035, 0.1, 0.042), Vector3(0, -0.03, 0.0), black)            # handle
-	ToolModels.box(self, Vector3(0.05, 0.04, 0.085), Vector3(0, -0.095, 0.02), ToolModels.material(Color(1.0, 0.8, 0.1)))   # battery
+	ToolLooks.impact_driver(self)
 	ToolModels.collider_box(self, Vector3(0.05, 0.055, 0.12), Vector3(0, 0.03, -0.04))
 	ToolModels.collider_box(self, Vector3(0.035, 0.1, 0.042), Vector3(0, -0.03, 0.0))
 	ToolModels.collider_box(self, Vector3(0.05, 0.04, 0.085), Vector3(0, -0.095, 0.02))

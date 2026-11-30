@@ -26,14 +26,8 @@ func _init() -> void:
 	add_to_group("noisy")
 	mass = 2.0
 	impact_kind = &"tool"
-	var orange := ToolModels.material(Color(1.0, 0.48, 0.1), 0.1, 0.5)
-	var black := ToolModels.material(Color(0.1, 0.1, 0.11), 0.1, 0.6)
 	var steel := ToolModels.material(Color(0.6, 0.62, 0.66), 0.9, 0.35)
-	ToolModels.box(self, Vector3(0.06, 0.06, 0.16), Vector3(0, 0.02, 0.06), orange)             # motor body
-	ToolModels.box(self, Vector3(0.05, 0.05, 0.07), Vector3(0, 0.02, -0.06), black)             # gear head
-	ToolModels.box(self, Vector3(0.012, 0.075, 0.1), Vector3(0.008, -0.005, -0.12), black)      # guard
-	ToolModels.box(self, Vector3(0.04, 0.05, 0.08), Vector3(0, 0.02, 0.17), ToolModels.material(Color(1.0, 0.8, 0.1)))   # battery
-	ToolModels.box(self, Vector3(0.025, 0.08, 0.025), Vector3(0.0, 0.0, 0.0), black)            # side handle post
+	ToolLooks.angle_grinder(self)
 	ToolModels.collider_box(self, Vector3(0.06, 0.06, 0.16), Vector3(0, 0.02, 0.06))
 	ToolModels.collider_box(self, Vector3(0.05, 0.05, 0.07), Vector3(0, 0.02, -0.06))
 	ToolModels.collider_box(self, Vector3(0.04, 0.05, 0.08), Vector3(0, 0.02, 0.17))

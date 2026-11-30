@@ -150,6 +150,9 @@ Real recorded sound effects (CC0, see `assets/audio/README.md`), with several va
 ## Insulation (Sheets page)
 **Mineral wool batt** (1200 x 600, 50 / 100 / 150 mm) and **PIR board** (2400 x 1200, 25 / 50 / 75 / 100 mm). They are very light, soft (you cannot stand on them, they thud quietly), hold almost nothing nailed to them, and saw easily. Fit them between studs and joists.
 
+## Tool looks
+The power tools, battery packs, charger, paint roller, tie-down strap and sharpening stone now have proper silhouettes (a saw with a blade guard and D handle, a jigsaw with a swept body, a nail gun with a visible nail magazine) instead of stacked boxes. They are drawn from profiles in code, so there are no extra files and no licence to credit. Colliders are unchanged.
+
 ## Rebuilding from source
 ```
 bash built-vr/tools/setup_toolchain.sh   # Godot 4.4.1, Android SDK, export templates, JDK 17, Meta OpenXR plugin
