@@ -8,6 +8,7 @@ var spawner := Spawner.new()
 var structure: StructureManager
 var panel: WristPanel
 var safety: Safety
+var net: NetSession
 var hands := {}
 var _rig: Node3D
 var _xr_active := false
@@ -24,6 +25,12 @@ func _ready() -> void:
 	add_child(structure)
 	safety = Safety.new()
 	add_child(safety)
+	net = NetSession.new()
+	net.name = "Net"
+	net.avatar_parent = self
+	net.display_name = _player_name()
+	net.pose_provider = _local_pose
+	add_child(net)
 	add_child(BeamMonitor.new())
 	add_child(PhysicsBudget.new())
 
@@ -43,7 +50,7 @@ func _ready() -> void:
 		wrist.add_child(panel)
 		panel.position = Vector3(0.0, 0.10, -0.02)
 		panel.rotation_degrees = Vector3(-60.0, 0.0, 0.0)
-		panel.setup(spawner, self, world, rig, pointer, pointer_hand.grab_object)
+		panel.setup(spawner, self, world, rig, pointer, pointer_hand.grab_object, net)
 	else:
 		var rig := DesktopRig.new()
 		add_child(rig)
@@ -58,6 +65,26 @@ func _ready() -> void:
 	_add_help_label()
 	Quality.apply(String(Settings.get_value("quality")), get_viewport(), world)
 	Sfx.apply_volume()
+
+## The name other players see: made up once ("Builder 427") and kept.
+func _player_name() -> String:
+	var n := String(Settings.get_value("player_name"))
+	if n == "":
+		n = "Builder %d" % randi_range(100, 999)
+		Settings.set_value("player_name", n)
+		Settings.save_to()
+	return n
+
+## Where this player's head and hands are, for the other players' avatars.
+func _local_pose() -> Dictionary:
+	if _rig == null:
+		return {}
+	if _xr_active:
+		var rig := _rig as XRRig
+		return {"head": rig.head().global_transform, "left": rig.left.global_transform, "right": rig.right.global_transform}
+	var hd: Node3D = (_rig as DesktopRig).head()
+	var t := hd.global_transform
+	return {"head": t, "left": t * Transform3D(Basis.IDENTITY, Vector3(-0.25, -0.35, -0.45)), "right": t * Transform3D(Basis.IDENTITY, Vector3(0.25, -0.35, -0.45))}
 
 func _add_xr_hand(c: XRController3D) -> Hand:
 	var h := Hand.new()

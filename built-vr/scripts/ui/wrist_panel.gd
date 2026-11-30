@@ -5,11 +5,12 @@ extends Node3D
 
 const SIZE_M := Vector2(0.46, 0.345)
 const VP_SIZE := Vector2i(1280, 960)
-const RAIL := [["timber", "Timber"], ["sheets", "Sheets"], ["fasteners", "Fasteners"], ["tools", "Tools"], ["power", "Power"], ["equipment", "Bench"], ["safety", "Safety"], ["access", "Access"], ["concrete", "Concrete"], ["favourites", "Saved"], ["recents", "Recent"], ["search", "Search"], ["settings", "Settings"]]
+const RAIL := [["timber", "Timber"], ["sheets", "Sheets"], ["fasteners", "Fasteners"], ["tools", "Tools"], ["power", "Power"], ["equipment", "Bench"], ["safety", "Safety"], ["access", "Access"], ["concrete", "Concrete"], ["online", "Online"], ["favourites", "Saved"], ["recents", "Recent"], ["search", "Search"], ["settings", "Settings"]]
 
 var viewport: SubViewport
 var catalogue: CatalogueTab
 var settings_tab: SettingsTab
+var online_tab: OnlineTab
 var quad: MeshInstance3D
 
 var _spawner: Spawner
@@ -25,7 +26,7 @@ var _last_pos := Vector2.ZERO
 var _rail_buttons := {}
 var _title: Label
 
-func setup(spawner: Spawner, spawn_parent: Node3D, world: World, rig: XRRig, pointer: XRController3D, grab_fn: Callable) -> void:
+func setup(spawner: Spawner, spawn_parent: Node3D, world: World, rig: XRRig, pointer: XRController3D, grab_fn: Callable, session: NetSession = null) -> void:
 	_spawner = spawner
 	_rig = rig
 	_pointer = pointer
@@ -61,11 +62,12 @@ func setup(spawner: Spawner, spawn_parent: Node3D, world: World, rig: XRRig, poi
 	col.add_child(main)
 	var rail := VBoxContainer.new()
 	rail.custom_minimum_size = Vector2(190, 0)
-	rail.add_theme_constant_override("separation", 6)
+	rail.add_theme_constant_override("separation", 4)
 	main.add_child(rail)
 	for r in RAIL:
 		var b := UITheme.button(r[1])
-		b.custom_minimum_size.y = 48
+		b.custom_minimum_size.y = 44
+		b.add_theme_font_size_override("font_size", 24)        # fourteen of them have to fit the tablet's height
 		b.pressed.connect(show_mode.bind(r[0]))
 		rail.add_child(b)
 		_rail_buttons[r[0]] = b
@@ -92,6 +94,12 @@ func setup(spawner: Spawner, spawn_parent: Node3D, world: World, rig: XRRig, poi
 	settings_tab.setup(world, self)
 	settings_tab.visible = false
 	content.add_child(settings_tab)
+	if session != null:
+		online_tab = OnlineTab.new()
+		online_tab.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		online_tab.setup(session)
+		online_tab.visible = false
+		content.add_child(online_tab)
 	_mark_rail("timber")
 
 	quad = MeshInstance3D.new()
@@ -135,12 +143,16 @@ func set_open(on: bool) -> void:
 func show_tab(name: String) -> void:
 	catalogue.visible = name == "catalogue"
 	settings_tab.visible = name == "settings"
+	if online_tab != null:
+		online_tab.visible = name == "online"
 	catalogue.set_preview_active(_open and catalogue.visible)
 
 ## Rail button: a catalogue mode (timber, sheets, tools, favourites, recents, search) or "settings".
 func show_mode(m: String) -> void:
 	if m == "settings":
 		show_tab("settings")
+	elif m == "online" and online_tab != null:
+		show_tab("online")
 	else:
 		catalogue.set_mode(m)
 		show_tab("catalogue")

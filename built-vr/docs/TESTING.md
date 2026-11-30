@@ -83,6 +83,7 @@ Run the suite: `bash built-vr/tests/run.sh` (exit code 1 on any failure).
 | Rope: twelve segments, tying and untying, hanging a 20 kg weight, clean-up | yes | n/a | **not done: handling the rope; the Quest cost of twelve bodies** |
 | Physics budget levels, flight log, stress test, Clear all after cuts | yes | n/a | **not done: the stress test on the headset (that is the point of it)** |
 | Tool silhouettes (rendered by software GL and looked at from two angles each; collisions unchanged, all tests pass) | n/a | yes (rendered) | not done: how they look in the headset |
+| Online play: codes and PINs, hosting and joining (real ENet connections on the loopback address, host plus three joiners in one process), PIN challenge (none / wrong / right), full world, leaving, host closing, finding a world by its code over UDP, avatars following head and hands, the Online page keypad | yes | n/a | **not done: two real headsets on a real Wi-Fi (broadcast discovery may be blocked by a router; typing the address is the fallback); latency; Quest network permissions** |
 | Nail gun fastener selector, bottomless magazine (80 shots across all types, loose fasteners left alone; finite magazine behind a switch); drill bit case | yes | n/a | **not done: using them by hand** |
 
 ## Analysis pass (m16)

@@ -1,6 +1,6 @@
 # Making BUILT VR multiplayer, with private servers
 
-Nothing here is built yet. This is the plan, written against how the game works today. The model is **private servers**: you create your own world, only people you invite can join, and the world stays as you left it. There is no public lobby.
+**Status:** build order step 1 is done (headset-hosted worlds on the same Wi-Fi, a six-digit code, an optional PIN, avatars; see `scripts/net/` and the Online page). Everything after that is still plan. This is written against how the game works today. The model is **private servers**: you create your own world, only people you invite can join, and the world stays as you left it. There is no public lobby.
 
 ## What a "private server" is
 

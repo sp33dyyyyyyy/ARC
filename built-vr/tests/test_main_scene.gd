@@ -15,6 +15,9 @@ func run() -> void:
 		await tree.process_frame
 	T.truthy(main.world != null, "world created")
 	T.truthy(main.overlay != null, "stats overlay created")
+	T.truthy(main.net != null and main.net.state == NetSession.State.OFFLINE, "the online session exists and is offline until you start or join a world")
+	T.truthy(main.net.display_name.begins_with("Builder"), "with a made-up player name: %s" % main.net.display_name)
+	T.truthy(main._local_pose().has("head") and main._local_pose().has("left") and main._local_pose().has("right"), "and reports where the player's head and hands are")
 	var before := ObjectBudget.active()
 	var made: Array = main.spawner.spawn(ItemDB.catalogue_entry("timber:c16:4x2"), 2400.0, 1, main, Vector3(0, 0.5, -2))
 	T.eq(made.size(), 1, "spawner works inside the main scene")

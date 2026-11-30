@@ -25,6 +25,7 @@ const DEFAULTS := {
 	"volume": 0.8,
 	"frame_snap": true,
 	"frame_spacing_mm": 400.0,
+	"player_name": "",
 }
 
 var _values: Dictionary = DEFAULTS.duplicate()

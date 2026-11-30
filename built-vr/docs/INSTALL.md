@@ -150,6 +150,14 @@ Real recorded sound effects (CC0, see `assets/audio/README.md`), with several va
 ## Tool looks
 The power tools, battery packs, charger, tie-down strap and sharpening stone now have proper silhouettes (a saw with a blade guard and D handle, a jigsaw with a swept body, a nail gun with a visible nail magazine) instead of stacked boxes. They are drawn from profiles in code, so there are no extra files and no licence to credit. Colliders are unchanged.
 
+## Playing together (Online page)
+Up to four people on the same Wi-Fi. **Hosting is free: your headset runs the world.** Open the tablet's **Online** page.
+- **Start a world:** optionally type a **PIN** first (tap the PIN box, then the keypad; four to eight digits), then press **Start a world**. The tablet shows a six-digit **code** and your headset's **address**. Tell your friends the code (and the PIN if you set one).
+- **Join:** type the code on the keypad and press **Join**; add the PIN in the PIN box first if the world has one. Your headset looks for a world with that code on the Wi-Fi. If the Wi-Fi blocks that, type the host's **address** instead (digits and dots, from the host's tablet).
+- **What you see:** everyone else is an avatar (a coloured head with a visor, two hands and a name) that follows their real head and hands. **Loose pieces, cuts and nails are not shared yet**, so each player still has their own timber; this build is the first step (see `docs/MULTIPLAYER.md`).
+- **Privacy:** the code is never broadcast (only a scrambled tag of it); the PIN is never sent (the host sends a random challenge and your headset answers it). Closing the world drops everyone. Leaving the Online page's world does not delete anything you built.
+- Players are named "Builder 427" (made up once and kept). A fifth person is told the world is full.
+
 ## Rebuilding from source
 ```
 bash built-vr/tools/setup_toolchain.sh   # Godot 4.4.1, Android SDK, export templates, JDK 17, Meta OpenXR plugin
