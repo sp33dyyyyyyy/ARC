@@ -69,6 +69,21 @@ func click(point: Vector3) -> String:
 				best_d = d
 				best = u
 				best_f = f
+	for n in get_tree().get_nodes_in_group("concrete_moulds") if best == null else []:
+		var m := n as ConcreteMould
+		if m == null or not is_instance_valid(m) or not m.is_inside_tree() or not m.hard:
+			continue
+		var l := m.to_local(point)
+		if absf(l.x) < ConcreteMould.INTERIOR.x * 0.5 + 0.03 and absf(l.z) < ConcreteMould.INTERIOR.y * 0.5 + 0.03 and l.y > m.top_local_y() - 0.015 and l.y < m.top_local_y() + REACH * 0.6:
+			if m.bed_wet():
+				last_status = "The slab already has wet mortar"
+				return "nothing"
+			m.put_bed()
+			loaded = false
+			_blob.visible = false
+			last_status = "Mortar laid on the slab - it starts drying now"
+			Sfx.play_at(&"squish", point, 0.6, 1.2)
+			return "laid"
 	if best != null:
 		if best.bed_wet(best_f):
 			last_status = "That face already has wet mortar"

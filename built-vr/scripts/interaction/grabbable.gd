@@ -153,7 +153,7 @@ func _settle_into_place() -> void:
 		call("settle")
 	elif snap_kind != "":
 		Snap.try_lock(self)
-	elif is_in_group("masonry") and MasonryBond.try_lay(self):
+	elif is_in_group("masonry") and MasonryBond.release(self):
 		pass
 	elif is_in_group("cuttable") and Workbench.hold_in_vice(self):
 		pass

@@ -21,6 +21,7 @@ var _fill: MeshInstance3D
 var _fill_mat: StandardMaterial3D
 var _label: Label3D
 var _cast: Array = []        # bodies that were in the concrete when it set
+var slab_bed := {}           # mortar on top of the set slab: {node, age, used}
 
 func _init() -> void:
 	super._init()
@@ -60,6 +61,39 @@ func _init() -> void:
 	_label.visible = true
 	_label.text = "Concrete mould"
 	add_to_group("concrete_moulds")
+
+## Height of the top of the concrete in the mould's own space.
+func top_local_y() -> float:
+	return FLOOR + depth_m()
+
+## Mortar on the set slab's top face: the first course of a wall bonds to it. Wet for the same 30 s as any mortar.
+func bed_wet() -> bool:
+	return hard and not slab_bed.is_empty() and not slab_bed["used"] and float(slab_bed["age"]) < MasonryUnit.MORTAR_WET_S
+
+func put_bed() -> bool:
+	if not hard:
+		return false
+	if not slab_bed.is_empty() and is_instance_valid(slab_bed["node"]):
+		slab_bed["node"].queue_free()
+	var node := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(INTERIOR.x * 0.96, MasonryUnit.JOINT, INTERIOR.y * 0.96)
+	node.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/textures/masonry/mortar.jpg")
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(3, 3, 3)
+	m.albedo_color = Color(0.45, 0.45, 0.48)
+	m.roughness = 0.2
+	node.material_override = m
+	node.position = Vector3(0, top_local_y() + MasonryUnit.JOINT * 0.5, 0)
+	add_child(node)
+	slab_bed = {"node": node, "age": 0.0, "used": false}
+	return true
+
+func use_bed() -> void:
+	if not slab_bed.is_empty():
+		slab_bed["used"] = true
 
 func mouth_world() -> Vector3:
 	return to_global(Vector3(0, FLOOR + DEPTH + 0.1, 0))
@@ -157,6 +191,10 @@ func is_reinforced() -> bool:
 
 func _physics_process(dt: float) -> void:
 	super._physics_process(dt)
+	if not slab_bed.is_empty() and is_instance_valid(slab_bed["node"]):
+		slab_bed["age"] = float(slab_bed["age"]) + dt
+		var t := clampf(float(slab_bed["age"]) / MasonryUnit.MORTAR_WET_S, 0.0, 1.0)
+		((slab_bed["node"] as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = Color(0.45, 0.45, 0.48).lerp(Color(0.92, 0.92, 0.9), t)
 	if volume_l <= 0.0 or hard:
 		return
 	advance(dt)

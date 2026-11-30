@@ -12,9 +12,17 @@ const SPECS := {
 const JOINT := 0.01          # mortar joint thickness
 const MORTAR_WET_S := 30.0   # how long a bed of mortar stays workable once it is on the brick
 const BED_REACH := 0.08
+const DIP_COST := 0.04          # of a bucket: dipping a face in takes about a trowelful
+const DIP_COOLDOWN := 1.2
+const NEAR_FOR_HINT := 0.45     # a unit let go this close to other masonry says why it did not bond
 
 var unit_id := ""
 var beds: Dictionary = {}    # face (0 +X, 1 -X, 2 +Y top, 3 -Y, 4 +Z, 5 -Z) -> {node, age, used}
+var _ghost: MeshInstance3D
+var _hint: Label3D
+var _hint_left := 0.0
+var _dip_cool := 0.0
+var _ghost_tick := 0
 
 func setup(id: String) -> void:
 	unit_id = id
@@ -142,8 +150,114 @@ func use_bed(face: int) -> void:
 	if beds.has(face):
 		beds[face]["used"] = true
 
+## The face whose outward normal points most along `dir` (world), and how well (cosine).
+func face_toward(dir: Vector3) -> Array:
+	var l := global_basis.inverse() * dir.normalized()
+	var best_f := 0
+	var best := -2.0
+	for f in 6:
+		var d := face_normal_local(f).dot(l)
+		if d > best:
+			best = d
+			best_f = f
+	return [best_f, best]
+
+## A short message floating above the unit for a few seconds.
+func hint(text: String, seconds := 3.0) -> void:
+	if _hint == null:
+		_hint = ToolModels.status_label(self, Vector3(0, 0.12, 0))
+	_hint.text = text
+	_hint.visible = true
+	_hint_left = seconds
+	FlightLog.log("masonry: " + text)
+
+## Called when this unit was let go near other masonry and did not bond: says what is missing.
+func explain_not_laid() -> void:
+	var near := false
+	var dried := bed_dry_any()
+	for n in get_tree().get_nodes_in_group("masonry"):
+		var o := n as MasonryUnit
+		if o == null or o == self or not is_instance_valid(o) or not o.is_inside_tree():
+			continue
+		if o.global_position.distance_to(global_position) <= NEAR_FOR_HINT:
+			near = true
+			if o.bed_dry_any():
+				dried = true
+	if not near:
+		return
+	if dried:
+		hint("That mortar has dried: trowel on fresh mortar")
+	else:
+		hint("No wet mortar here: trowel some on, or dip the brick in the bucket")
+
+func bed_dry_any() -> bool:
+	for f in beds:
+		if bed_dry(f):
+			return true
+	return false
+
+## A held unit whose base is lowered into a mortar bucket picks up a bed on that face (about a trowelful of the bucket).
+## Returns the face that got mortar, or -1.
+func dip_step() -> int:
+	if _dip_cool > 0.0 or not is_held():
+		return -1
+	var down := face_toward(Vector3.DOWN)
+	if float(down[1]) < 0.75:
+		return -1
+	var face: int = down[0]
+	var centre := global_position + global_basis * face_centre_local(face)
+	for n in get_tree().get_nodes_in_group("mortar_buckets"):
+		var b := n as MortarBucket
+		if b == null or not is_instance_valid(b) or not b.is_inside_tree() or b.level <= 0.04:
+			continue
+		var l := b.to_local(centre)
+		var surface := 0.1 + 0.19 * b.level
+		if Vector2(l.x, l.z).length() < 0.15 and l.y > 0.1 and l.y < surface + 0.03:
+			if not bed_wet(face):
+				put_bed(face)
+			b.set_level(b.level - DIP_COST)
+			_dip_cool = DIP_COOLDOWN
+			Sfx.play_at(&"squish", centre, 0.7, 1.0)
+			hint("Mortar on the base: set it down on the wall within 30 s", 2.5)
+			return face
+	return -1
+
+func _update_ghost() -> void:
+	var pose = MasonryBond.preview(self) if is_held() else null
+	if pose == null:
+		if _ghost != null:
+			_ghost.visible = false
+		return
+	if _ghost == null:
+		_ghost = MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = size_m()
+		_ghost.mesh = bm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.3, 1.0, 0.4, 0.35)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_ghost.material_override = m
+		_ghost.top_level = true
+		_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_ghost)
+	_ghost.visible = true
+	_ghost.global_transform = pose
+
 func _physics_process(dt: float) -> void:
 	super._physics_process(dt)
+	_dip_cool = maxf(_dip_cool - dt, 0.0)
+	if _hint != null:
+		_hint_left = maxf(_hint_left - dt, 0.0)
+		if _hint_left <= 0.0:
+			_hint.visible = false
+	if is_held():
+		dip_step()
+		_ghost_tick += 1
+		if _ghost_tick % 3 == 0:
+			_update_ghost()
+	elif _ghost != null and _ghost.visible:
+		_ghost.visible = false
 	for f in beds:
 		var bed: Dictionary = beds[f]
 		bed["age"] = float(bed["age"]) + dt

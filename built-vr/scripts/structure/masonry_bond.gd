@@ -4,25 +4,24 @@ extends RefCounted
 ## joint (half-brick bond along a course), and is bonded by a rigid joint until picked up. Mortar that has dried (30 s after
 ## it went on the brick) no longer works.
 
-const REACH := 0.10
+const REACH := 0.16            # how far from its seat a unit can be let go and still snap on
+const MIN_ALIGN := 0.65        # how square to the joint it must be (cosine: about 50 degrees off is still fine)
 
-static func try_lay(g: Grabbable) -> bool:
-	if not is_instance_valid(g) or not g.is_inside_tree() or g.is_held() or not (g is MasonryUnit):
-		return false
-	var u := g as MasonryUnit
+## Where `u` would be laid, or {} if nothing would take it: {o, f, ku, uf, wet_on_o, score}. The unit `o` the bed is on
+## may be the neighbour (a bed trowelled on its face) or `u` itself (a bed on `u`'s own face, from dipping it).
+static func find_target(u: MasonryUnit) -> Dictionary:
 	var us := u.size_m()
-	var best_o: MasonryUnit = null
-	var best_f := -1
+	var best := {}
 	var best_score := INF
-	var best_ku := 0
 	for n in u.get_tree().get_nodes_in_group("masonry"):
 		var o := n as MasonryUnit
 		if o == null or o == u or not is_instance_valid(o) or not o.is_inside_tree():
 			continue
-		for f in o.wet_faces():
+		for f in 6:
+			var wet_o := o.bed_wet(f)
 			var n_w: Vector3 = (o.global_basis * MasonryUnit.face_normal_local(f)).normalized()
 			var c_w: Vector3 = o.global_position + o.global_basis * o.face_centre_local(f)
-			# which of u's axes would face the joint
+			# which of u's axes would face the joint, and which of its faces
 			var ku := 0
 			var bestd := -1.0
 			for k in 3:
@@ -30,7 +29,10 @@ static func try_lay(g: Grabbable) -> bool:
 				if dd > bestd:
 					bestd = dd
 					ku = k
-			if bestd < 0.8:
+			if bestd < MIN_ALIGN:
+				continue
+			var uf := ku * 2 + (0 if u.global_basis[ku].dot(-n_w) >= 0.0 else 1)       # u's face turned towards the joint
+			if not wet_o and not u.bed_wet(uf):
 				continue
 			var hu := us[ku] * 0.5
 			var delta := u.global_position - c_w
@@ -41,15 +43,129 @@ static func try_lay(g: Grabbable) -> bool:
 			var score := absf(along - (hu + MasonryUnit.JOINT)) + lateral.length() * 0.5
 			if score < best_score:
 				best_score = score
-				best_o = o
-				best_f = f
-				best_ku = ku
-	if best_o == null:
+				best = {"o": o, "f": f, "ku": ku, "uf": uf, "wet_on_o": wet_o, "score": score}
+	# a set concrete slab with mortar on it (or a unit with mortar on its base) takes the first course
+	for n in u.get_tree().get_nodes_in_group("concrete_moulds"):
+		var m := n as ConcreteMould
+		if m == null or not is_instance_valid(m) or not m.is_inside_tree() or not m.hard:
+			continue
+		var n_w := m.global_basis.y.normalized()
+		var ku := 0
+		var bestd := -1.0
+		for k in 3:
+			var dd := absf(u.global_basis[k].dot(n_w))
+			if dd > bestd:
+				bestd = dd
+				ku = k
+		if bestd < MIN_ALIGN:
+			continue
+		var uf := ku * 2 + (0 if u.global_basis[ku].dot(-n_w) >= 0.0 else 1)
+		var wet_m := m.bed_wet()
+		if not wet_m and not u.bed_wet(uf):
+			continue
+		var c_w := m.to_global(Vector3(0, m.top_local_y(), 0))
+		var hu := us[ku] * 0.5
+		var delta := u.global_position - c_w
+		var along := delta.dot(n_w)
+		var local := m.global_basis.inverse() * (delta - n_w * along)
+		if absf(along - (hu + MasonryUnit.JOINT)) > REACH or absf(local.x) > ConcreteMould.INTERIOR.x * 0.5 + 0.05 or absf(local.z) > ConcreteMould.INTERIOR.y * 0.5 + 0.05:
+			continue
+		var score := absf(along - (hu + MasonryUnit.JOINT)) + Vector2(local.x, local.z).length() * 0.5
+		if score < best_score:
+			best_score = score
+			best = {"o": null, "mould": m, "f": 2, "ku": ku, "uf": uf, "wet_on_o": wet_m, "score": score}
+	return best
+
+static func try_lay(g: Grabbable) -> bool:
+	if not is_instance_valid(g) or not g.is_inside_tree() or g.is_held() or not (g is MasonryUnit):
 		return false
-	_place(u, best_o, best_f, best_ku)
+	var u := g as MasonryUnit
+	var t := find_target(u)
+	if t.is_empty():
+		return false
+	if t.has("mould"):
+		var m: ConcreteMould = t["mould"]
+		u.global_transform = _pose_on_slab(u, m, t["ku"])
+		u.linear_velocity = Vector3.ZERO
+		u.angular_velocity = Vector3.ZERO
+		if t["wet_on_o"]:
+			m.use_bed()
+		else:
+			u.use_bed(t["uf"])
+		Snap._join(m, u)
+		Sfx.play_at(&"squish", u.global_position, 0.6, 1.1)
+		FlightLog.log("laid %s on the concrete slab" % u.unit_id)
+		return true
+	_place(u, t["o"], t["f"], t["ku"])
+	if t["wet_on_o"]:
+		(t["o"] as MasonryUnit).use_bed(t["f"])
+	else:
+		u.use_bed(t["uf"])
+	Snap._join(t["o"], u)
+	Sfx.play_at(&"squish", u.global_position, 0.6, 1.1)
+	FlightLog.log("laid %s on a %s bed (score %.3f)" % [u.unit_id, "neighbour's" if t["wet_on_o"] else "own", float(t["score"])])
 	return true
 
+## What happens when a unit is let go: it is laid if it can be, otherwise it says why not (when it is near other masonry).
+static func release(g: Grabbable) -> bool:
+	if try_lay(g):
+		return true
+	if is_instance_valid(g) and g is MasonryUnit and g.is_inside_tree():
+		(g as MasonryUnit).explain_not_laid()
+	return false
+
+## The pose `u` would be snapped to right now (a ghost shows it while the unit is held), or null.
+static func preview(u: MasonryUnit) -> Variant:
+	var t := find_target(u)
+	if t.is_empty():
+		return null
+	if t.has("mould"):
+		return _pose_on_slab(u, t["mould"], t["ku"])
+	return _pose(u, t["o"], t["f"], t["ku"])
+
+## Everything bonded to `g`, directly or through other bonds.
+static func cluster(g: Grabbable) -> Array:
+	var seen := {g.get_instance_id(): g}
+	var frontier: Array = [g]
+	while not frontier.is_empty():
+		var cur: Grabbable = frontier.pop_back()
+		for e in cur.get_meta("snap_joints", []):
+			var other = e["other"]
+			if is_instance_valid(other) and not seen.has(other.get_instance_id()):
+				seen[other.get_instance_id()] = other
+				frontier.append(other)
+	return seen.values()
+
+## `u` sitting on the set slab: flat on its top on a 10 mm bed, lined up with the slab's long side, kept inside its edges.
+static func _pose_on_slab(u: MasonryUnit, m: ConcreteMould, ku: int) -> Transform3D:
+	var us := u.size_m()
+	var mb := m.global_basis
+	var n_w := mb.y.normalized()
+	var other_u: Array = []
+	for k in 3:
+		if k != ku:
+			other_u.append(k)
+	var j: int = other_u[0]
+	var ub := u.global_basis
+	var along_x := absf(ub[j].dot(mb.x)) >= absf(ub[j].dot(mb.z))
+	var cj: Vector3 = (mb.x if along_x else mb.z) * (1.0 if ub[j].dot(mb.x if along_x else mb.z) >= 0.0 else -1.0)
+	var ck: Vector3 = n_w * (1.0 if ub[ku].dot(n_w) >= 0.0 else -1.0)
+	var basis := FramingSnap.basis_from(ku, ck, j, cj)
+	var local := m.global_basis.inverse() * (u.global_position - m.to_global(Vector3(0, m.top_local_y(), 0)))
+	var half_x: float = (us[j] if along_x else us[other_u[1]]) * 0.5
+	var half_z: float = (us[other_u[1]] if along_x else us[j]) * 0.5
+	var x := clampf(local.x, -ConcreteMould.INTERIOR.x * 0.5 + half_x, ConcreteMould.INTERIOR.x * 0.5 - half_x)
+	var z := clampf(local.z, -ConcreteMould.INTERIOR.y * 0.5 + half_z, ConcreteMould.INTERIOR.y * 0.5 - half_z)
+	var pos := m.to_global(Vector3(x, m.top_local_y(), z)) + n_w * (us[ku] * 0.5 + MasonryUnit.JOINT)
+	return Transform3D(basis, pos)
+
+## Snaps `u` into its seat against face `f` of `o`.
 static func _place(u: MasonryUnit, o: MasonryUnit, f: int, ku: int) -> void:
+	u.global_transform = _pose(u, o, f, ku)
+	u.linear_velocity = Vector3.ZERO
+	u.angular_velocity = Vector3.ZERO
+
+static func _pose(u: MasonryUnit, o: MasonryUnit, f: int, ku: int) -> Transform3D:
 	var us := u.size_m()
 	var os_ := o.size_m()
 	var ob := o.global_basis
@@ -93,9 +209,4 @@ static func _place(u: MasonryUnit, o: MasonryUnit, f: int, ku: int) -> void:
 				lat[up_axis] = 0.0       # same course
 	var hu: float = us[ku] * 0.5
 	var pos: Vector3 = o.global_position + ob * o.face_centre_local(f) + ob * lat + n_w * (hu + MasonryUnit.JOINT)
-	u.global_transform = Transform3D(basis, pos)
-	u.linear_velocity = Vector3.ZERO
-	u.angular_velocity = Vector3.ZERO
-	o.use_bed(f)
-	Snap._join(o, u)
-	Sfx.play_at(&"squish", pos, 0.6, 1.1)
+	return Transform3D(basis, pos)

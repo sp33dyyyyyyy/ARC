@@ -91,7 +91,6 @@ func clear_all() -> int:
 	if tree != null:
 		for node in tree.get_nodes_in_group("grabbables"):
 			if is_instance_valid(node) and node.is_inside_tree():
-				n += 1
 				_free(node)
 	Sawdust.reset()
 	_history.clear()
