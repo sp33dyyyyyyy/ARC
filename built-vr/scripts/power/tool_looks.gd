@@ -343,3 +343,16 @@ static func winch(p: Node3D) -> void:
 	ToolModels.box(drum, Vector3(0.02, 0.012, 0.16), Vector3(0.17, 0, 0.08), steel)                      # the crank arm
 	ShapeKit.cylinder(drum, 0.014, 0.07, ShapeKit.AX, Vector3(0.19, 0, 0.16), black)                       # and its handle
 	ToolModels.box(p, Vector3(0.04, 0.012, 0.04), Vector3(0, 0.3, 0.0), dark)                              # the fairlead on top
+
+
+## A speed square: a thin aluminium right triangle, 200 mm legs, with a fence lip along the long leg (+Z) and tick
+## marks. The right-angle corner is the origin; the legs run along +Z (the fence) and +Y; the face is across X.
+static func rafter_square(p: Node3D) -> void:
+	var alu := ShapeKit.mat(Color(0.86, 0.5, 0.12), 0.35, 0.4)
+	var steel := ShapeKit.steel()
+	var black := ShapeKit.rubber()
+	ShapeKit.extrude(p, [Vector2(0.0, 0.0), Vector2(0.2, 0.0), Vector2(0.0, 0.2)], -0.0015, 0.0015, alu)         # the triangle (z, y)
+	ShapeKit.extrude(p, [Vector2(0.0, 0.0), Vector2(0.2, 0.0), Vector2(0.2, 0.012), Vector2(0.0, 0.012)], -0.0045, 0.0045, steel)      # the fence lip along the long leg
+	for i in range(1, 20):
+		var len := 0.012 if i % 5 == 0 else 0.007
+		ToolModels.box(p, Vector3(0.0034, len, 0.0008), Vector3(0, 0.013 + len * 0.5, i * 0.01), black)             # ticks along the fence

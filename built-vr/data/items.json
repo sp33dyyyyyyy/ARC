@@ -851,6 +851,15 @@
       "ground": true,
       "size_text": "lifts up to 220 kg of frame, 10 m cable",
       "description": "For raising a wall frame. Build the frame lying flat on the ground, carry the winch's hook to the top edge and let go with the hook against the timber: it clips on. Put a hand on the winch and hold the trigger to reel in: everything nailed to that board swings up about the far long edge, 5 degrees a second (slower when heavy). B / Y by the winch lowers it again. Upright, the frame is fixed at its foot; unclip the hook and nail it to its neighbours. Grab a board to free it."
+    },
+    {
+      "id": "rafter_square",
+      "name": "Rafter square",
+      "category": "Tools",
+      "mass_kg": 0.25,
+      "spacing_m": 0.3,
+      "size_text": "200 mm legs, 15-45 degree pitches",
+      "description": "Marks rafters. Lay it flat on the rafter with the long straight edge (the fence) along the board's lower edge and the other leg pointing up across the board. B / Y picks the roof pitch (15 to 45 degrees). Trigger with the corner near the END of the board draws the plumb cut that sits against the ridge board; trigger anywhere else draws the birdsmouth: a plumb line up from the corner, then the level seat line back down to the edge, the notch at most a third of the board deep. Cut along the pencil lines with the saw: the seat is a slot (set the saw shallow), the plumb line a cut."
     }
   ],
   "fasteners": [
