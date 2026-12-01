@@ -370,7 +370,7 @@ func _prune() -> void:
 			_destroy(c)
 
 func _is_supported(p: Grabbable, seen: Dictionary, depth: int) -> bool:
-	if p.freeze or p.is_held() or p.is_in_group("support"):
+	if p.freeze or p.is_held() or p.is_in_group("support") or p.has_meta("winch_held"):     # (a frame on a winch is carried by the cable)
 		return true
 	if depth >= 3 or seen.has(p.get_instance_id()):
 		return false

@@ -44,6 +44,7 @@ static func _instance(tool_id: String) -> Grabbable:
 		"cut_rail": return CutRail.new()
 		"chisel": return Chisel.new()
 		"table_saw": return TableSaw.new()
+		"winch": return Winch.new()
 		"rope": return Rope.new()
 		"ratchet", "spanner":
 			var wr := Wrench.new()

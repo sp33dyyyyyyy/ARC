@@ -79,7 +79,7 @@ func run() -> void:
 	tab.select_entry("tool:hammer")
 	T.truthy(tab.info_text().contains("nail"), "hammer info mentions nails")
 	tab.set_mode("equipment")
-	T.eq(tab.visible_entries().size(), 7, "bench page: workbench, sawhorse, three test weights, tool cart and hand truck")
+	T.eq(tab.visible_entries().size(), 8, "bench page: workbench, sawhorse, three test weights, tool cart, hand truck and frame winch")
 	tab.set_mode("power")
 	T.eq(tab.visible_entries().size(), 18, "power page: driver, circular saw, jigsaw, mitre saw, the table saw, five more power tools, two batteries, charger, two bits, three spare blades")
 	tab.select_entry("tool:power_drill")

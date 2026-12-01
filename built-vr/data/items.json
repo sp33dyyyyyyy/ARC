@@ -841,6 +841,16 @@
       "ground": true,
       "size_text": "760 x 640 mm table, 75 mm cut, fence 25-300 mm",
       "description": "Stands on the floor and stays put. Touch the red switch with a hand and pull the trigger to turn it on or off; B / Y by the fence moves the fence. Lay a board on the table with its edge against the fence and push it straight through from the front: the blade rips it, and it parts when the whole length has gone past. Push it crooked, off the fence, and the blade grabs it and throws it back at you: KICKBACK. Keep it flat on the table. Up to 75 mm thick."
+    },
+    {
+      "id": "winch",
+      "name": "Frame winch",
+      "category": "Equipment",
+      "mass_kg": 26.0,
+      "spacing_m": 1.0,
+      "ground": true,
+      "size_text": "lifts up to 220 kg of frame, 10 m cable",
+      "description": "For raising a wall frame. Build the frame lying flat on the ground, carry the winch's hook to the top edge and let go with the hook against the timber: it clips on. Put a hand on the winch and hold the trigger to reel in: everything nailed to that board swings up about the far long edge, 5 degrees a second (slower when heavy). B / Y by the winch lowers it again. Upright, the frame is fixed at its foot; unclip the hook and nail it to its neighbours. Grab a board to free it."
     }
   ],
   "fasteners": [

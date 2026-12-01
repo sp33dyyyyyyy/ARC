@@ -318,3 +318,28 @@ static func chisel(p: Node3D) -> void:
 	ShapeKit.extrude(p, [Vector2(-0.02, 0.0025), Vector2(-0.225, 0.0025), Vector2(-0.24, -0.0025), Vector2(-0.02, -0.0025)], -0.0095, 0.0095, steel)     # the blade, beveled to the edge
 	for i in 5:
 		ToolModels.box(p, Vector3(0.0192, 0.0006, 0.002), Vector3(0, 0.0027, -0.04 - i * 0.03), black)        # a few etched lines
+
+
+## A frame winch: a heavy base with two cheeks, a cable drum (the "Drum" child turns), a hand crank and a gear.
+static func winch(p: Node3D) -> void:
+	var yellow := ShapeKit.plastic(Color(1.0, 0.8, 0.1))
+	var steel := ShapeKit.steel()
+	var black := ShapeKit.rubber()
+	var dark := ShapeKit.plastic(Color(0.2, 0.2, 0.23))
+	ToolModels.box(p, Vector3(0.5, 0.03, 0.34), Vector3(0, 0.015, 0), yellow)                             # base plate
+	for side in [-1, 1]:
+		ShapeKit.extrude(p, [Vector2(-0.14, 0.03), Vector2(0.14, 0.03), Vector2(0.1, 0.3), Vector2(-0.1, 0.3)], side * 0.12 - 0.01, side * 0.12 + 0.01, yellow)     # the cheek plates
+		ToolModels.box(p, Vector3(0.04, 0.03, 0.06), Vector3(side * 0.2, 0.015, 0.1), black)               # feet
+		ToolModels.box(p, Vector3(0.04, 0.03, 0.06), Vector3(side * 0.2, 0.015, -0.1), black)
+	var drum := Node3D.new()
+	drum.name = "Drum"
+	drum.position = Vector3(0, 0.17, 0)
+	p.add_child(drum)
+	ShapeKit.cylinder(drum, 0.07, 0.22, ShapeKit.AX, Vector3.ZERO, steel)                                  # the drum
+	ShapeKit.cylinder(drum, 0.078, 0.18, ShapeKit.AX, Vector3.ZERO, ShapeKit.plastic(Color(0.95, 0.75, 0.15)))        # the cable wound on it
+	ShapeKit.cylinder(drum, 0.085, 0.01, ShapeKit.AX, Vector3(0.1, 0, 0), steel)                            # flanges
+	ShapeKit.cylinder(drum, 0.085, 0.01, ShapeKit.AX, Vector3(-0.1, 0, 0), steel)
+	ShapeKit.cylinder(drum, 0.045, 0.04, ShapeKit.AX, Vector3(0.14, 0, 0), dark)                           # the gearbox on one side
+	ToolModels.box(drum, Vector3(0.02, 0.012, 0.16), Vector3(0.17, 0, 0.08), steel)                      # the crank arm
+	ShapeKit.cylinder(drum, 0.014, 0.07, ShapeKit.AX, Vector3(0.19, 0, 0.16), black)                       # and its handle
+	ToolModels.box(p, Vector3(0.04, 0.012, 0.04), Vector3(0, 0.3, 0.0), dark)                              # the fairlead on top
