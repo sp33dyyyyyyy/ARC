@@ -22,10 +22,17 @@ var _climbers: Array = []
 var _calm_time := 0.0
 var impact_kind: StringName = &"wood"   # wood / metal / tool: picks the collision sound
 var _last_v := Vector3.ZERO
+var _prev_lin := Vector3.ZERO
 var _impact_ms := 0
+var _cmd_v := Vector3.ZERO      # the velocity the hold last gave it: what the world changed since is a knock or a push
+var _resist := 0.0              # smoothed size of that change (pushing against something while the hand carries on)
+var _knock_prev := 0.0
+var _hap_cool := 0.0
 
 const IMPACT_DV := 1.8     # a sudden speed change this big is a collision worth hearing
 const IMPACT_GAP_MS := 120
+const KNOCK_DV := 1.4      # a held piece suddenly slowed by this much (m/s) hit something: the controller thumps
+const PUSH_DV := 0.35      # smoothed shortfall that counts as pushing against something
 
 static func clamp_throw_velocity(v: Vector3) -> Vector3:
 	return v.limit_length(MAX_THROW_SPEED)
@@ -98,6 +105,11 @@ func grab(hand: Node3D) -> void:
 	holders.append(hand)
 	_grip_offsets[hand] = hand.global_transform.affine_inverse() * global_transform
 	sleeping = false
+	_cmd_v = linear_velocity
+	_resist = 0.0
+	_knock_prev = 0.0
+	if smooth_hold:
+		BoardFlex.attach(self)
 	Safety.on_grab(self, hand)
 
 func release(hand: Node3D) -> void:
@@ -158,8 +170,36 @@ func _settle_into_place() -> void:
 	else:
 		FramingSnap.try_snap(self)
 
+## What the hand feels from a piece it carries: a thump when it hits something, a rumble while it is pushed against
+## something (the hand goes on, the piece cannot).
+func _held_feedback(dt: float) -> void:
+	_hap_cool = maxf(_hap_cool - dt, 0.0)
+	var dv := linear_velocity - _cmd_v
+	var knock := dv.length()
+	_resist = lerpf(_resist, knock, 1.0 - exp(-dt / 0.12))
+	if knock > KNOCK_DV and _knock_prev <= KNOCK_DV * 0.6 and _hap_cool <= 0.0:
+		_hap_cool = 0.1
+		_pulse_holders(clampf(0.3 + knock / 7.0 + mass / 80.0, 0.0, 1.0), 0.07)
+		var now := Time.get_ticks_msec()
+		if now - _impact_ms >= IMPACT_GAP_MS:
+			_impact_ms = now
+			Sfx.impact(global_position, knock, mass, impact_kind)
+		var f := BoardFlex.of(self)
+		if f != null:
+			f.ring(dv)
+	elif _resist > PUSH_DV and _hap_cool <= 0.0:
+		_hap_cool = 0.09
+		_pulse_holders(clampf(0.05 + _resist * 0.08, 0.0, 0.3), 0.05)
+	_knock_prev = knock
+
+func _pulse_holders(amplitude: float, seconds: float) -> void:
+	for h in holders:
+		if is_instance_valid(h) and h.has_method("pulse"):
+			h.pulse(amplitude, seconds)
+
 func _listen_for_impact() -> void:
 	var dv := (linear_velocity - _last_v).length()
+	_prev_lin = _last_v
 	_last_v = linear_velocity
 	if dv < IMPACT_DV or sleeping:
 		return
@@ -168,6 +208,8 @@ func _listen_for_impact() -> void:
 		return
 	_impact_ms = now
 	Sfx.impact(global_position, dv, mass, impact_kind)
+	if smooth_hold:
+		BoardFlex.kick(self, linear_velocity - _prev_lin)
 
 func _physics_process(dt: float) -> void:
 	# Drop references to hands that vanished (controller lost, node freed).
@@ -197,8 +239,15 @@ func _physics_process(dt: float) -> void:
 	var n := holders.size()
 	var feel := clampf(float(Settings.get_value("weight_feel")), 0.5, 2.0)
 	if smooth_hold:
+		_held_feedback(dt)
+		if n == 1 and is_in_group("cuttable"):           # a long board in one hand: the wrist cannot keep it level
+			var dr := HoldController.wrist_droop(holders[0].global_position, target_pos, target_basis, mass, feel)
+			target_pos = dr[0]
+			target_basis = dr[1]
+	if smooth_hold:
 		linear_velocity = HoldController.follow_velocity(global_position, target_pos, linear_velocity, mass, n, dt, feel)
 		angular_velocity = HoldController.follow_angular(global_basis, target_basis, angular_velocity, mass, n, dt, feel)
 	else:
 		linear_velocity = HoldController.hold_velocity(global_position, target_pos, mass, n, dt, feel)
 		angular_velocity = HoldController.hold_angular_velocity(global_basis, target_basis, mass, n, dt, feel)
+	_cmd_v = linear_velocity

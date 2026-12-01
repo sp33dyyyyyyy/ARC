@@ -6,6 +6,8 @@ extends RefCounted
 const MIN_SPEED := 0.3
 const BASE_SPEED := 7.0
 const MASS_SCALE := 4.0
+const WRIST_STIFFNESS := 160.0               # N*m the wrist can resist per radian of droop
+const MAX_DROOP := 0.61                      # about 35 degrees
 
 static func max_hold_speed(mass_kg: float, hands: int, feel: float = 1.0) -> float:
 	return maxf(MIN_SPEED, BASE_SPEED / (1.0 + mass_kg * feel / (maxi(hands, 1) * MASS_SCALE)))
@@ -34,6 +36,19 @@ static func two_hand_pose(hand_a: Transform3D, hand_b: Transform3D, offset_a: Tr
 	var mid_hands := (hand_a.origin + hand_b.origin) * 0.5
 	var mid_local := (ga + gb) * 0.5
 	return Transform3D(basis, mid_hands - basis * mid_local)
+
+## A long or heavy piece in one hand sags at the far end: gravity at its centre of mass pulls on the wrist with a
+## torque, and the wrist gives by an angle in proportion. Returns [position, basis] of the drooped target (the piece
+## turns about the hand). A short light piece (almost no torque) is left alone, and so is one hanging straight down.
+static func wrist_droop(hand_origin: Vector3, target_pos: Vector3, target_basis: Basis, mass_kg: float, feel: float = 1.0) -> Array:
+	var d := target_pos - hand_origin
+	var torque := d.cross(Vector3(0.0, -mass_kg * 9.81, 0.0))
+	var mag := torque.length()
+	if mag < 0.5:
+		return [target_pos, target_basis]
+	var angle := minf(mag * feel / WRIST_STIFFNESS, MAX_DROOP)
+	var rot := Basis(torque / mag, angle)
+	return [hand_origin + rot * d, rot * target_basis]
 
 ## Velocity that moves `current` toward `target` this step, clamped to the hold speed.
 static func hold_velocity(current: Vector3, target: Vector3, mass_kg: float, hands: int, dt: float, feel: float = 1.0) -> Vector3:

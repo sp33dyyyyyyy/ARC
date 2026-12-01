@@ -44,7 +44,8 @@ func check(g: Grabbable) -> bool:
 			Beams.apply_squash(g, s)
 		return false
 	var info := Beams.analyze(g)
-	Beams.apply_sag(g, info)
+	if not bool(g.get_meta("flex_active", false)):       # a board that is flexing in the hand draws its own bend
+		Beams.apply_sag(g, info)
 	if info["bends"] and float(info["ratio"]) >= 1.0 and g.mass > 0.5:
 		var made := Beams.snap_piece(g, info)
 		if made.size() > 0:

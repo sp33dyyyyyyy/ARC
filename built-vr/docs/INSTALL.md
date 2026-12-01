@@ -118,6 +118,11 @@ Saw blades dull as they cut and then work slower (never below 30% of full speed)
 4. **Tighten** with the ratchet: put its head on the nut (square to the bolt) and hold the trigger. Six turns is tight and the label says "Tight"; **more than ten turns strips the thread**. A nut with no washer bites into the wood and holds 30% less. B / Y loosens; backing the nut right off drops it, then the washer comes off the same way, and with the socket over a bolt head and no nut B / Y draws the bolt out.
 A tightened through-bolt holds against the pieces pulling apart as well as sideways; two bolts a hand apart make a rigid joint.
 
+## How boards feel in the hand
+- **Boards and sheets bend while you carry them.** A long board (0.9 m and up) or a plywood sheet flexes under its own weight and whips when you swing, start or stop it, then rings back to straight when you let go or knock it. The bend is drawn about **six times bigger than real timber** so you can see it (real boards are very stiff), and it is held below what the wood can take: it never snaps in your hand. Sheets flop much more than boards. Cut pieces and short offcuts do not bend.
+- **One hand is not enough for a long board.** Held by its end, a 3 kg 2.4 m board sags about 12 degrees at the far end and a 30 kg sheet gives up at 35 degrees: the wrist cannot hold the weight out. Take it in two hands and it stays level. **Settings > Weight feel** scales how much.
+- **The controller tells you what the board is doing.** A **thump** when a carried piece hits something (stronger for a harder, heavier knock), a **light rumble** while you push it against something, and a **buzz with a creak** when you bend it near its limit. Carrying it through the open air is silent. **Settings > Haptics** scales all of it.
+
 ## Physics feel
 - **Stacks stand.** The solver now does 40 velocity iterations and 6 position iterations a step (it was 10 and 2): twelve sheets of plywood used to sink to 70% of their height and a stack of timber slumped by several centimetres; now they stay put. Sleeping bodies cost nothing, so a settled workshop is cheap.
 - **Long boards settle.** A board of 2.4 m damps its spin about 2.5 times harder than a short block (it used to windmill after a knock), and timber's grip is now weighted a little towards its sliding figure, so boards slide more freely than they stick.
