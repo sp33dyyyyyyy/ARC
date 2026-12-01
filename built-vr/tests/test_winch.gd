@@ -95,6 +95,11 @@ func run() -> void:
 	hook.linear_velocity = Vector3.ZERO
 	hook._try_clip()
 	T.eq(hook.is_clipped(), true, "let go against a board, the hook clips on")
+	T.truthy(FlightLog.recent(30).contains("winch hook clipped"), "and the flight log says so")
+	var logged := FlightLog.entries.size()
+	FlightLog.note("test_key", "test note", 60.0)
+	FlightLog.note("test_key", "test note", 60.0)
+	T.eq(FlightLog.entries.size(), logged + 1, "a repeating event is logged once inside its gap")
 	T.eq(hook.clipped, parts[1], "to that board")
 	var before := hook.global_position
 	parts[1].global_position += Vector3(0, 0.2, 0)

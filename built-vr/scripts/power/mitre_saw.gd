@@ -15,7 +15,7 @@ const MAX_WIDTH := 0.24
 const MAX_DEPTH := 0.11
 const SPIN_UP_S := 0.7
 const CHOP_S := 1.1
-const WEAR_PER_CUT := 0.012      # a cut through a 4x2; wider and deeper cuts wear it more
+const WEAR_PER_CUT := 0.0024     # a cut through a 4x2; wider and deeper cuts wear it more
 
 var angle_index := 0
 var spin := 0.0

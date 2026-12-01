@@ -76,6 +76,7 @@ func _try_clip() -> void:
 		clip(best)
 	elif is_instance_valid(winch):
 		winch.last_status = "The hook missed: let go with it touching the wood"
+		FlightLog.log("winch hook missed: no timber within %d cm of the hook" % roundi(CLIP_REACH * 100.0))
 
 func clip(g: Grabbable) -> void:
 	clipped = g
@@ -86,10 +87,13 @@ func clip(g: Grabbable) -> void:
 	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	freeze = true
 	Sfx.play_at(&"clunk", global_position, 0.6, 1.4)
+	FlightLog.log("winch hook clipped to a %s piece, %.1f kg" % [String(g.get_meta("material_id", "?")), g.mass])
 	if is_instance_valid(winch):
 		winch.last_status = ""
 
 func unclip() -> void:
+	if clipped != null:
+		FlightLog.log("winch hook unclipped")
 	if clipped != null and is_instance_valid(clipped):
 		remove_collision_exception_with(clipped)
 	clipped = null

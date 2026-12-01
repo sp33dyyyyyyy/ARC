@@ -102,7 +102,7 @@ func status_text() -> String:
 		base += "\n" + blade.label()
 	return base
 
-const WEAR_PER_M := 0.5          # blade wear per metre of cut depth made
+const WEAR_PER_M := 0.1           # blade wear per metre of cut depth made
 const IDEAL_STROKE := 1.0        # m/s: a good steady stroke; much faster tears the cut, much slower with a dull blade burns it
 
 ## Where a stone has to be to sharpen the teeth, and the sharpening itself (returns the wear removed).

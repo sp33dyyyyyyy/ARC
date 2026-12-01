@@ -217,6 +217,8 @@ func _rebuild_joint(c: Conn) -> void:
 	var axis: Vector3 = (c.fasteners[0] as Embedded).axis_world()
 	c.pin_axis = pin_normal(c.a, c.b, axis) if rigid else Vector3.ZERO
 	c.rack_deg = _rack_per_conn(c) if c.pin_axis != Vector3.ZERO else 0.0
+	if c.pin_axis != Vector3.ZERO:
+		FlightLog.note("pinned_joint", "pinned joint %d: swings up to %d degrees in the frame's plane" % [c.id, roundi(c.rack_deg)], 5.0)
 	c.give_deg = 0.0
 	c.give_m = 0.0
 	var jz := axis if c.pin_axis == Vector3.ZERO else c.pin_axis

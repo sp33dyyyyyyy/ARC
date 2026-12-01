@@ -265,6 +265,7 @@ func run(dir: int, dt: float) -> void:
 				last_status = "Let go of the frame"
 			elif dir > 0 and _lag() > MAX_LAG:
 				last_status = "The frame is caught on something"
+				FlightLog.note("winch_caught", "winch stalled: a piece is %.2f m behind where it should be" % _lag(), 3.0)
 			else:
 				var load := clampf(mass_of(_pieces()) / CAPACITY_KG, 0.0, 1.0)
 				var rate := rate_deg_s * (1.0 - 0.6 * load)
@@ -274,6 +275,7 @@ func run(dir: int, dt: float) -> void:
 		holding = angle_deg >= 89.999
 		if holding:
 			last_status = "Frame up and held. Brace it, then unclip the hook"
+			FlightLog.note("winch_held", "winch holds the frame upright", 30.0)
 		elif angle_deg <= 0.05 and dir < 0:
 			_release_all()
 			last_status = "Frame down"
@@ -316,6 +318,7 @@ func _begin(from_up: bool) -> bool:
 	var pl := plan()
 	if not bool(pl["ok"]):
 		last_status = String(pl["why"])
+		FlightLog.note("winch_refused", "winch refused to raise: " + last_status, 3.0)
 		return false
 	_axis = pl["axis"]
 	_pivot = pl["pivot"]
@@ -326,6 +329,7 @@ func _begin(from_up: bool) -> bool:
 		_asm.append({"piece": p, "xf": (p as Grabbable).global_transform, "gravity": (p as Grabbable).gravity_scale})
 	_hold_pieces()
 	_engaged = true
+	FlightLog.log("winch raising %d pieces, %.1f kg, pivot at x %.2f z %.2f" % [_asm.size(), mass_of(_pieces()), _pivot.x, _pivot.z])
 	return true
 
 func _pieces() -> Array:
@@ -417,10 +421,12 @@ func _lock() -> void:
 	raised = true
 	angle_deg = 90.0
 	last_status = "Frame standing. Unbraced it leans: nail a diagonal brace on" if foot > 0 else "Frame up"
+	FlightLog.log("winch let go of the frame: %d of %d pieces fixed at the foot" % [foot, _asm.size()])
 	Sfx.play_at(&"clunk", _pivot, 0.9, 0.7)
 
 ## Puts the frame back under physics where it is (lowered fully, or the hook came off).
 func _release_all() -> void:
+	FlightLog.log("winch released the frame at %d degrees" % roundi(angle_deg))
 	for e in _asm:
 		var p: Grabbable = e["piece"]
 		if is_instance_valid(p):

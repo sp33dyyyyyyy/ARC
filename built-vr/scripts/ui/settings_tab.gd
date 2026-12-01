@@ -138,6 +138,7 @@ func _refresh() -> void:
 var stress_button: Button
 var log_button: Button
 var diag_label: Label
+var recent_button: Button
 
 func _add_diagnostics() -> void:
 	var row := HBoxContainer.new()
@@ -153,6 +154,10 @@ func _add_diagnostics() -> void:
 	log_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	log_button.pressed.connect(_save_log)
 	row.add_child(log_button)
+	recent_button = UITheme.button("Show recent events")
+	recent_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	recent_button.pressed.connect(func(): diag_label.text = FlightLog.recent(9))
+	row.add_child(recent_button)
 	add_child(row)
 	diag_label = Label.new()
 	diag_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

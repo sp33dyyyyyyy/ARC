@@ -23,7 +23,7 @@ const KERF_TOL := 0.006                       # the board may drift this far sid
 const MAX_TWIST_DEG := 4.0
 const KICK_SPEED := 7.0
 const IDEAL_FEED := 0.25                      # m/s through 40 mm softwood
-const WEAR_PER_M := 0.12
+const WEAR_PER_M := 0.024
 
 var spin := 0.0
 var is_on := false

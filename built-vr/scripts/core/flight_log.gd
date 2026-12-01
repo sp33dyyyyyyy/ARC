@@ -15,6 +15,23 @@ static func log(text: String) -> void:
 	if entries.size() > MAX_ENTRIES:
 		entries.pop_front()
 
+static var _last_note := {}
+
+## Like log(), but the same key is written at most once every `min_gap` seconds (for things that repeat every frame).
+static func note(key: String, text: String, min_gap := 2.0) -> void:
+	var now := float(Time.get_ticks_msec() - _start_ms) / 1000.0
+	if _last_note.has(key) and now - float(_last_note[key]) < min_gap:
+		return
+	_last_note[key] = now
+	FlightLog.log(text)
+
+## The last `n` entries as short lines, newest last (for showing on the tablet).
+static func recent(n := 10) -> String:
+	var lines: Array = []
+	for e in entries.slice(maxi(entries.size() - n, 0)):
+		lines.append("%.0fs  %s" % [e[0], e[1]])
+	return "\n".join(lines) if not lines.is_empty() else "(nothing logged yet)"
+
 static func clear() -> void:
 	entries.clear()
 

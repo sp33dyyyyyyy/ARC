@@ -124,6 +124,7 @@ func release(hand: Node3D) -> void:
 		gravity_scale = _saved_gravity_scale
 		linear_velocity = clamp_throw_velocity(linear_velocity)
 		if linear_velocity.length() < SET_DOWN_SPEED and _near_support():
+			FlightLog.note("set_down", "set down gently (%.2f m/s cancelled, %.1f kg)" % [linear_velocity.length(), mass], 5.0)
 			linear_velocity = Vector3.ZERO          # put down gently on something: it stays there, it does not hop
 			angular_velocity *= 0.2
 		_after_release()
