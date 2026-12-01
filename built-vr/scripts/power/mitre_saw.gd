@@ -154,7 +154,8 @@ func do_cut() -> Array:
 		if top > MAX_DEPTH:
 			last_status = "Too deep for the blade"
 			continue
-		var pieces := Cutter.cut(g, n, p0)
+		var sharp := blade.sharpness()
+		var pieces := Cutter.cut(g, n, p0, {"quality": pow(sharp, 1.2), "burn": (1.0 - sharp) * 0.3})      # a mitre saw is held down on the table: it only goes ragged as the blade dulls
 		if pieces.size() > 0:
 			made.append_array(pieces)
 			any = true

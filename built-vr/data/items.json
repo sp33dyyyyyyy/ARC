@@ -813,6 +813,24 @@
       "spacing_m": 0.4,
       "size_text": "12 segments, ties with a pin joint",
       "description": "Grab any part of it. Hold an END and pull the trigger while it touches something to tie it there; pull the trigger on a tied end to untie. Hang weights from scaffold, sling a load, or lash two things together. It takes one object slot but twelve physics bodies, so use it sparingly. Thick, heavy and grippy: it hardly stretches under a load."
+    },
+    {
+      "id": "cut_rail",
+      "name": "Saw guide rail 1.2 m",
+      "category": "Tools",
+      "mass_kg": 0.9,
+      "spacing_m": 0.4,
+      "size_text": "1.2 m aluminium straightedge",
+      "description": "Lay it on a board and let go: it stays put. Run the circular saw's shoe up against it and the saw lines itself up and stays against the rail, so the cut comes out dead straight. With the rail on the blade side of the saw the cut is 7 cm from the rail's middle (4 cm from its edge); with the rail on the other side it is 14 cm. Pick it up to move it."
+    },
+    {
+      "id": "chisel",
+      "name": "Bench chisel",
+      "category": "Tools",
+      "mass_kg": 0.28,
+      "spacing_m": 0.25,
+      "size_text": "6, 12, 19 or 25 mm blade",
+      "description": "For the waste between two saw cuts. Lay the flat face on the wood with the edge just in, hold the trigger and push forward along the blade: the wood in front of the edge, down to the flat face, comes away over the chisel's width. One stroke takes at most 6 mm, so go over it again to go deeper. B / Y changes the width. Make half-laps and rebates: saw the shoulders to depth (set the circular saw shallow), then chisel out between."
     }
   ],
   "fasteners": [

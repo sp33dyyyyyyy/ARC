@@ -305,3 +305,16 @@ static func hammer(p: Node3D) -> void:
 	ToolModels.box(p, Vector3(0.007, 0.004, 0.022), Vector3(0, 0.2105, -0.035), dark)                       # magnetic nail starter: a slot...
 	ToolModels.box(p, Vector3(0.011, 0.0035, 0.012), Vector3(0, 0.2105, -0.035), ShapeKit.mat(Color(0.5, 0.5, 0.55), 0.8, 0.3))   # ...and its magnet
 	ToolModels.box(p, Vector3(0.0276, 0.012, 0.004), Vector3(0, 0.19, -0.005), orange)                      # a coloured band across the head
+
+
+## A bench chisel: orange handle with a steel cap, a ferrule, and a flat bevel-edge blade running along -Z.
+static func chisel(p: Node3D) -> void:
+	var handle := ShapeKit.plastic(Color(1.0, 0.45, 0.08))
+	var steel := ShapeKit.steel()
+	var black := ShapeKit.rubber()
+	ShapeKit.cylinder(p, 0.0165, 0.1, ShapeKit.AZ, Vector3(0, 0, 0.055), handle, 0.0135)                  # the handle, fatter at the butt
+	ShapeKit.cylinder(p, 0.0175, 0.012, ShapeKit.AZ, Vector3(0, 0, 0.108), black)                        # a striking cap
+	ShapeKit.cylinder(p, 0.0145, 0.02, ShapeKit.AZ, Vector3(0, 0, -0.012), steel)                        # the ferrule
+	ShapeKit.extrude(p, [Vector2(-0.02, 0.0025), Vector2(-0.225, 0.0025), Vector2(-0.24, -0.0025), Vector2(-0.02, -0.0025)], -0.0095, 0.0095, steel)     # the blade, beveled to the edge
+	for i in 5:
+		ToolModels.box(p, Vector3(0.0192, 0.0006, 0.002), Vector3(0, 0.0027, -0.04 - i * 0.03), black)        # a few etched lines

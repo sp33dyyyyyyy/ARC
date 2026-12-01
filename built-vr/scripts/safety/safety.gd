@@ -175,7 +175,7 @@ static func on_grab(piece: Grabbable, hand: Node) -> void:
 	var mat := String(piece.get_meta("material_id", ""))
 	if not (mat in ["c16", "c24", "cls", "osb"]):
 		return
-	var rough := 1.0 - Sanding.smoothness(piece)
+	var rough := 1.0 - Sanding.smoothness(piece) + 0.5 * float(piece.get_meta("ragged", 0.0))     # a torn, fuzzy cut stings sooner
 	if rough > 0.75:
 		instance.splinter(hand, rough)
 

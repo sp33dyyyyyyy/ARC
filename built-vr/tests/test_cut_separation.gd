@@ -108,9 +108,9 @@ func run() -> void:
 			break
 	T.eq(done.get("completed", false), true, "automatic depth sets itself to the timber and parts it")
 	T.truthy(csaw.depth_m() >= 0.047, "the blade went deeper than the 47 mm board, depth %f" % csaw.depth_m())
-	T.eq(csaw.status_text(), "Cut through!", "and the saw says so")
+	T.truthy(csaw.status_text().begins_with("Cut through!"), "and the saw says so")
 	csaw.cut_step(0.0, 1.0 / 72.0)
-	T.eq(csaw.status_text(), "Cut through!", "the message stays up for a moment instead of vanishing next frame")
+	T.truthy(csaw.status_text().begins_with("Cut through!"), "the message stays up for a moment instead of vanishing next frame")
 	for p in done.get("pieces", []):
 		p.free()
 	csaw.free()

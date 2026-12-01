@@ -274,13 +274,21 @@ func run() -> void:
 		shallow = csaw.cut_step(feed, 1.0 / 72.0)
 		said[csaw.last_status] = true
 	T.eq(shallow["completed"], false, "a 20 mm blade does not part 47 mm timber")
-	var said_shallow := false
+	var said_slot := false
 	for k in said:
-		if String(k).contains("too shallow"):
-			said_shallow = true
-	T.truthy(said_shallow, "and says why: %s" % str(said.keys()))
-	T.eq(is_instance_valid(thick), true, "the board is still in one piece")
-	T.truthy(thick.kerfs.size() == 1 and thick.kerfs[0].depth > 0.1, "but it has a groove in it")
+		if String(k).contains("slot"):
+			said_slot = true
+	T.truthy(said_slot, "and says it is cutting a slot: %s" % str(said.keys()))
+	csaw.global_position = Vector3(7.0, 0.5, z)      # lift out: the slot is cut
+	csaw.cut_step(0.0, 1.0 / 72.0)
+	T.eq(csaw.slots_cut >= 1, true, "the shallow cut leaves a slot in the board")
+	T.eq(is_instance_valid(thick), false, "(the board is rebuilt with the slot in it, still one piece)")
+	var slotted_piece: Grabbable = null
+	for n in _tree.get_nodes_in_group("cuttable"):
+		if is_instance_valid(n) and (n as Node3D).global_position.distance_to(Vector3(7.0, 0.0235, 0.0)) < 0.3:
+			slotted_piece = n
+	T.truthy(slotted_piece != null and slotted_piece.mass < 600.0 * 0.047 * 0.1 * 370.0 / 1000.0 - 0.001, "and it is a little lighter")
+	thick = slotted_piece
 	thick.free()
 
 	# mid-board plunge does not part the piece, too fast bogs

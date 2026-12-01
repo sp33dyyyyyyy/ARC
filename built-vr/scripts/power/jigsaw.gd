@@ -37,6 +37,7 @@ var _axis_w := Vector3.DOWN
 var _path := PackedVector3Array()
 var _path_len := 0.0
 var _groove: MeshInstance3D
+var _blend := GuideBlend.new()
 var _locked_out: Grabbable   # a piece the blade was torn out of: no cutting there until the blade is clear
 
 func _init() -> void:
@@ -102,9 +103,11 @@ func _entry_local() -> Vector3:
 # ---------------------------------------------------------------- holding: the saw can't skate sideways
 ## You cut as fast as you move it. The blade only goes forward along its heading (so you steer by turning the saw);
 ## a push to the side is mostly ignored, and a hard pull to the side tears the blade out of the cut.
-func _adjust_target(pos: Vector3, basis: Basis, _dt: float) -> Array:
+func _adjust_target(pos: Vector3, basis: Basis, dt: float) -> Array:
+	var raw := Transform3D(basis, pos)
 	if not is_cutting() or spin < MIN_SPIN:
-		return [pos, basis]
+		var f := _blend.unguided(raw, dt)         # just out of a cut: ease out of the steering, no snap
+		return [f.origin, f.basis]
 	var cur := global_position
 	var d := pos - cur
 	var along_axis := _axis_w * d.dot(_axis_w)
@@ -116,9 +119,12 @@ func _adjust_target(pos: Vector3, basis: Basis, _dt: float) -> Array:
 	if lateral.length() > TEAR_OUT_M:
 		_locked_out = _piece
 		_abort("Torn out of the cut")      # a hard sideways pull rips the blade out
-		return [pos, basis]
+		var f2 := _blend.unguided(raw, dt)
+		return [f2.origin, f2.basis]
 	lateral = lateral.limit_length(0.35 * absf(f) + 0.002)
-	return [cur + heading * f + lateral + along_axis, basis]
+	var steered := cur + heading * f + lateral + along_axis
+	var st := _blend.constrained(Transform3D(basis, steered), raw, dt, false)
+	return [st.origin, st.basis]
 
 # ---------------------------------------------------------------- per frame
 func _physics_process(dt: float) -> void:
@@ -249,7 +255,8 @@ func _finish(closed: bool) -> Dictionary:
 	_clear()
 	if g == null or not is_instance_valid(g) or path.size() < 3:
 		return result
-	var pieces := Cutter.cut_path(g, axis, path, closed)
+	var sharp := blade.sharpness()
+	var pieces := Cutter.cut_path(g, axis, path, closed, {"quality": pow(sharp, 1.2) * (0.85 if closed else 1.0), "burn": (1.0 - sharp) * 0.3})
 	if pieces.size() >= 2:
 		result.completed = true
 		result.pieces = pieces

@@ -17,6 +17,7 @@ const MIN_FEED := 0.002
 const WEAR_PER_M := 0.12      # blade wear per metre of 40 mm softwood cut
 const KICK_RATIO := 2.4       # feed this many times the limit...
 const KICK_AFTER_S := 0.25    # ...for this long and the blade binds and kicks back
+const SLOT_WIDTH := 0.0026      # a shallow cut leaves a slot as wide as the blade
 const LEAD := 0.04            # how far ahead of the cut the blade may be pushed
 const GUIDE := {"clamp_depth": true, "margin": 0.0, "lateral_release_m": 0.06, "tilt_release_deg": 25.0, "lift_release_m": 1.0e9}
 
@@ -39,6 +40,16 @@ var _guide_kerf: CutProgress
 var _locked_out: Grabbable
 var _idle := 0.0
 var _depth_btn_prev := false
+var _blend := GuideBlend.new()
+var _rail_blend := GuideBlend.new()
+var _slot_piece: Grabbable          # a shallow cut under way: the blade does not go through, so it makes a slot
+var _slot_axis := Vector3.DOWN
+var _slot_path := PackedVector3Array()
+var _slot_preview: MeshInstance3D
+var _rail_exceptions: Array = []
+var _cut_line: CutLine
+var _line_tick := 0
+var slots_cut := 0
 var _kick_time := 0.0      # seconds the saw has been forced far too fast through the wood
 var _bog_left := 0.0       # seconds the saw has recently been held back by the cut (pushed too fast)
 
@@ -132,9 +143,16 @@ func blade_samples() -> Array:
 	return out
 
 # ---------------------------------------------------------------- staying on the line
-func _adjust_target(pos: Vector3, basis: Basis, _dt: float) -> Array:
+func _adjust_target(pos: Vector3, basis: Basis, dt: float) -> Array:
+	var rail := CutRail.guide(get_tree(), pos, basis)         # a rail beside the shoe draws the saw against it and straight
+	var hand := Transform3D(basis, pos)
+	var railed: Transform3D = _rail_blend.constrained(Transform3D(rail["basis"], rail["pos"]), hand, dt) if not rail.is_empty() else _rail_blend.unguided(hand, dt)
+	pos = railed.origin
+	basis = railed.basis
+	var raw := Transform3D(basis, pos)
 	if not is_guided():
-		return [pos, basis]
+		var f := _blend.unguided(raw, dt)         # just out of a cut: ease from the guided pose to the hand's, no snap
+		return [f.origin, f.basis]
 	var p := GUIDE.duplicate()
 	var lead: float = _guide_kerf.lead_offset
 	p["margin"] = (0.0 if is_nan(lead) else lead) + LEAD     # the blade may not get further ahead of the cut than this
@@ -143,8 +161,9 @@ func _adjust_target(pos: Vector3, basis: Basis, _dt: float) -> Array:
 		_locked_out = _guide_piece
 		_guide_piece = null
 		_guide_kerf = null
-		return [pos, basis]
-	var t: Transform3D = r["transform"]
+		var f2 := _blend.unguided(raw, dt)
+		return [f2.origin, f2.basis]
+	var t: Transform3D = _blend.constrained(r["transform"], raw, dt)
 	if t.origin.distance_to(pos) > 0.015:
 		_bog_left = 0.3
 	return [t.origin, t.basis]
@@ -161,9 +180,27 @@ func _overlaps(piece: Grabbable) -> bool:
 				return true
 	return false
 
+## The line showing where the blade would cut, while the saw is held above the wood and not yet in a cut.
+func _update_cut_line() -> void:
+	if _cut_line == null:
+		_cut_line = CutLine.new()
+		add_child(_cut_line)
+	_line_tick += 1
+	var show := bool(Settings.get_value("cut_line")) and is_held() and not is_guided()
+	if not show:
+		_cut_line.visible = false
+		return
+	if _line_tick % 2 != 0:
+		return
+	_cut_line.show_trace(CutLine.trace(self, to_global(Vector3(0, 0.22, 0)), global_basis.x, -global_basis.z))
+
 # ---------------------------------------------------------------- per frame
 func _physics_process(dt: float) -> void:
 	super._physics_process(dt)
+	for r in get_tree().get_nodes_in_group("cut_rails"):      # the rail is a guide, not an obstacle: the shoe slides along it
+		if not (r in _rail_exceptions) and is_instance_valid(r):
+			add_collision_exception_with(r)
+			_rail_exceptions.append(r)
 	var xf := global_transform
 	var feed := 0.0
 	if _prev_valid:
@@ -187,6 +224,10 @@ func _physics_process(dt: float) -> void:
 		_guide_piece = null
 		_guide_kerf = null
 		_locked_out = null
+		_finish_slot()
+		_blend.reset()
+		_rail_blend.reset()
+	_update_cut_line()
 	var want := trigger > 0.3 and battery.has_power()
 	spin = move_toward(spin, 1.0 if want else 0.0, dt / SPIN_UP_S)
 	_blade_pivot.rotate_x(spin * 70.0 * dt)
@@ -222,6 +263,7 @@ func cut_step(feed_m: float, dt: float) -> Dictionary:
 			last_status = "Pull the saw clear"
 			return result
 	if spin < MIN_SPIN:
+		_finish_slot()
 		if is_guided() and spin < 0.1:
 			_guide_piece = null
 			_guide_kerf = null
@@ -259,6 +301,7 @@ func cut_step(feed_m: float, dt: float) -> Dictionary:
 			_part(done_piece, done_kerf, result)
 			return result
 	if best == null:
+		_finish_slot()
 		_idle += dt
 		if _idle > 0.3:
 			_guide_piece = null
@@ -291,13 +334,22 @@ func cut_step(feed_m: float, dt: float) -> Dictionary:
 	var up_dist := solid2.ray_exit(rear, -down_l)
 	var down_dist := solid2.ray_exit(rear, down_l)
 	var thickness := up_dist + down_dist
+	var reach := float(DEPTHS[DEPTHS.size() - 1]) if depth_index < 0 else depth_m()      # in automatic the blade sets itself to the wood, up to its deepest
+	if reach < thickness - 0.002:                  # the blade will not go through: this is a slot, not a cut
+		return _slot_step(best, thickness, feed_m, dt, result)
+	_finish_slot()
 	if kerf == null:
 		if feed_m < MIN_FEED:
 			last_status = "Push the saw forward to cut"
 			return result
 		if best.kerfs.size() >= 4:
 			best.kerfs.remove_at(0)
+		var snapped := LineAssist.snap(best, n_l, d_l, down_l)       # cut on the pencil line if one is right there
+		if snapped["snapped"]:
+			n_l = snapped["n"]
+			d_l = snapped["d"]
 		kerf = CutProgress.create(solid2, n_l, d_l, dir_l, rear)
+		kerf.on_line = snapped["snapped"]
 		var lo := INF
 		for v in CutProgress.cut_points(solid2, n_l, d_l):
 			lo = minf(lo, v.dot(dir_l))
@@ -315,8 +367,12 @@ func cut_step(feed_m: float, dt: float) -> Dictionary:
 	_guide_kerf = kerf
 	var res := float(MaterialDB.get_material(best.get_meta("material_id", "")).get("cutting_resistance", 0.5))
 	var limit := BASE_FEED * (0.04 / maxf(thickness, 0.01)) / (res / 0.45) * blade.sharpness()   # a worn blade needs a slower push
+	CutQuality.refresh(best, kerf)
+	if kerf.pinched:
+		limit *= 0.5                           # the sagging offcut grips the blade: it will not take the same push
+		last_status = "The offcut is pinching the blade - support it"
 	var allowed := minf(maxf(feed_m, 0.0), limit * dt)
-	if feed_m > limit * dt * 1.6:
+	if feed_m > limit * dt * 1.6 and not kerf.pinched:
 		last_status = "Too fast - ease off"
 	if feed_m > limit * dt * KICK_RATIO:
 		_kick_time += dt
@@ -331,13 +387,62 @@ func cut_step(feed_m: float, dt: float) -> Dictionary:
 		kerf.depth = minf(kerf.depth + allowed, kerf.extent)
 		result.gained = kerf.depth - before
 		blade.use(result.gained * WEAR_PER_M * (thickness / 0.04) * (res / 0.45))
+		kerf.note(result.gained, blade.sharpness(), feed_m / maxf(limit * dt, 0.000001), 0.0)
 	if kerf.drawn_depth < 0.0 or kerf.depth - kerf.drawn_depth >= 0.0015 or kerf.is_complete():
 		KerfVisual.draw(best, solid2, kerf, kerf_index)
 	if last_status == "":
-		last_status = "Cutting %d%%" % roundi(100.0 * kerf.depth / maxf(kerf.extent, 0.001))
+		last_status = "Cutting %d%%%s" % [roundi(100.0 * kerf.depth / maxf(kerf.extent, 0.001)), " on your line" if kerf.on_line else ""]
 	if kerf.is_complete():
 		_part(best, kerf, result)
 	return result
+
+## A cut that stops short of the far side: the blade runs along the wood leaving a slot of its depth. Nothing parts; the
+## slot is cut into the board when the blade comes out (or the saw stops), like a router groove.
+func _slot_step(best: Grabbable, thickness: float, feed_m: float, dt: float, result: Dictionary) -> Dictionary:
+	result.engaged = true
+	if _slot_piece != best:
+		_finish_slot()
+		_slot_piece = best
+		_slot_path = PackedVector3Array()
+	_slot_axis = -global_basis.y
+	var entry := to_global(Vector3(0, -0.0015, 0))
+	if _slot_path.is_empty() or entry.distance_to(_slot_path[_slot_path.size() - 1]) >= 0.01:
+		if not _slot_path.is_empty():
+			result.gained = entry.distance_to(_slot_path[_slot_path.size() - 1])
+			blade.use(result.gained * WEAR_PER_M * (depth_m() / 0.04) * 0.5)
+		_slot_path.append(entry)
+		_slot_preview = GroovePreview.update(best, _slot_axis, _slot_path, SLOT_WIDTH * 0.5, _slot_preview)
+	var res := float(MaterialDB.get_material(best.get_meta("material_id", "")).get("cutting_resistance", 0.5))
+	var limit := BASE_FEED * (0.04 / maxf(depth_m(), 0.01)) / (res / 0.45) * blade.sharpness()
+	if feed_m > limit * dt * 1.6:
+		last_status = "Too fast - ease off"
+	else:
+		last_status = "Cutting a %d mm slot (the blade is set shallower than the %d mm wood)" % [roundi(depth_m() * 1000.0), roundi(thickness * 1000.0)]
+	return result
+
+## The blade has come out of the wood: cut the slot it made.
+func _finish_slot() -> void:
+	var g := _slot_piece
+	var path := _slot_path
+	var axis := _slot_axis
+	if is_instance_valid(_slot_preview):
+		_slot_preview.queue_free()
+	_slot_preview = null
+	_slot_piece = null
+	_slot_path = PackedVector3Array()
+	if g == null or not is_instance_valid(g) or path.size() < 2:
+		return
+	var length := 0.0
+	for i in range(1, path.size()):
+		length += path[i].distance_to(path[i - 1])
+	if length < 0.012:
+		return
+	var out := Cutter.groove(g, axis, path, SLOT_WIDTH, depth_m())
+	if out != null:
+		Sfx.play_at(&"click", out.global_position, 0.6, 0.8)
+		_flash_text = "Slot cut"
+		_flash_left = 1.5
+		slots_cut += 1
 
 ## The blade binds in wood that is being forced: the saw jumps out of the cut and the hand is jolted
 ## (gloves halve the jolt). Sticks with the piece until the saw is pulled clear.
@@ -366,12 +471,13 @@ func _part(piece: Grabbable, kerf: CutProgress, result: Dictionary) -> void:
 	else:
 		var n_world := (piece.global_transform.basis * kerf.n).normalized()
 		var p_world := piece.to_global(kerf.n * kerf.d)
-		var pieces := Cutter.cut(piece, n_world, p_world)
+		var edge := CutQuality.edge_of(kerf)
+		var pieces := Cutter.cut(piece, n_world, p_world, edge)
 		if pieces.size() > 0:
 			result.completed = true
 			result.pieces = pieces
 			last_status = "Cut through!"
-			_flash_text = "Cut through!"
+			_flash_text = "Cut through!\n" + CutQuality.describe(edge)
 			_flash_left = 1.5
 			_guide_piece = null
 			_guide_kerf = null

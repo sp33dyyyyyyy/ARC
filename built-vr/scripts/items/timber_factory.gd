@@ -124,10 +124,14 @@ static func _wood_material(material_id: String) -> StandardMaterial3D:
 
 static var _cut_materials: Dictionary = {}
 
-## Freshly cut wood: paler, matte, no grain pattern.
-static func cut_material(material_id: String) -> StandardMaterial3D:
-	if _cut_materials.has(material_id):
-		return _cut_materials[material_id]
+## Freshly cut wood: paler, matte, no grain pattern. `quality` (1 clean .. 0 ragged) and `burn` (0 none .. 1 scorched)
+## give the face of a bad cut a fuzzy pale or a burnt brown look; the three-step buckets keep it to a few shared materials.
+static func cut_material(material_id: String, quality := 1.0, burn := 0.0) -> StandardMaterial3D:
+	var qb := 0 if quality >= CutQuality.FAIR else (1 if quality >= CutQuality.RAGGED else 2)
+	var bb := 0 if burn < 0.2 else (1 if burn < 0.6 else 2)
+	var key := material_id if (qb == 0 and bb == 0) else "%s|%d|%d" % [material_id, qb, bb]
+	if _cut_materials.has(key):
+		return _cut_materials[key]
 	var base := _wood_material(material_id)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.86, 0.72, 0.5) if material_id != "mdf" else Color(0.7, 0.58, 0.42)
@@ -137,5 +141,13 @@ static func cut_material(material_id: String) -> StandardMaterial3D:
 	mat.albedo_texture = base.albedo_texture
 	mat.uv1_triplanar = true
 	mat.uv1_scale = Vector3(6.0, 6.0, 6.0)
-	_cut_materials[material_id] = mat
+	if qb == 1:
+		mat.albedo_color = mat.albedo_color.lerp(Color(0.95, 0.88, 0.72), 0.25)
+	elif qb == 2:
+		mat.albedo_color = mat.albedo_color.lerp(Color(0.97, 0.92, 0.8), 0.45)      # torn, pale, fuzzy fibres
+		mat.uv1_scale = Vector3(14.0, 14.0, 14.0)
+	mat.roughness = 0.9 if qb == 0 else 1.0
+	if bb > 0:
+		mat.albedo_color = mat.albedo_color.lerp(Color(0.22, 0.13, 0.07), 0.45 if bb == 1 else 0.8)
+	_cut_materials[key] = mat
 	return mat

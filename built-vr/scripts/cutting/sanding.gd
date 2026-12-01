@@ -7,6 +7,8 @@ static func smoothness(g: Grabbable) -> float:
 
 static func set_smoothness(g: Grabbable, v: float) -> void:
 	g.set_meta("smoothness", clampf(v, 0.0, 1.0))
+	if g.has_meta("ragged"):
+		g.set_meta("ragged", float(g.get_meta("ragged")) * (1.0 - clampf(v, 0.0, 1.0)))     # sanding takes the fuzz off a bad cut
 	apply_look(g)
 
 ## Smoother wood is paler and less rough (a material of its own per piece).

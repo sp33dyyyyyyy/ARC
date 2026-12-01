@@ -13,13 +13,14 @@ static func solid_of(g: Grabbable) -> ConvexSolid:
 
 ## Slices `g` by the world-space plane through `point_world` with normal `n_world`.
 ## Returns the new pieces ([] if nothing was cut: plane misses, sliver, or the object cap is full).
-static func cut(g: Grabbable, n_world: Vector3, point_world: Vector3) -> Array:
+static func cut(g: Grabbable, n_world: Vector3, point_world: Vector3, edge := {}) -> Array:
 	if not is_instance_valid(g) or not g.is_inside_tree():
 		return []
 	if ObjectBudget.active() >= ObjectBudget.limit:
 		return []
 	if int(g.get_meta("fastener_count", 0)) > 0:
 		return []   # nails and screws would wreck the blade: pull them first
+	var tree_ref := g.get_tree()
 	var xf := g.global_transform
 	var n_l := (xf.basis.transposed() * n_world).normalized()
 	var d_l := n_l.dot(xf.affine_inverse() * point_world)
@@ -29,9 +30,12 @@ static func cut(g: Grabbable, n_world: Vector3, point_world: Vector3) -> Array:
 		return []
 	FlightLog.log("cut %s piece into %d parts" % [String(g.get_meta("material_id", "?")), parts.size()])
 
-	var made := _replace(g, parts)
+	var made := _replace(g, parts, edge)
 	var pieces: Array = made["pieces"]
 	var centres: Array = made["centres"]
+	if bool(edge.get("tear", false)) and not pieces.is_empty():
+		CutQuality.tear_burst(point_world, tree_ref)
+		Sfx.play_at(&"creak", point_world, 0.7, 1.3)
 	if pieces.size() == 2:
 		var push := n_world.normalized()
 		pieces[0].global_position += push * SEPARATION     # pieces[0] is the +n side
@@ -45,7 +49,7 @@ static func cut(g: Grabbable, n_world: Vector3, point_world: Vector3) -> Array:
 
 ## Cuts `g` along a drawn path (a jigsaw): `axis_world` is the way the blade points, `path_world` the blade's track.
 ## Returns the new pieces, or [] if the path did not part the wood (it stays in one piece).
-static func cut_path(g: Grabbable, axis_world: Vector3, path_world: PackedVector3Array, closed := false) -> Array:
+static func cut_path(g: Grabbable, axis_world: Vector3, path_world: PackedVector3Array, closed := false, edge := {}) -> Array:
 	if not is_instance_valid(g) or not g.is_inside_tree() or path_world.size() < 2:
 		return []
 	if ObjectBudget.active() >= ObjectBudget.limit:
@@ -60,7 +64,7 @@ static func cut_path(g: Grabbable, axis_world: Vector3, path_world: PackedVector
 	var parts := PathCut.split(solid_of(g), axis_l, path_l, KERF_WIDTH * 0.8, closed)
 	if parts.size() < 2:
 		return []
-	var made := _replace(g, parts)
+	var made := _replace(g, parts, edge)
 	var pieces: Array = made["pieces"]
 	var centres: Array = made["centres"]
 	if pieces.size() >= 2:
@@ -126,7 +130,7 @@ static func shave(g: Grabbable, n_world: Vector3, point_world: Vector3) -> Grabb
 	return pieces[0]
 
 ## Swaps `g` for rigid bodies built from the solids in `parts`. Returns {pieces, centres, holders, marks}.
-static func _replace(g: Grabbable, parts: Array) -> Dictionary:
+static func _replace(g: Grabbable, parts: Array, edge := {}) -> Dictionary:
 	var xf := g.global_transform
 	var material_id: String = g.get_meta("material_id", "")
 	var density := float(MaterialDB.get_material(material_id).get("density_kg_m3", 500.0))
@@ -137,6 +141,8 @@ static func _replace(g: Grabbable, parts: Array) -> Dictionary:
 	var phys_mat := g.physics_material_override
 	var marks: Array = g.get_meta("marks", [])
 	var smooth := Sanding.smoothness(g)
+	var ragged_before := float(g.get_meta("ragged", 0.0))
+	var ragged_now := maxf(ragged_before, (1.0 - float(edge["quality"])) if edge.has("quality") else 0.0)
 	var volume_before := solid_of(g).volume()
 
 	for h in holders:
@@ -145,7 +151,7 @@ static func _replace(g: Grabbable, parts: Array) -> Dictionary:
 	g.free()
 
 	var wood := TimberFactory._wood_material(material_id)
-	var fresh := TimberFactory.cut_material(material_id)
+	var fresh := TimberFactory.cut_material(material_id, float(edge.get("quality", 1.0)), float(edge.get("burn", 0.0)))
 	var made: Array = []
 	var centres: Array = []
 	for part in parts:
@@ -168,6 +174,8 @@ static func _replace(g: Grabbable, parts: Array) -> Dictionary:
 		p.set_meta("material_id", material_id)
 		if smooth > 0.0:
 			Sanding.set_smoothness(p, smooth)
+		if ragged_now > 0.0:
+			p.set_meta("ragged", ragged_now)
 		p.add_to_group("cuttable")
 		if _longest(part) >= Beams.MIN_LONG:
 			p.contact_monitor = true

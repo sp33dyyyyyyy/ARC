@@ -23,6 +23,13 @@ var through := true        # false when a circular saw is set too shallow to par
 var back_gap := 0.0        # uncut length behind where a travelling cut started
 var lead_offset := NAN    # how far ahead of the cut the saw sat when it began (circular saw: keeps it from outrunning the cut)
 var drawn_depth := -1.0   # depth last shown by the kerf preview mesh
+var q_sum := 0.0          # cut quality so far, weighted by the depth cut (see CutQuality)
+var q_w := 0.0
+var burn_sum := 0.0
+var pinched := false      # the offcut is hanging unsupported and has sagged onto the blade
+var tear := false         # it will tear out the end of the cut
+var on_line := false      # the kerf was snapped onto a pencil line
+var support_ms := -100000 # when the supports under the wood were last looked at
 
 static func create(solid: ConvexSolid, plane_n: Vector3, plane_d: float, cut_dir: Vector3, entry: Vector3) -> CutProgress:
 	var k := CutProgress.new()
@@ -73,6 +80,25 @@ func advance(stroke_m: float, resistance: float, sharpness: float, alignment_deg
 	var before := depth
 	depth = minf(depth + gain, extent)
 	return depth - before
+
+## Records how well the last bit of cut went: `sharpness` of the blade, `feed_ratio` (how fast it was pushed against
+## how fast it can cut: 1 is right), and how many degrees the blade was twisted.
+func note(gained: float, sharpness: float, feed_ratio: float, align_deg: float) -> void:
+	if gained <= 0.0:
+		return
+	var q := pow(clampf(sharpness, 0.0, 1.0), 1.2)
+	q *= 1.0 - 0.5 * clampf((feed_ratio - 1.2) / 1.0, 0.0, 1.0)
+	q *= 1.0 - 0.6 * clampf((align_deg - ALIGN_OK_DEG) / 6.0, 0.0, 1.0)
+	var b := (1.0 - clampf(sharpness, 0.0, 1.0)) * clampf(1.2 - feed_ratio, 0.0, 1.0)
+	q_sum += q * gained
+	burn_sum += b * gained
+	q_w += gained
+
+func quality() -> float:
+	return q_sum / q_w if q_w > 0.0 else 1.0
+
+func burn() -> float:
+	return burn_sum / q_w if q_w > 0.0 else 0.0
 
 func is_complete() -> bool:
 	return depth >= extent - 0.0005
