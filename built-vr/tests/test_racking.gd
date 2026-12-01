@@ -1,5 +1,4 @@
 extends RefCounted
-## (Named test_zz_ so it runs last: its joint-heavy frames leave Jolt in a state that nudges the marginal 1.5 m/s case in test_saw_speed.)
 ## Racking: a nailed frame with square corners is a linkage and leans over when pushed; a diagonal brace (or sheathing)
 ## makes it stiff. Real joints, real nails, real physics.
 
