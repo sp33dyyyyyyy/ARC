@@ -860,6 +860,24 @@
       "spacing_m": 0.8,
       "size_text": "150 to 600 mm opening",
       "description": "A long clamp for wide work. B / Y with it in your hand steps the opening through 150, 300, 450 and 600 mm. Let it go with the work between the jaws and it grips (two pieces are held together exactly as they are; one piece or the bench is held to the clamp). Pick it up to let go. Use it to hold a brace or a board while you nail or saw."
+    },
+    {
+      "id": "door",
+      "name": "Door (726 x 2040 mm)",
+      "category": "Equipment",
+      "mass_kg": 22.0,
+      "spacing_m": 1.0,
+      "size_text": "726 x 2040 x 35 mm, hollow core",
+      "description": "A white internal door with panels, a lever handle and three hinges, as a solid slab. Frame a rough opening (king studs, jack studs, a header across the top that can carry the wall above) a little bigger than the door, stand the door in it and nail or screw it to the jack studs. It can be sawn and planed to fit. It does not swing: the hinges are for show."
+    },
+    {
+      "id": "window",
+      "name": "Window (1200 x 1200 mm)",
+      "category": "Equipment",
+      "mass_kg": 18.0,
+      "spacing_m": 1.4,
+      "size_text": "1200 x 1200 x 68 mm, glazed",
+      "description": "A white window with a mullion and a transom bar and glass. Frame an opening (a sill, jack studs, a header that can carry the wall above), set the window in it and nail or screw it to the studs. A header is just a board on edge: a long span with weight on it sags and snaps (see Beams), so use deep boards or two together. It does not open."
     }
   ],
   "fasteners": [
