@@ -12,14 +12,15 @@ extends Node
 ## headset can show), and is limited so the real bending stress never goes past what the wood can take.
 ## The collision shape stays straight.
 
-const EXAGGERATION := 6.0
+const EXAGGERATION := 2.5
 const N := 20                      # segments along the board for the beam solve
+const ZETA_FREE := 0.3             # damping of a board nobody is holding: a knock dies away in a fraction of a second
 const ZETA := 0.08                 # damping of ringing (timber rings down in about a second)
 const MIN_LONG := 0.9              # shorter pieces are too stiff to see
 const MIN_OMEGA := 8.0
 const MAX_OMEGA := 50.0            # real timber rings far too fast to see (tens of Hz); this is about 8 Hz
 const SAFE_STRESS := 0.8           # fraction of the bending strength the visible bend is held to
-const MAX_SLOPE := 14.0            # the bend never exceeds length / this
+const MAX_SLOPE := 30.0            # the bend never exceeds length / this (8 cm on a 2.4 m board)
 const REST_M := 0.0004
 const G := 9.81
 const SUBDIVISIONS := 20
@@ -304,13 +305,14 @@ func _physics_process(dt: float) -> void:
 		_phi_l = shapes[1]
 	# damped springs towards the loads, stepped in small pieces so any frame rate is stable
 	var o2 := _omega * _omega
+	var zeta := ZETA if held else ZETA_FREE
 	var steps := clampi(ceili(_omega * dt / 0.4), 1, 12)
 	var h := dt / float(steps)
 	for step in steps:
 		for k in 2:
-			_cv[k] += h * (o2 * (a0[k] - _c[k]) - 2.0 * ZETA * _omega * _cv[k])
+			_cv[k] += h * (o2 * (a0[k] - _c[k]) - 2.0 * zeta * _omega * _cv[k])
 			_c[k] += h * _cv[k]
-			_dv[k] += h * (o2 * (a1[k] - _d[k]) - 2.0 * ZETA * _omega * _dv[k])
+			_dv[k] += h * (o2 * (a1[k] - _d[k]) - 2.0 * zeta * _omega * _dv[k])
 			_d[k] += h * _dv[k]
 	# the bend, limited by what the wood can take
 	var peak_strain := 0.0

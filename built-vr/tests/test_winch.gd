@@ -148,7 +148,7 @@ func run() -> void:
 	var top_mid := Winch.bounds_of(winch.assembly_of(parts[0])).end.y
 	T.truthy(top_mid > top_before + 0.02, "the frame really rises (%f -> %f)" % [top_before, top_mid])
 	var rate := winch.angle_deg / (90.0 / 60.0)
-	T.truthy(rate < 6.0, "slowly: a few degrees a second (%f)" % rate)
+	T.truthy(rate < 12.0 and rate > 3.0, "slowly: some degrees a second (%f)" % rate)
 	hand.trig = 0.0
 	var held_angle := winch.angle_deg
 	await _wait(30)
@@ -182,18 +182,23 @@ func run() -> void:
 	winch.angle_deg = 89.0
 	winch._angle0 = 0.0
 	var guard := 0
-	while not winch.raised and guard < 120:
+	while not winch.holding and guard < 120:
 		await _wait(1)
 		guard += 1
-	T.truthy(winch.raised, "reeled all the way it stands up")
+	T.truthy(winch.holding, "reeled all the way it stands up and the cable holds it there")
 	T.near(winch.angle_deg, 90.0, 0.001, "at ninety degrees")
-	T.eq(winch.is_engaged(), false, "and the winch lets go")
+	T.eq(winch.is_engaged(), true, "still held by the winch while the hook is on")
+	T.truthy(winch.last_status.contains("Brace"), "and says to brace it (%s)" % winch.last_status)
+	await _wait(30)
+	T.eq(winch.holding, true, "it keeps holding")
+	hook.unclip()
+	await _wait(3)
+	T.truthy(winch.raised and not winch.is_engaged(), "unclipping the hook leaves it standing on its own")
 	var feet := 0
 	for p in parts:
 		if (p as Grabbable).anchored:
 			feet += 1
 	T.truthy(feet >= 1 and feet < parts.size(), "the pieces on the ground are fixed, the rest are free (%d of %d fixed)" % [feet, parts.size()])
-	T.truthy(winch.last_status.contains("Brace"), "and it says to brace it (%s)" % winch.last_status)
 	var bb := Winch.bounds_of(parts)
 	T.truthy(bb.size.y > 0.6 and bb.size.z > 1.1, "standing as tall as the frame is wide, still as long (%f x %f m)" % [bb.size.y, bb.size.z])
 	T.truthy(bb.size.x < 0.25, "and thin (%f m)" % bb.size.x)
@@ -206,9 +211,8 @@ func run() -> void:
 	await _wait(30)
 	T.truthy(fixed_piece.global_position.distance_to(pos_up) < 0.001, "and the fixed foot does not move")
 
-	# ---------------- once it is up, unclipping the hook leaves it standing; grabbing a board frees that one
-	hook.unclip()
-	T.eq(hook.is_clipped(), false, "the hook comes off")
+	# ---------------- once it is up, grabbing a board frees that one
+	T.eq(hook.is_clipped(), false, "the hook is off")
 	parts[2].unanchor()
 	T.eq(parts[2].anchored, false, "taking hold of a piece frees it")
 	parts[2].anchor_here()

@@ -6,8 +6,8 @@ extends RefCounted
 const MIN_SPEED := 0.3
 const BASE_SPEED := 7.0
 const MASS_SCALE := 4.0
-const WRIST_STIFFNESS := 160.0               # N*m the wrist can resist per radian of droop
-const MAX_DROOP := 0.61                      # about 35 degrees
+const WRIST_STIFFNESS := 260.0               # N*m the wrist can resist per radian of droop
+const MAX_DROOP := 0.35                      # about 20 degrees
 
 static func max_hold_speed(mass_kg: float, hands: int, feel: float = 1.0) -> float:
 	return maxf(MIN_SPEED, BASE_SPEED / (1.0 + mass_kg * feel / (maxi(hands, 1) * MASS_SCALE)))

@@ -4,8 +4,8 @@ extends RefCounted
 ## impact. Friction comes from data/materials.json; bounce and "absorbent" are here. Soft insulation does not bounce
 ## at all, steel rings and bounces a little.
 
-const BOUNCE := {"c16": 0.05, "c24": 0.05, "cls": 0.05, "plywood": 0.04, "osb": 0.03, "mdf": 0.02, "steel": 0.10, "galv_steel": 0.08,
-	"plasterboard": 0.0, "tile": 0.10, "felt": 0.0, "wool": 0.0, "pir": 0.0}
+const BOUNCE := {"c16": 0.0, "c24": 0.0, "cls": 0.0, "plywood": 0.0, "osb": 0.0, "mdf": 0.0, "steel": 0.02, "galv_steel": 0.02,
+	"plasterboard": 0.0, "tile": 0.0, "felt": 0.0, "wool": 0.0, "pir": 0.0}      # (nothing bounces: a dropped board lands and stays)
 const ROUGH := ["wool", "pir", "felt", "osb"]       # grips like sandpaper against anything
 const ABSORBENT := ["wool", "pir", "felt", "plasterboard"]    # deadens an impact
 
@@ -22,7 +22,7 @@ static func for_material(material_id: String, friction_scale := 1.0) -> PhysicsM
 	# dynamic figure pull it down a little (timber slides a bit more freely than it grips)
 	var stat := float(m.get("friction_static", 0.5))
 	pm.friction = lerpf(stat, float(m.get("friction_dynamic", stat)), 0.35) * friction_scale
-	pm.bounce = float(BOUNCE.get(material_id, 0.03))
+	pm.bounce = float(BOUNCE.get(material_id, 0.0))
 	pm.rough = material_id in ROUGH
 	pm.absorbent = material_id in ABSORBENT
 	_cache[key] = pm

@@ -157,10 +157,12 @@ func run() -> void:
 		hk._try_clip()
 		T.eq(hk.is_clipped(), true, "the hook clips on the top plate (braced %s)" % braced)
 		var guard := 0
-		while not w.raised and guard < 600:
+		while not w.holding and guard < 600:
 			w.run(1, 1.0 / 60.0)
 			await _wait(1)
 			guard += 1
+		hk.unclip()
+		await _wait(3)
 		T.truthy(w.raised, "the winch stands the frame up (braced %s, %d frames, %s)" % [braced, guard, w.last_status])
 		var joints_ok := true
 		for cc in f["conns"]:

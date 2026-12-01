@@ -3,19 +3,20 @@ extends Grabbable
 ## A frame-raising winch. Build a wall frame lying flat on the ground (the boards nailed together), carry the winch's
 ## hook to the TOP edge of the frame (the long edge you want to lift) and let go with the hook against the timber: it
 ## clips on. Put a hand on the winch and HOLD THE TRIGGER to reel in: the whole frame, everything nailed to the board
-## the hook is on, swings up about its far long edge, 5 degrees a second (slower the heavier it is). B / Y with a
-## hand on the winch pays out and lowers it again. When it reaches vertical the pieces standing on the ground are fixed
-## (like a frame nailed to the floor plate) and the rest stands on its nailed joints: an unbraced frame leans over, so
-## nail a diagonal brace on. Then unclip the hook. Picking a board of it up frees it.
+## the hook is on, swings up about its far long edge, 10 degrees a second (slower the heavier it is). B / Y with a
+## hand on the winch pays out and lowers it again. When it reaches vertical the cable holds it there while you nail it
+## and brace it. Unclip the hook (grab it) and the pieces standing on the ground are fixed (like a frame nailed to the
+## floor plate) and the rest stands on its nailed joints: an unbraced frame leans over, so nail a diagonal brace on
+## first. Picking a board of it up frees it.
 ## It lifts up to 220 kg of frame (about three sheathed walls' worth for a short wall).
 ##
 ## Simplification: the cable is drawn straight from the drum to the hook and pays out and in as the frame needs.
 
 const CAPACITY_KG := 220.0
-const RATE_DEG_S := 5.0
+const RATE_DEG_S := 10.0
 const CABLE_LEN := 10.0
 const DRUM_LOCAL := Vector3(0, 0.17, 0)
-const HAND_REACH := 0.4
+const HAND_REACH := 0.7
 const LOCK_DEG := 89.5
 const FOOT_HEIGHT := 0.03             # pieces whose lowest point is this close to the ground stay fixed when the frame is up
 const MAX_LAG := 0.2                   # the frame may trail its target this far (m) before the winch waits for it
@@ -23,6 +24,7 @@ const MAX_LAG := 0.2                   # the frame may trail its target this far
 var angle_deg := 0.0
 var rate_deg_s := RATE_DEG_S           # (the tests speed it up)
 var raised := false
+var holding := false                   # at the top, still held by the cable until the hook comes off
 var last_status := ""
 var hook: WinchHook
 var _asm: Array = []                   # [{piece, xf, gravity}]
@@ -216,8 +218,8 @@ func _physics_process(dt: float) -> void:
 	var dir := _input_dir()
 	run(dir, dt)
 	_update_cable()
-	_label.visible = _hand_near() or _engaged or last_status != ""
-	_label.text = "Winch  %d deg%s" % [roundi(angle_deg), ("\n" + last_status) if last_status != "" else ""]
+	_label.visible = _hand_near() or _engaged or last_status != "" or (hook != null and is_instance_valid(hook) and hook.is_held())
+	_label.text = "Winch  %d deg\n%s" % [roundi(angle_deg), _hint()]
 	Sfx.drive(_snd, dir != 0 and _engaged, 0.35, 0.5)
 	if is_held() or anchored:
 		_still = 0.0
@@ -227,6 +229,20 @@ func _physics_process(dt: float) -> void:
 			anchor_here()
 	else:
 		_still = 0.0
+
+## What the winch label says: the last thing that happened, or what to do next.
+func _hint() -> String:
+	if last_status != "":
+		return last_status
+	if hook == null or not is_instance_valid(hook):
+		return ""
+	if _engaged:
+		return "Hold the trigger to raise, B / Y to lower"
+	if raised:
+		return "B / Y lowers the frame again"
+	if hook.is_clipped():
+		return "Hook on. Hold the trigger by the drum to raise"
+	return "Carry the hook to the frame and let go with it touching the wood"
 
 func _hand_near() -> bool:
 	for h in _hands():
@@ -238,8 +254,11 @@ func _hand_near() -> bool:
 func run(dir: int, dt: float) -> void:
 	if _engaged:
 		if hook == null or not is_instance_valid(hook) or not hook.is_clipped() or _asm.is_empty():
-			_release_all()
-			last_status = "The hook came off"
+			if holding and not _asm.is_empty():
+				_lock()                       # the frame is up and the hook is taken off: it stands on its own
+			else:
+				_release_all()
+				last_status = "The hook came off"
 			return
 		if dir != 0:
 			if _any_held():
@@ -252,8 +271,9 @@ func run(dir: int, dt: float) -> void:
 				angle_deg = clampf(angle_deg + float(dir) * rate * dt, 0.0, 90.0)
 				last_status = "Raising %d%%" % roundi(angle_deg / 90.0 * 100.0) if dir > 0 else "Lowering"
 		_drive(dt)
-		if angle_deg >= 89.999 or (dir > 0 and angle_deg >= LOCK_DEG):
-			_lock()
+		holding = angle_deg >= 89.999
+		if holding:
+			last_status = "Frame up and held. Brace it, then unclip the hook"
 		elif angle_deg <= 0.05 and dir < 0:
 			_release_all()
 			last_status = "Frame down"
@@ -393,9 +413,10 @@ func _lock() -> void:
 			p.anchor_here()
 			foot += 1
 	_engaged = false
+	holding = false
 	raised = true
 	angle_deg = 90.0
-	last_status = "Frame up. Brace it before you let it go (a diagonal board across the studs), then unclip the hook" if foot > 0 else "Frame up"
+	last_status = "Frame standing. Unbraced it leans: nail a diagonal brace on" if foot > 0 else "Frame up"
 	Sfx.play_at(&"clunk", _pivot, 0.9, 0.7)
 
 ## Puts the frame back under physics where it is (lowered fully, or the hook came off).
@@ -406,6 +427,7 @@ func _release_all() -> void:
 			_return_piece(p, e)
 	_asm.clear()
 	_engaged = false
+	holding = false
 	raised = false
 	angle_deg = 0.0
 

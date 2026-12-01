@@ -31,6 +31,9 @@ var _hap_cool := 0.0
 
 const IMPACT_DV := 1.8     # a sudden speed change this big is a collision worth hearing
 const IMPACT_GAP_MS := 120
+const SET_DOWN_SPEED := 1.0   # a piece let go slower than this (m/s) on something solid is simply put down
+const SET_DOWN_REACH := 0.025
+const FLEX_KICK_DV := 3.5     # a knock harder than this sets a board ringing (a gentle set-down does not)
 const KNOCK_DV := 1.4      # a held piece suddenly slowed by this much (m/s) hit something: the controller thumps
 const PUSH_DV := 0.35      # smoothed shortfall that counts as pushing against something
 
@@ -120,7 +123,21 @@ func release(hand: Node3D) -> void:
 	if holders.is_empty():
 		gravity_scale = _saved_gravity_scale
 		linear_velocity = clamp_throw_velocity(linear_velocity)
+		if linear_velocity.length() < SET_DOWN_SPEED and _near_support():
+			linear_velocity = Vector3.ZERO          # put down gently on something: it stays there, it does not hop
+			angular_velocity *= 0.2
 		_after_release()
+
+## True when something solid is within a couple of centimetres below this body (the floor, a table, another board).
+func _near_support() -> bool:
+	if not is_inside_tree():
+		return false
+	var params := PhysicsTestMotionParameters3D.new()
+	params.from = global_transform
+	params.motion = Vector3(0, -SET_DOWN_REACH, 0)
+	params.margin = 0.002
+	var result := PhysicsTestMotionResult3D.new()
+	return PhysicsServer3D.body_test_motion(get_rid(), params, result)
 
 ## Tools can steer where the held body is allowed to go (a saw staying in its kerf).
 ## Returns [position, basis].
@@ -206,7 +223,7 @@ func _listen_for_impact() -> void:
 		return
 	_impact_ms = now
 	Sfx.impact(global_position, dv, mass, impact_kind)
-	if smooth_hold:
+	if smooth_hold and dv >= FLEX_KICK_DV:
 		BoardFlex.kick(self, linear_velocity - _prev_lin)
 
 func _physics_process(dt: float) -> void:

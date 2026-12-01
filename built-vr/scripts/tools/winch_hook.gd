@@ -5,7 +5,7 @@ extends Grabbable
 ## lets it go so far (10 m).
 ## Local frame: the eye (where the cable is) at the top (+Y), the hook's mouth at the bottom.
 
-const CLIP_REACH := 0.035
+const CLIP_REACH := 0.04
 const EYE := Vector3(0, 0.07, 0)
 
 var winch: Winch
@@ -47,29 +47,35 @@ func _after_release() -> void:
 	super._after_release()
 	call_deferred("_try_clip")
 
-## Let go with the hook's mouth in or against some timber and it clips on.
+## Let go with the hook's mouth in or against some timber (within about 7 cm of the hook) and it clips on.
 func _try_clip() -> void:
 	if is_held() or is_clipped() or not is_inside_tree():
 		return
-	var probes := [tip_world(), to_global(Vector3(0, 0, 0)), to_global(Vector3(0.03, -0.03, 0)), to_global(Vector3(-0.03, -0.03, 0))]
+	var probes: Array[Vector3] = []
+	for centre in [global_position, tip_world()]:
+		for dx in [-1.0, 0.0, 1.0]:
+			for dy in [-1.0, 0.0, 1.0]:
+				for dz in [-1.0, 0.0, 1.0]:
+					probes.append((centre as Vector3) + Vector3(dx, dy, dz) * CLIP_REACH)
 	var best: Grabbable = null
+	var best_hits := 0
 	for node in get_tree().get_nodes_in_group("cuttable") + get_tree().get_nodes_in_group("connectors"):
 		var g := node as Grabbable
 		if g == null or not is_instance_valid(g) or not g.is_inside_tree() or g.global_position.distance_to(global_position) > 3.0:
 			continue
 		var solid := Cutter.solid_of(g)
 		var inv := g.global_transform.affine_inverse()
+		var hits := 0
 		for p in probes:
-			for off in [Vector3.ZERO, Vector3(CLIP_REACH, 0, 0), Vector3(-CLIP_REACH, 0, 0), Vector3(0, CLIP_REACH, 0), Vector3(0, -CLIP_REACH, 0), Vector3(0, 0, CLIP_REACH), Vector3(0, 0, -CLIP_REACH)]:
-				if solid.contains(inv * ((p as Vector3) + off)):
-					best = g
-					break
-			if best == g:
-				break
-		if best != null:
-			break
+			if solid.contains(inv * p):
+				hits += 1
+		if hits > best_hits:
+			best_hits = hits
+			best = g
 	if best != null:
 		clip(best)
+	elif is_instance_valid(winch):
+		winch.last_status = "The hook missed: let go with it touching the wood"
 
 func clip(g: Grabbable) -> void:
 	clipped = g
@@ -80,6 +86,8 @@ func clip(g: Grabbable) -> void:
 	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	freeze = true
 	Sfx.play_at(&"clunk", global_position, 0.6, 1.4)
+	if is_instance_valid(winch):
+		winch.last_status = ""
 
 func unclip() -> void:
 	if clipped != null and is_instance_valid(clipped):

@@ -841,7 +841,7 @@
       "spacing_m": 1.0,
       "ground": true,
       "size_text": "lifts up to 220 kg of frame, 10 m cable",
-      "description": "For raising a wall frame. Build the frame lying flat on the ground, carry the winch's hook to the top edge and let go with the hook against the timber: it clips on. Put a hand on the winch and hold the trigger to reel in: everything nailed to that board swings up about the far long edge, 5 degrees a second (slower when heavy). B / Y by the winch lowers it again. Upright, the frame is fixed at its foot; unclip the hook and nail it to its neighbours. Grab a board to free it."
+      "description": "For raising a wall frame. Build the frame lying flat on the ground, carry the winch's hook to the top edge and let go with the hook against the timber: it clips on. Put a hand on the winch and hold the trigger to reel in: everything nailed to that board swings up about the far long edge, 10 degrees a second (slower when heavy). B / Y by the winch lowers it again. Upright, the frame is fixed at its foot; unclip the hook and nail it to its neighbours. Grab a board to free it."
     },
     {
       "id": "rafter_square",
