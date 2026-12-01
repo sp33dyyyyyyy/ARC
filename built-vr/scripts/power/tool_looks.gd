@@ -58,6 +58,13 @@ static func circular_saw(p: Node3D) -> void:
 
 ## 18 V jigsaw: shoe underside Y = 0, teeth toward -Z, the blade hangs below the shoe.
 static func jigsaw(p: Node3D) -> void:
+	# a premade CC0 model (Innerscene "Curve Saw - Jigsaw"): turned round so the blade end faces -Z, centred on the shoe
+	var model := ToolModels.load_model("res://assets/models/innerscene/jigsaw.glb", Vector3(0, 180, 0), Vector3.ONE, Vector3(0, 0, -0.011))
+	if model != null:
+		for n in model.find_children("Narrow cutting element*", "Node3D", true, false):
+			(n as Node3D).visible = false          # the tool draws its own moving blade
+		p.add_child(model)
+		return
 	var orange := ShapeKit.plastic(ORANGE)
 	var black := ShapeKit.rubber()
 	var steel := ShapeKit.steel()
@@ -114,7 +121,12 @@ static func angle_grinder(p: Node3D) -> void:
 	ToolModels.box(p, Vector3(0.012, 0.01, 0.03), Vector3(0.0, 0.054, 0.06), ShapeKit.plastic(Color(0.3, 0.3, 0.32)))        # slide switch
 
 ## 18 V orbital sander: pad underside Y = 0.
-static func sander(p: Node3D) -> void:
+static func sander(p: Node3D) -> bool:
+	# a premade CC0 model (Innerscene "Orbital Sander"), scaled to the pad size; true when it was used
+	var model := ToolModels.load_model("res://assets/models/innerscene/orbital_sander.glb", Vector3.ZERO, Vector3.ONE * 0.9, Vector3(0, 0, 0.013))
+	if model != null:
+		p.add_child(model)
+		return true
 	var orange := ShapeKit.plastic(ORANGE)
 	var black := ShapeKit.rubber()
 	ShapeKit.extrude(p, ShapeKit.rrect(0.0, 0.019, 0.13, 0.02, 0.008, 3), -0.065, 0.065, ShapeKit.plastic(Color(0.2, 0.2, 0.22)))      # backing plate under the pad
@@ -134,6 +146,7 @@ static func sander(p: Node3D) -> void:
 	for i in 6:        # dust-extraction holes ring on the pad edge
 		var a := float(i) / 6.0 * TAU
 		ShapeKit.cylinder(p, 0.005, 0.014, ShapeKit.AY, Vector3(cos(a) * 0.045, 0.0, sin(a) * 0.045), ShapeKit.rubber(Color(0.03, 0.03, 0.03)))
+	return false
 
 ## 18 V plunge router: base plate underside Y = 0, the bit points down.
 static func router(p: Node3D) -> void:
@@ -260,3 +273,35 @@ static func sharpening_stone(p: Node3D) -> void:
 	ShapeKit.extrude(p, ShapeKit.rrect(0.0, 0.01, 0.06, 0.02, 0.004, 2), -0.1, 0.1, wood)                # the tray
 	ShapeKit.extrude(p, ShapeKit.rrect(0.0, 0.025, 0.05, 0.016, 0.004, 2), -0.092, 0.092, ShapeKit.mat(Color(0.62, 0.6, 0.55), 0.0, 1.0))   # the stone
 	ShapeKit.extrude(p, ShapeKit.rrect(0.0, 0.019, 0.051, 0.004, 0.001, 1), -0.0925, 0.0925, ShapeKit.mat(Color(0.36, 0.34, 0.3), 0.0, 1.0))
+
+
+## A modern framing hammer: forged steel head with a milled face, a straight rip claw with a nail slot and a magnetic
+## nail starter, an orange fibreglass shaft and a black rubber grip with a steel butt. Grip at the origin, shaft along +Y,
+## the face toward -Z and the claw toward +Z (the frame the Hammer tool documents).
+static func hammer(p: Node3D) -> void:
+	var steel := ShapeKit.mat(Color(0.8, 0.82, 0.86), 0.7, 0.25)
+	var dark := ShapeKit.mat(Color(0.18, 0.19, 0.21), 0.6, 0.4)
+	var rubber := ShapeKit.rubber()
+	var orange := ShapeKit.plastic(Color(1.0, 0.45, 0.08))
+	# grip: rubber, a little fatter in the middle, orange finger rings, steel butt cap
+	ShapeKit.cylinder(p, 0.0155, 0.13, ShapeKit.AY, Vector3(0, 0.0, 0), rubber, 0.0135)
+	for i in 3:
+		ShapeKit.cylinder(p, 0.0163, 0.008, ShapeKit.AY, Vector3(0, -0.035 + i * 0.03, 0), orange)
+	ShapeKit.cylinder(p, 0.0185, 0.008, ShapeKit.AY, Vector3(0, -0.069, 0), steel)
+	ShapeKit.cylinder(p, 0.0135, 0.014, ShapeKit.AY, Vector3(0, 0.07, 0), rubber, 0.0105)       # the grip runs out into the shaft
+	# shaft up to the head
+	ShapeKit.cylinder(p, 0.0095, 0.13, ShapeKit.AY, Vector3(0, 0.134, 0), orange)
+	ShapeKit.cylinder(p, 0.0102, 0.006, ShapeKit.AY, Vector3(0, 0.168, 0), dark)
+	# head: the poll and eye block, the neck into the face, the claw
+	ShapeKit.extrude(p, ShapeKit.rrect(-0.004, 0.19, 0.05, 0.038, 0.009, 4), -0.0135, 0.0135, steel)
+	ShapeKit.cylinder(p, 0.0148, 0.046, ShapeKit.AZ, Vector3(0, 0.19, -0.06), steel, 0.0118)                # neck and face
+	ShapeKit.cylinder(p, 0.0151, 0.006, ShapeKit.AZ, Vector3(0, 0.19, -0.0895), dark)                       # the face itself
+	for i in 5:
+		ToolModels.box(p, Vector3(0.027, 0.0007, 0.001), Vector3(0, 0.19 - 0.0115 + i * 0.0058, -0.0928), steel)     # milled waffle
+		ToolModels.box(p, Vector3(0.0007, 0.027, 0.001), Vector3(-0.0115 + i * 0.0058, 0.19, -0.0928), steel)
+	var claw: Array[Vector2] = [Vector2(0.015, 0.2085), Vector2(0.06, 0.2035), Vector2(0.095, 0.19), Vector2(0.111, 0.172), Vector2(0.105, 0.167), Vector2(0.085, 0.174), Vector2(0.055, 0.18), Vector2(0.015, 0.174)]
+	ShapeKit.extrude(p, claw, -0.0115, 0.0115, steel)
+	ToolModels.box(p, Vector3(0.0055, 0.02, 0.055), Vector3(0, 0.182, 0.088), dark)                         # the nail slot between the claws
+	ToolModels.box(p, Vector3(0.007, 0.004, 0.022), Vector3(0, 0.2105, -0.035), dark)                       # magnetic nail starter: a slot...
+	ToolModels.box(p, Vector3(0.011, 0.0035, 0.012), Vector3(0, 0.2105, -0.035), ShapeKit.mat(Color(0.5, 0.5, 0.55), 0.8, 0.3))   # ...and its magnet
+	ToolModels.box(p, Vector3(0.0276, 0.012, 0.004), Vector3(0, 0.19, -0.005), orange)                      # a coloured band across the head

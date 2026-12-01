@@ -3,7 +3,8 @@
 | Files | Source | Author | Licence |
 |---|---|---|---|
 | `tool_pack_1/handsaw.glb`, `tool_pack_1/tape_measure.glb` | https://opengameart.org/content/tool-pack-1 | LonesomeDucky | CC0 1.0 |
-| `low_poly_tools/pencil02.gltf`, `leveling01.gltf`, `hammer05.gltf` (claw hammer), `screwdriver01.gltf`, `clamp01.gltf` (G-clamp) | https://opengameart.org/content/low-poly-tools | Squareish Design | CC0 1.0 (see `Licence.txt`) |
+| `low_poly_tools/pencil02.gltf`, `leveling01.gltf`, `screwdriver01.gltf`, `clamp01.gltf` (G-clamp) | https://opengameart.org/content/low-poly-tools | Squareish Design | CC0 1.0 (see `Licence.txt`) |
+| `innerscene/jigsaw.glb`, `innerscene/orbital_sander.glb` ("Curve Saw - Jigsaw", "Orbital Sander"; "Innerscene - original model", declared CC0, fetched Dec 2026) | https://www.innerscene.com/tools/library/3d-parts/curve-saw-jigsaw-9ecd0402 , /orbit-sand-orbital-sander-4cfe0083 | Innerscene | CC0 1.0 |
 | `bench_vice_01/*` (1k textures) | https://polyhaven.com/a/bench_vice_01 | Poly Haven | CC0 1.0 |
 | `drill_01/*` (1k textures) | https://polyhaven.com/a/Drill_01 | Poly Haven | CC0 1.0 |
 | `assets/textures/masonry/*` (concrete grey, wool: crops and tints of Poly Haven textures) | https://polyhaven.com/a/large_red_bricks , /plaster_grey_04 , /concrete_wall_007 , /terry_cloth | Poly Haven | CC0 1.0 |
@@ -19,7 +20,7 @@ CC0 needs no attribution; it is given here for traceability. The tape measure ca
 Collision, mass, moving parts and behaviour are written by this project; only the visual meshes come from these files.
 
 ## Tools with no usable CC0 model (built in this project)
-No CC0 download exists for the power tools: Poly Haven has only the drill, Sketchfab only serves downloads to logged-in users, Poly Pizza, Kenney and Meshy refuse requests from the build environment, and the OpenGameArt and itch.io power-tool models are CC-BY or poor (a power saw with duplicated parts, a coffee grinder labelled as an angle grinder, a paintball-gun nailer). So these are modelled here from silhouettes (`scripts/tools/shape_kit.gd`, `scripts/power/tool_looks.gd`): circular saw, jigsaw, impact driver, angle grinder, orbital sander, plunge router, mitre saw, nail gun, battery pack, charger, tie-down strap, sharpening stone, test weight handles, rope. They have no outside licence. Still plain primitives: rebar (already ribbed), scaffold, bolts, nuts, washers, drill bits, blades, the dust mask and the bit case.
+No CC0 download exists for the power tools: Poly Haven has only the drill, Sketchfab only serves downloads to logged-in users, Poly Pizza, Kenney and Meshy refuse requests from the build environment, and the OpenGameArt and itch.io power-tool models are CC-BY or poor (a power saw with duplicated parts, a coffee grinder labelled as an angle grinder, a paintball-gun nailer). So these are modelled here from silhouettes (`scripts/tools/shape_kit.gd`, `scripts/power/tool_looks.gd`): circular saw, impact driver, angle grinder, plunge router, mitre saw, nail gun, battery pack, charger, hammer, tie-down strap, sharpening stone, test weight handles, rope. They have no outside licence. Still plain primitives: rebar (already ribbed), scaffold, bolts, nuts, washers, drill bits, blades, the dust mask and the bit case.
 
 ## Wider search (itch.io, Sketchfab, others)
 - **Used:** Anker's Assets *Low Poly Construction Pack* (CC0, 81 FBX props) gave the sawhorse. Also in that pack but not used yet: wheelbarrow, cement mixer, scaffolding A/B, steel beams, pallets of bricks and blocks, work lights, toolbox, mallet, sledgehammer, shovel, rake.

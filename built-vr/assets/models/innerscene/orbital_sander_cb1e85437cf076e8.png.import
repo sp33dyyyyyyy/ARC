@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://vqohd7qjtnqx"
-path="res://.godot/imported/hammer05_matsimple.png-7eda1fc06be065a14a55fa53f68bff1e.ctex"
+uid="uid://33hwc42nf55b"
+path="res://.godot/imported/orbital_sander_cb1e85437cf076e8.png-9c97cd00f0975e553ea1ef02e9e2e326.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "a72e6f11869233bf52b56cbc478124eb"
+"md5": "a0037e479d56a62732dd5ea8c8fa8261"
 }
 
 [deps]
 
-source_file="res://assets/models/low_poly_tools/hammer05_matsimple.png"
-dest_files=["res://.godot/imported/hammer05_matsimple.png-7eda1fc06be065a14a55fa53f68bff1e.ctex"]
+source_file="res://assets/models/innerscene/orbital_sander_cb1e85437cf076e8.png"
+dest_files=["res://.godot/imported/orbital_sander_cb1e85437cf076e8.png-9c97cd00f0975e553ea1ef02e9e2e326.ctex"]
 
 [params]
 

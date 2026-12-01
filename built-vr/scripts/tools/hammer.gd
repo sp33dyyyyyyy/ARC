@@ -2,7 +2,7 @@ class_name Hammer
 extends Grabbable
 ## Claw hammer. Local frame: grip at the origin, handle along +Y, striking face toward -Z, claw toward +Z.
 ## Swing it face-first at a nail head to drive it; hold the trigger with the claw on a nail head and lever
-## it away to pull the nail. Visual: CC0 claw hammer from "Low Poly Tools" (Squareish Design), 1.6x.
+## it away to pull the nail. Visual: a modern framing hammer drawn in this project (steel head with a milled face and rip claw, fibreglass shaft, rubber grip).
 
 const FACE_LOCAL := Vector3(0, 0.195, -0.09)
 const CLAW_LOCAL := Vector3(0, 0.17, 0.10)
@@ -21,13 +21,7 @@ func _init() -> void:
 	super._init()
 	mass = 0.45
 	impact_kind = &"tool"
-	var model := ToolModels.load_model("res://assets/models/low_poly_tools/hammer05.gltf",
-		Vector3.ZERO, Vector3(1.6, 1.6, 1.6), Vector3(0, -0.045, 0))
-	if model != null:
-		add_child(model)
-	else:
-		ToolModels.box(self, Vector3(0.03, 0.2, 0.03), Vector3(0, 0.05, 0), ToolModels.material(Color(0.5, 0.33, 0.2)))
-		ToolModels.box(self, Vector3(0.04, 0.05, 0.19), Vector3(0, 0.195, 0), ToolModels.material(Color(0.6, 0.62, 0.65), 0.9, 0.4))
+	ToolLooks.hammer(self)
 	ToolModels.collider_box(self, Vector3(0.04, 0.16, 0.04), Vector3(0, 0.0, 0))
 	ToolModels.collider_box(self, Vector3(0.05, 0.065, 0.19), Vector3(0, 0.195, 0.005))
 

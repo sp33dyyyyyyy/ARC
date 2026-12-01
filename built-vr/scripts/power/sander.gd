@@ -27,7 +27,8 @@ func _init() -> void:
 	mass = 1.6
 	impact_kind = &"tool"
 	_pad = ToolModels.box(self, PAD, Vector3(0, PAD.y * 0.5, 0), ToolModels.material(Color(0.25, 0.25, 0.27), 0.0, 0.9))
-	ToolLooks.sander(self)
+	if ToolLooks.sander(self):
+		_pad.visible = false           # the premade model brings its own pad
 	ToolModels.base_plate(self, PAD, Vector3(0, PAD.y * 0.5, 0))
 	ToolModels.collider_box(self, Vector3(0.1, 0.05, 0.1), Vector3(0, 0.037, 0))
 	ToolModels.collider_box(self, Vector3(0.05, 0.05, 0.05), Vector3(0, 0.1, -0.005))

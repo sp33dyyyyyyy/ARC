@@ -46,7 +46,7 @@ func _init() -> void:
 	impact_kind = &"tool"
 	var black := ToolModels.material(Color(0.1, 0.1, 0.11), 0.1, 0.6)
 	var steel := ToolModels.material(Color(0.75, 0.77, 0.8), 0.9, 0.3)
-	ToolLooks.jigsaw(self)
+	ToolLooks.jigsaw(self)       # (a premade model, or the drawn fallback)
 	ToolModels.base_plate(self, Vector3(0.09, 0.006, 0.2), Vector3(0, 0.003, 0.0))
 	ToolModels.collider_box(self, Vector3(0.07, 0.07, 0.17), Vector3(0, 0.041, 0.0))
 	ToolModels.collider_box(self, Vector3(0.04, 0.09, 0.2), Vector3(0, 0.12, 0.03))

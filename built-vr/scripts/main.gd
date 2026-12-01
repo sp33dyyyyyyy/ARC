@@ -99,9 +99,11 @@ func _add_hand_model(parent: Node3D) -> void:
 	s.height = 0.07
 	m.mesh = s
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.48, 0.1)
+	mat.albedo_color = Color(1.0, 0.48, 0.1, 0.2)       # a ghost of a hand: you see where it is without it hiding the work
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.roughness = 0.6
 	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(m)
 
 ## A big sign standing 3.6 m ahead of the spawn point: what this is, how to start, what the buttons do.

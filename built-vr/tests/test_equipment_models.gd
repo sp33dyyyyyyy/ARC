@@ -97,10 +97,6 @@ func run() -> void:
 	var pencil := _model_box("pencil")
 	T.truthy(absf(pencil.position.z + 0.088) < 0.006, "pencil tip is at -z, min z=%f" % pencil.position.z)
 	T.truthy(absf(pencil.size.z - 0.176) < 0.01, "pencil is 176 mm long, got %f" % pencil.size.z)
-	var hammer := _model_box("hammer")
-	T.truthy(absf(hammer.position.z - Hammer.FACE_LOCAL.z) < 0.012, "hammer striking face is at -z, model min z=%f" % hammer.position.z)
-	T.truthy(absf(hammer.end.z - Hammer.CLAW_LOCAL.z) < 0.012, "hammer claw is at +z, model max z=%f" % hammer.end.z)
-	T.truthy(hammer.end.y > Hammer.FACE_LOCAL.y and hammer.position.y < 0.0, "hammer head is up the handle (+y), grip at the origin")
 	var driver := _model_box("screwdriver")
 	T.truthy(absf(driver.position.z + Screwdriver.TIP_OFFSET) < 0.008, "screwdriver tip is at -z, model min z=%f" % driver.position.z)
 	# the chuck: the front disc of the drill model must be centred on where the bit goes

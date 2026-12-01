@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://d4i8ix3xgpsik"
-path="res://.godot/imported/hammer05.gltf-54bc95d957bdc8ecb31275bab274b7b5.scn"
+uid="uid://bn6np6f2ehw1t"
+path="res://.godot/imported/orbital_sander.glb-266438fb6e4a3a1a8ab7f2b72788d85a.scn"
 
 [deps]
 
-source_file="res://assets/models/low_poly_tools/hammer05.gltf"
-dest_files=["res://.godot/imported/hammer05.gltf-54bc95d957bdc8ecb31275bab274b7b5.scn"]
+source_file="res://assets/models/innerscene/orbital_sander.glb"
+dest_files=["res://.godot/imported/orbital_sander.glb-266438fb6e4a3a1a8ab7f2b72788d85a.scn"]
 
 [params]
 
