@@ -30,6 +30,7 @@ static func _instance(tool_id: String) -> Grabbable:
 			return cb
 		"concrete_mould": return ConcreteMould.new()
 		"clamp": return Clamp.new()
+		"bar_clamp": return BarClamp.new()
 		"hand_plane": return HandPlane.new()
 		"mitre_saw": return MitreSaw.new()
 		"tool_cart", "hand_truck":

@@ -10,6 +10,11 @@ var last_status := ""
 
 func _init() -> void:
 	super._init()
+	_build()
+	add_to_group("clamps")
+
+## The look and shape of the clamp (the bar clamp builds its own).
+func _build() -> void:
 	mass = 0.9
 	impact_kind = &"metal"
 	var model := ToolModels.load_model("res://assets/models/low_poly_tools/clamp01.gltf", Vector3.ZERO, Vector3(1.0, 1.0, 1.0), Vector3(0, 0.0, -0.05))
@@ -19,16 +24,21 @@ func _init() -> void:
 		ToolModels.box(self, Vector3(0.03, 0.3, 0.03), Vector3(0, 0.1, 0), ToolModels.material(Color(0.6, 0.6, 0.62), 0.8, 0.4))
 	ToolModels.collider_box(self, Vector3(0.034, 0.3, 0.04), Vector3(0, 0.09, -0.03))
 	ToolModels.collider_box(self, Vector3(0.034, 0.04, 0.16), Vector3(0, -0.07, 0.03))
-	add_to_group("clamps")
+
+func jaw_local() -> Vector3:
+	return JAW_LOCAL
+
+func jaw_reach() -> float:
+	return JAW_REACH
 
 func jaw_world() -> Vector3:
-	return to_global(JAW_LOCAL)
+	return to_global(jaw_local())
 
 ## What is between the jaws.
 func gripped_pieces() -> Array:
 	var q := PhysicsShapeQueryParameters3D.new()
 	var s := SphereShape3D.new()
-	s.radius = JAW_REACH
+	s.radius = jaw_reach()
 	q.shape = s
 	q.transform = Transform3D(Basis.IDENTITY, jaw_world())
 	q.collision_mask = 0xFFFFF

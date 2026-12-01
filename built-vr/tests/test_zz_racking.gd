@@ -45,7 +45,7 @@ func _nails(mgr: StructureManager, host: Grabbable, other: Grabbable, entries: A
 
 ## A wall frame standing in the xy plane (normal z): bottom plate fixed, two studs, top plate. Optionally a brace from
 ## the bottom plate up to the right-hand stud.
-func _frame(mgr: StructureManager, origin: Vector3, braced: bool, rot := Basis.IDENTITY) -> Dictionary:
+func _frame(mgr: StructureManager, origin: Vector3, braced: bool, rot := Basis.IDENTITY, sheeted := false) -> Dictionary:
 	var plate_basis := Basis(Vector3.UP, PI * 0.5) * Basis(Vector3(0, 0, 1), PI * 0.5)     # long along x, thin along y
 	var stud_basis := Basis(Vector3.RIGHT, -PI * 0.5)                                      # long along y, thin along x
 	plate_basis = rot * plate_basis
@@ -80,6 +80,27 @@ func _frame(mgr: StructureManager, origin: Vector3, braced: bool, rot := Basis.I
 			for off in [-0.02, 0.02]:
 				entries.append([Vector3(0.0235, off, float(end[1]) + (0.02 if end[1] < 0.0 else -0.02) * 0.0), Vector3(-1, 0, 0)])
 			out["conns"].append(_nails(mgr, brace, end[0], entries, 820 + out["conns"].size()))
+	if sheeted:
+		var sheet := TimberFactory.sheet("plywood", 18.0, Vector2(1200, 900))
+		_tree.root.add_child(sheet)
+		var d := BoardGeo.dims(sheet)
+		var t_i: int = d["T"]
+		var l_i: int = d["L"]
+		var sheet_basis := rot * BoardGeo.basis_from(t_i, Vector3(0, 0, 1), l_i, Vector3.RIGHT)
+		var centre := Vector3(0, 0.447, 0.0485 + 0.009)
+		sheet.global_transform = Transform3D(sheet_basis, origin + rot * centre - sheet_basis * (d["c"] as Vector3))
+		out["sheet"] = sheet
+		# nails from the sheet's outer face into each member behind it
+		var members := {"left": [Vector2(-0.5, 0.2), Vector2(-0.5, 0.45), Vector2(-0.5, 0.7)], "right": [Vector2(0.5, 0.2), Vector2(0.5, 0.45), Vector2(0.5, 0.7)],
+			"bottom": [Vector2(-0.2, 0.0235), Vector2(0.2, 0.0235)], "top": [Vector2(-0.2, 0.8705), Vector2(0.2, 0.8705)]}
+		for name in members:
+			var entries: Array = []
+			for pt in members[name]:
+				var world_pt := origin + rot * Vector3((pt as Vector2).x, (pt as Vector2).y, 0.0485 + 0.018)
+				var entry_l := sheet.to_local(world_pt)
+				var axis_l := -(BoardGeo.unit(t_i)) * 1.0
+				entries.append([entry_l, axis_l])
+			out["conns"].append(_nails(mgr, sheet, out[name], entries, 840 + out["conns"].size()))
 	return out
 
 func run() -> void:
@@ -140,6 +161,19 @@ func run() -> void:
 	T.truthy(shift2 < 0.06, "with a diagonal brace it hardly moves (%f m)" % shift2)
 	T.truthy(shift2 < shift1 * 0.4, "far less than the unbraced one (%f against %f)" % [shift2, shift1])
 
+	# ---------------- the same frame with a sheet of plywood nailed over it
+	var f3 := _frame(mgr, Vector3(0, 0, 60), false, Basis.IDENTITY, true)
+	await _wait(40)
+	var top3: Grabbable = f3["top"]
+	var x3 := top3.global_position.x
+	T.truthy(is_instance_valid((f3["conns"][4] as StructureManager.Conn).joint), "the sheet is joined to the frame")
+	T.eq((f3["conns"][4] as StructureManager.Conn).pin_axis, Vector3.ZERO, "and its joints are rigid, not pinned")
+	top3.linear_velocity = Vector3(1.2, 0, 0)
+	await _wait(120)
+	var shift3 := top3.global_position.x - x3
+	T.truthy(shift3 < 0.06, "plywood nailed over the frame keeps it square when pushed (%f m)" % shift3)
+	T.truthy(shift3 < shift1 * 0.4, "far less than the bare frame (%f against %f)" % [shift3, shift1])
+
 	# ---------------- stood up with the winch: unbraced it falls over when nudged, braced it stays
 	var lay := Basis(Vector3.RIGHT, -PI * 0.5)         # lays a frame drawn in the xy plane flat in xz, its top towards -z
 	for braced in [false, true]:
@@ -185,7 +219,7 @@ func run() -> void:
 			r.destroy()
 		for cc in mgr.conns.duplicate():
 			mgr._destroy(cc)
-		for k in ["bottom", "left", "right", "top", "brace"]:
+		for k in ["bottom", "left", "right", "top", "brace", "sheet"]:
 			if f.has(k) and is_instance_valid(f[k]):
 				(f[k] as Grabbable).free()
 
@@ -195,8 +229,8 @@ func run() -> void:
 	for cc in mgr.conns.duplicate():
 		mgr._destroy(cc)
 	await _wait(3)
-	for f in [f1, f2]:
-		for k in ["bottom", "left", "right", "top", "brace"]:
+	for f in [f1, f2, f3]:
+		for k in ["bottom", "left", "right", "top", "brace", "sheet"]:
 			if f.has(k) and is_instance_valid(f[k]):
 				(f[k] as Grabbable).free()
 	ground.free()
