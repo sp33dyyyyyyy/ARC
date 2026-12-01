@@ -23,8 +23,6 @@ const DEFAULTS := {
 	"inspection": false,
 	"battery_infinite": false,
 	"volume": 0.8,
-	"frame_snap": true,
-	"frame_spacing_mm": 400.0,
 	"cut_line": true,
 	"line_assist": true,
 	"player_name": "",

@@ -165,10 +165,8 @@ func _settle_into_place() -> void:
 		call("settle")
 	elif snap_kind != "":
 		Snap.try_lock(self)
-	elif is_in_group("cuttable") and Workbench.hold_in_vice(self):
-		pass
-	else:
-		FramingSnap.try_snap(self)
+	elif is_in_group("cuttable"):
+		Workbench.hold_in_vice(self)
 
 ## What the hand feels from a piece it carries: a thump when it hits something, a rumble while it is pushed against
 ## something (the hand goes on, the piece cannot).

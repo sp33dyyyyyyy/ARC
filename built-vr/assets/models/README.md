@@ -4,7 +4,7 @@
 |---|---|---|---|
 | `tool_pack_1/handsaw.glb`, `tool_pack_1/tape_measure.glb` | https://opengameart.org/content/tool-pack-1 | LonesomeDucky | CC0 1.0 |
 | `low_poly_tools/pencil02.gltf`, `leveling01.gltf`, `screwdriver01.gltf`, `clamp01.gltf` (G-clamp) | https://opengameart.org/content/low-poly-tools | Squareish Design | CC0 1.0 (see `Licence.txt`) |
-| `innerscene/jigsaw.glb`, `innerscene/orbital_sander.glb` ("Curve Saw - Jigsaw", "Orbital Sander"; "Innerscene - original model", declared CC0, fetched Dec 2026) | https://www.innerscene.com/tools/library/3d-parts/curve-saw-jigsaw-9ecd0402 , /orbit-sand-orbital-sander-4cfe0083 | Innerscene | CC0 1.0 |
+| `innerscene/jigsaw.glb`, `innerscene/orbital_sander.glb`, `innerscene/hammer_b.glb` ("Curve Saw - Jigsaw", "Orbital Sander", "Claw Strike - Claw Hammer"; "Innerscene - original model", declared CC0, fetched Dec 2026) | https://www.innerscene.com/tools/library/3d-parts/curve-saw-jigsaw-9ecd0402 , /orbit-sand-orbital-sander-4cfe0083 , /claw-strike-claw-hammer-26f8dc4a | Innerscene | CC0 1.0 |
 | `bench_vice_01/*` (1k textures) | https://polyhaven.com/a/bench_vice_01 | Poly Haven | CC0 1.0 |
 | `drill_01/*` (1k textures) | https://polyhaven.com/a/Drill_01 | Poly Haven | CC0 1.0 |
 | `assets/textures/masonry/*` (concrete grey, wool: crops and tints of Poly Haven textures) | https://polyhaven.com/a/large_red_bricks , /plaster_grey_04 , /concrete_wall_007 , /terry_cloth | Poly Haven | CC0 1.0 |

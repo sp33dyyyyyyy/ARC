@@ -96,10 +96,10 @@ func mark() -> Dictionary:
 			break
 	if board == null:
 		return {"ok": false, "why": "Lay the square flat on a board", "kind": ""}
-	var d := FramingSnap.dims(board)
+	var d := BoardGeo.dims(board)
 	var L: int = d["L"]
 	var ext: Vector3 = d["ext"]
-	var long_w := FramingSnap.col(board.global_basis, L).normalized()
+	var long_w := BoardGeo.col(board.global_basis, L).normalized()
 	if absf(long_w.dot(a)) < 1.0 - FENCE_TOLERANCE * FENCE_TOLERANCE * 0.5 and absf(long_w.cross(a).length()) > FENCE_TOLERANCE:
 		return {"ok": false, "why": "Put the fence along the edge of the board", "kind": ""}
 	var th := deg_to_rad(pitch_deg())
@@ -110,7 +110,7 @@ func mark() -> Dictionary:
 	var end_gap: float = minf(absf(corner_l[L] - (d["c"] as Vector3)[L] - ext[L] * 0.5), absf(corner_l[L] - (d["c"] as Vector3)[L] + ext[L] * 0.5))
 	var pts_w: Array = []
 	var kind := ""
-	var width := ext[d["W"]] if absf(b.dot(FramingSnap.col(board.global_basis, d["W"]))) >= absf(b.dot(FramingSnap.col(board.global_basis, d["T"]))) else ext[d["T"]]
+	var width := ext[d["W"]] if absf(b.dot(BoardGeo.col(board.global_basis, d["W"]))) >= absf(b.dot(BoardGeo.col(board.global_basis, d["T"]))) else ext[d["T"]]
 	if end_gap < END_REACH:
 		kind = "plumb"
 		pts_w = [corner, corner + up_w * (width / cos(th))]

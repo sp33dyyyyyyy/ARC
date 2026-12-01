@@ -294,12 +294,12 @@ func _give_per_load(c: Conn) -> float:
 static func pin_normal(a: Grabbable, b: Grabbable, fastener_axis: Vector3) -> Vector3:
 	if not (a.is_in_group("cuttable") and b.is_in_group("cuttable")):
 		return Vector3.ZERO
-	var da := FramingSnap.dims(a)
-	var db := FramingSnap.dims(b)
-	if not (FramingSnap.is_bar(da) and FramingSnap.is_bar(db)):
+	var da := BoardGeo.dims(a)
+	var db := BoardGeo.dims(b)
+	if not (BoardGeo.is_bar(da) and BoardGeo.is_bar(db)):
 		return Vector3.ZERO
-	var la := FramingSnap.col(a.global_basis, da["L"]).normalized()
-	var lb := FramingSnap.col(b.global_basis, db["L"]).normalized()
+	var la := BoardGeo.col(a.global_basis, da["L"]).normalized()
+	var lb := BoardGeo.col(b.global_basis, db["L"]).normalized()
 	if absf(la.dot(lb)) > RACK_PARALLEL:
 		return Vector3.ZERO
 	var n := la.cross(lb).normalized()

@@ -278,7 +278,33 @@ static func sharpening_stone(p: Node3D) -> void:
 ## A modern framing hammer: forged steel head with a milled face, a straight rip claw with a nail slot and a magnetic
 ## nail starter, an orange fibreglass shaft and a black rubber grip with a steel butt. Grip at the origin, shaft along +Y,
 ## the face toward -Z and the claw toward +Z (the frame the Hammer tool documents).
+## A premade CC0 claw hammer (Innerscene "Claw Strike - Claw Hammer"): turned so the handle runs along +Y with the head at
+## the top, the striking face towards -Z and the claw towards +Z. True when it was used.
+const HAMMER_MODEL := "res://assets/models/innerscene/hammer_b.glb"
+const HAMMER_SCALE := 1.0
+const HAMMER_OFFSET := Vector3(0.027, 0.10, -0.017)
+static func _premade_hammer(p: Node3D) -> bool:
+	var model := ToolModels.load_model(HAMMER_MODEL, Vector3.ZERO, Vector3.ONE, Vector3.ZERO)
+	if model == null:
+		return false
+	model.name = "Premade"
+	var inst := model.get_child(0) as Node3D
+	var turn := Basis(Vector3.UP, deg_to_rad(-90.0)) * Basis(Vector3.RIGHT, deg_to_rad(90.0))
+	inst.transform = Transform3D(turn.scaled(Vector3.ONE * HAMMER_SCALE), HAMMER_OFFSET)
+	# a modern hammer: the wooden shaft is dressed as an orange fibreglass one
+	var orange := ShapeKit.plastic(Color(1.0, 0.45, 0.08))
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := (mi as MeshInstance3D).mesh
+		for k in mesh.get_surface_count():
+			var mat := mesh.surface_get_material(k)
+			if mat != null and (mat.resource_name.to_lower().contains("ash") or mat.resource_name.to_lower().contains("grain")):
+				(mi as MeshInstance3D).set_surface_override_material(k, orange)
+	p.add_child(model)
+	return true
+
 static func hammer(p: Node3D) -> void:
+	if _premade_hammer(p):
+		return
 	var steel := ShapeKit.mat(Color(0.8, 0.82, 0.86), 0.7, 0.25)
 	var dark := ShapeKit.mat(Color(0.18, 0.19, 0.21), 0.6, 0.4)
 	var rubber := ShapeKit.rubber()
@@ -305,19 +331,6 @@ static func hammer(p: Node3D) -> void:
 	ToolModels.box(p, Vector3(0.007, 0.004, 0.022), Vector3(0, 0.2105, -0.035), dark)                       # magnetic nail starter: a slot...
 	ToolModels.box(p, Vector3(0.011, 0.0035, 0.012), Vector3(0, 0.2105, -0.035), ShapeKit.mat(Color(0.5, 0.5, 0.55), 0.8, 0.3))   # ...and its magnet
 	ToolModels.box(p, Vector3(0.0276, 0.012, 0.004), Vector3(0, 0.19, -0.005), orange)                      # a coloured band across the head
-
-
-## A bench chisel: orange handle with a steel cap, a ferrule, and a flat bevel-edge blade running along -Z.
-static func chisel(p: Node3D) -> void:
-	var handle := ShapeKit.plastic(Color(1.0, 0.45, 0.08))
-	var steel := ShapeKit.steel()
-	var black := ShapeKit.rubber()
-	ShapeKit.cylinder(p, 0.0165, 0.1, ShapeKit.AZ, Vector3(0, 0, 0.055), handle, 0.0135)                  # the handle, fatter at the butt
-	ShapeKit.cylinder(p, 0.0175, 0.012, ShapeKit.AZ, Vector3(0, 0, 0.108), black)                        # a striking cap
-	ShapeKit.cylinder(p, 0.0145, 0.02, ShapeKit.AZ, Vector3(0, 0, -0.012), steel)                        # the ferrule
-	ShapeKit.extrude(p, [Vector2(-0.02, 0.0025), Vector2(-0.225, 0.0025), Vector2(-0.24, -0.0025), Vector2(-0.02, -0.0025)], -0.0095, 0.0095, steel)     # the blade, beveled to the edge
-	for i in 5:
-		ToolModels.box(p, Vector3(0.0192, 0.0006, 0.002), Vector3(0, 0.0027, -0.04 - i * 0.03), black)        # a few etched lines
 
 
 ## A frame winch: a heavy base with two cheeks, a cable drum (the "Drum" child turns), a hand crank and a gear.

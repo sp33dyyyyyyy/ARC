@@ -31,12 +31,10 @@ func setup(world: World, root: Node) -> void:
 	_toggle_row("units", "Units", "metric", "imperial")
 	_toggle_row("inspection", "Stress view", "On", "Off")
 	_toggle_row("battery_infinite", "Endless power", "On", "Off")
-	_toggle_row("frame_snap", "Framing snap", "On", "Off")
 	_toggle_row("cut_line", "Cut line", "On", "Off")
 	_toggle_row("line_assist", "Snap to pencil", "On", "Off")
 	_stepper_row("move_speed", "Move speed", 0.5, 4.0, 0.5, "%.1f m/s")
 	_stepper_row("volume", "Volume", 0.0, 1.0, 0.1, "%.1f")
-	_stepper_row("frame_spacing_mm", "Stud spacing", 300.0, 600.0, 100.0, "%.0f mm")
 	_stepper_row("haptics", "Haptics", 0.0, 1.0, 0.25, "%.2f")
 	var w := _stepper_row("weight_feel", "Weight feel", 0.5, 2.0, 0.25, "%.2f")
 	weight_minus = w[0]

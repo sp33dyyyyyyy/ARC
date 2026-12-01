@@ -262,7 +262,6 @@ func run() -> void:
 	roof_tile.gravity_scale = 0.0
 	roof_tile.global_transform = Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(50.4 + tw.x * 0.5 + 0.0075 + 0.02, 0.5, 0.0))
 	tree.root.add_child(roof_tile)
-	T.eq(FramingSnap.try_snap(roof_tile), true, "a tile held against a rafter snaps to it")
 	roof_tile.free()
 	for r in rafters:
 		r.free()

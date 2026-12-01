@@ -1,5 +1,5 @@
 extends RefCounted
-## Premade models in use (jigsaw, orbital sander), the modern hammer, and the ghosted hands.
+## Premade models in use (jigsaw, orbital sander, claw hammer), and the ghosted hands.
 
 func _bounds(n: Node3D) -> AABB:
 	var out := AABB()
@@ -50,12 +50,12 @@ func run() -> void:
 	# ---------------- the modern hammer
 	var h: Hammer = ToolFactory.build("hammer")
 	tree.root.add_child(h)
-	T.truthy(h.get_node_or_null("Model") == null, "the old low-poly hammer model is gone")
+	T.truthy(h.get_node_or_null("Model") == null and h.get_node_or_null("Premade") != null, "the hammer is the premade claw hammer (Innerscene)")
 	var hb := _bounds(h)
-	T.truthy(hb.position.z > -0.105 and hb.position.z < -0.088, "the face is where the tool strikes: -Z end at %.3f" % hb.position.z)
-	T.truthy(hb.end.z > 0.102 and hb.end.z < 0.12, "the rip claw reaches back to +Z (%.3f)" % hb.end.z)
-	T.truthy(hb.position.y > -0.09 and hb.position.y < -0.05 and hb.end.y > 0.2 and hb.end.y < 0.23, "grip at the bottom, head at the top (%.3f to %.3f)" % [hb.position.y, hb.end.y])
-	T.truthy(h.find_children("*", "MeshInstance3D", true, false).size() > 20, "it has real detail: grip rings, milled face, nail slot, magnet")
+	T.truthy(hb.position.z > -0.105 and hb.position.z < -0.08, "the face is where the tool strikes: -Z end at %.3f" % hb.position.z)
+	T.truthy(hb.end.z > 0.09 and hb.end.z < 0.12, "the rip claw reaches back to +Z (%.3f)" % hb.end.z)
+	T.truthy(hb.position.y > -0.1 and hb.position.y < -0.05 and hb.end.y > 0.2 and hb.end.y < 0.23, "grip at the bottom, head at the top (%.3f to %.3f)" % [hb.position.y, hb.end.y])
+	T.truthy(h.find_children("*", "MeshInstance3D", true, false).size() >= 3, "it has real meshes (head, claw, shaft)")
 	h.free()
 
 	# ---------------- the hands are ghosts
