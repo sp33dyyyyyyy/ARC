@@ -81,7 +81,7 @@ func run() -> void:
 	tab.set_mode("equipment")
 	T.eq(tab.visible_entries().size(), 7, "bench page: workbench, sawhorse, three test weights, tool cart and hand truck")
 	tab.set_mode("power")
-	T.eq(tab.visible_entries().size(), 17, "power page: driver, circular saw, jigsaw, mitre saw, five more power tools, two batteries, charger, two bits, three spare blades")
+	T.eq(tab.visible_entries().size(), 18, "power page: driver, circular saw, jigsaw, mitre saw, the table saw, five more power tools, two batteries, charger, two bits, three spare blades")
 	tab.select_entry("tool:power_drill")
 	T.truthy(tab.info_text().contains("bit"), "drill info explains the bits")
 	T.eq(tab.length_row_visible(), false, "power tools hide the length controls")

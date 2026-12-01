@@ -88,6 +88,14 @@ func _init() -> void:
 func teeth_height() -> float:
 	return -TEETH_Y
 
+## How hard the saw is to work: 1 with a sharp blade, up to about 3 with a worn-out one (it is the same push for less cut).
+func effort() -> float:
+	return 1.0 / blade.sharpness()
+
+## Where the dust goes: thrown along the stroke and up.
+static func dust_direction(stroke_m: float) -> Vector3:
+	return Vector3(0.0, 0.5, -0.7 if stroke_m >= 0.0 else 0.7)
+
 func status_text() -> String:
 	var base := ("Cut through!\n" + _flash_note) if _flash_left > 0.0 else last_status
 	if _flash_left <= 0.0 and base != "" and blade.wear > 0.02:
@@ -190,6 +198,7 @@ func _physics_process(dt: float) -> void:
 	if r.completed:
 		Sfx.play_at(&"snap", xf.origin, 1.0)
 	_dust.emitting = r.gained > 0.0
+	_dust.direction = dust_direction(stroke)
 	_label.text = status_text()
 	_label.visible = status_text() != ""
 	var hand := holders[0]
@@ -197,7 +206,7 @@ func _physics_process(dt: float) -> void:
 		if r.completed:
 			hand.pulse(0.9, 0.12)
 		elif r.gained > 0.0:
-			hand.pulse(clampf(0.15 + absf(stroke) * 12.0, 0.0, 0.6), 0.03)
+			hand.pulse(clampf((0.15 + absf(stroke) * 12.0) * (0.7 + 0.3 * effort()), 0.0, 0.8), 0.03)     # a blunt blade shakes the hand more
 		elif r.engaged and absf(stroke) > 0.005:
 			hand.pulse(0.1, 0.02)   # dragging the blade without biting
 

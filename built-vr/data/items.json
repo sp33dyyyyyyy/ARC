@@ -831,6 +831,16 @@
       "spacing_m": 0.25,
       "size_text": "6, 12, 19 or 25 mm blade",
       "description": "For the waste between two saw cuts. Lay the flat face on the wood with the edge just in, hold the trigger and push forward along the blade: the wood in front of the edge, down to the flat face, comes away over the chisel's width. One stroke takes at most 6 mm, so go over it again to go deeper. B / Y changes the width. Make half-laps and rebates: saw the shoulders to depth (set the circular saw shallow), then chisel out between."
+    },
+    {
+      "id": "table_saw",
+      "name": "Table saw with rip fence",
+      "category": "Power tools",
+      "mass_kg": 32.0,
+      "spacing_m": 1.2,
+      "ground": true,
+      "size_text": "760 x 640 mm table, 75 mm cut, fence 25-300 mm",
+      "description": "Stands on the floor and stays put. Touch the red switch with a hand and pull the trigger to turn it on or off; B / Y by the fence moves the fence. Lay a board on the table with its edge against the fence and push it straight through from the front: the blade rips it, and it parts when the whole length has gone past. Push it crooked, off the fence, and the blade grabs it and throws it back at you: KICKBACK. Keep it flat on the table. Up to 75 mm thick."
     }
   ],
   "fasteners": [

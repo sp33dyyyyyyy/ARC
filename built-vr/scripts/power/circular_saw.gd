@@ -50,6 +50,7 @@ var _rail_exceptions: Array = []
 var _cut_line: CutLine
 var _line_tick := 0
 var slots_cut := 0
+var load_ratio := 0.0         # how hard the cut is being pushed against what the blade can take (smoothed; 1 = right at the limit)
 var _kick_time := 0.0      # seconds the saw has been forced far too fast through the wood
 var _bog_left := 0.0       # seconds the saw has recently been held back by the cut (pushed too fast)
 
@@ -84,8 +85,8 @@ func _init() -> void:
 	_dust.lifetime = 0.8
 	_dust.emitting = false
 	_dust.local_coords = false
-	_dust.direction = Vector3(0, 1, 0)
-	_dust.spread = 80.0
+	_dust.direction = Vector3(-0.35, 0.5, 0.75)        # the blade throws it out of the back and the side of the guard
+	_dust.spread = 45.0
 	_dust.initial_velocity_min = 0.3
 	_dust.initial_velocity_max = 1.0
 	_dust.gravity = Vector3(0, -2.0, 0)
@@ -240,8 +241,11 @@ func _physics_process(dt: float) -> void:
 			if r["completed"]:
 				hand.pulse(0.9, 0.12)
 			elif spin > 0.5:
-				hand.pulse(0.06 + (0.25 if r["gained"] > 0.0 else 0.0), 0.02)
-	Sfx.drive(_snd, spin > 0.05, (0.35 + 0.45 * spin) + (0.2 if r["gained"] > 0.0 else 0.0), 0.5 + 0.7 * spin)
+				hand.pulse(haptic_amount(load_ratio, blade.sharpness()) if r["gained"] > 0.0 else 0.06, 0.02)
+	if r["gained"] <= 0.0:
+		load_ratio = lerpf(load_ratio, 0.0, 0.15)
+	Sfx.drive(_snd, spin > 0.05, (0.35 + 0.45 * spin) + (0.2 if r["gained"] > 0.0 else 0.0) + 0.2 * clampf(load_ratio, 0.0, 1.0), engine_pitch(spin, load_ratio))
+	_dust.initial_velocity_max = 0.6 + 1.6 * clampf(load_ratio, 0.0, 1.5)
 	if r["completed"]:
 		Sfx.play_at(&"snap", xf.origin, 1.0)
 	_dust.emitting = r["gained"] > 0.0
@@ -250,6 +254,14 @@ func _physics_process(dt: float) -> void:
 	_bog_left = maxf(_bog_left - dt, 0.0)
 	var shown := msg if msg != "" else status_text()
 	_label.text = "18 V  %d%%\nDepth %s\n%s%s" % [battery.percent(), depth_label(), blade.label(), ("\n" + shown) if shown != "" else ""]
+
+## The motor's pitch: it climbs with the spin and drops when the blade is loaded (pushed hard through wood).
+static func engine_pitch(spin_amount: float, load: float) -> float:
+	return (0.5 + 0.7 * spin_amount) * (1.0 - 0.28 * clampf(load, 0.0, 1.5))
+
+## How much the grip buzzes while cutting: more the harder the push, and more again with a blunt blade.
+static func haptic_amount(load: float, sharpness: float) -> float:
+	return clampf(0.06 + 0.3 * clampf(load, 0.0, 1.3) + 0.2 * (1.0 - sharpness), 0.0, 0.8)
 
 ## One cutting step: the saw moved `feed_m` forward along its blade plane in `dt` seconds.
 ## Returns {engaged, gained, completed, pieces}.
@@ -371,6 +383,7 @@ func cut_step(feed_m: float, dt: float) -> Dictionary:
 	if kerf.pinched:
 		limit *= 0.5                           # the sagging offcut grips the blade: it will not take the same push
 		last_status = "The offcut is pinching the blade - support it"
+	load_ratio = lerpf(load_ratio, clampf(feed_m / maxf(limit * dt, 0.000001), 0.0, 2.0), 0.25)
 	var allowed := minf(maxf(feed_m, 0.0), limit * dt)
 	if feed_m > limit * dt * 1.6 and not kerf.pinched:
 		last_status = "Too fast - ease off"
