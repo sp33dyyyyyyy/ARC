@@ -1,6 +1,6 @@
 # Making BUILT VR multiplayer, with private servers
 
-**Status:** build order step 1 is done (headset-hosted worlds on the same Wi-Fi, a six-digit code, an optional PIN, avatars; see `scripts/net/` and the Online page). Everything after that is still plan. This is written against how the game works today. The model is **private servers**: you create your own world, only people you invite can join, and the world stays as you left it. There is no public lobby.
+**Status:** build order steps 1 and 2 are done. Step 1: headset-hosted worlds on the same Wi-Fi, a six-digit code, an optional PIN, avatars. Step 2 (`scripts/net/net_world.gd`): the loose pieces that come from the tablet are shared: the host sends where each awake one is at 15 Hz, the others show frozen copies; picking one up makes you its simulator while you hold it and the host takes it back (with your last speed) when you let go; spawning and deleting from any tablet reaches everyone; a late joiner gets everything already there. **Not shared yet:** pieces made by cutting (a cut piece disappears from the other headsets), what is nailed to what, and what tools do (a saw cuts, a winch lifts, only on the headset whose hand is on it). Everything after that is still plan. This is written against how the game works today. The model is **private servers**: you create your own world, only people you invite can join, and the world stays as you left it. There is no public lobby.
 
 ## What a "private server" is
 

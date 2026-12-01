@@ -4,8 +4,9 @@ extends Node
 ## server: the host's headset is the server, other headsets on the same Wi-Fi find it with the six-digit code (or by typing
 ## its address). An optional PIN keeps people out; it is checked with a challenge so it never travels over the network.
 ##
-## What is shared in this version: who is in the world, and where everybody's head and hands are (drawn as avatars).
-## Loose pieces, cuts and fasteners are not shared yet (see docs/MULTIPLAYER.md).
+## What is shared in this version: who is in the world, where everybody's head and hands are (drawn as avatars), and the
+## loose pieces that came from the tablet (see NetWorld). Cuts, fasteners and what tools do are not shared yet (see
+## docs/MULTIPLAYER.md).
 ##
 ## The session has its own SceneMultiplayer, rooted at this node, so several sessions can live in one process (the
 ## tests run a host and two joiners side by side) and the rest of the game never touches the network API.

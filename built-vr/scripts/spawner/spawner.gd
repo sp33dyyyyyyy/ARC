@@ -126,6 +126,13 @@ func _remember(id: String) -> void:
 		_recents.resize(MAX_RECENTS)
 
 func _build(entry: Dictionary, length_mm: float) -> Grabbable:
+	var g := build_entry(entry, length_mm)
+	if g != null:
+		g.set_meta("net_recipe", {"entry_id": String(entry["id"]), "length_mm": length_mm})      # how another headset makes the same piece
+	return g
+
+## Makes the piece a catalogue entry describes (no placement, no bookkeeping). Used by the spawner and by online play.
+static func build_entry(entry: Dictionary, length_mm: float) -> Grabbable:
 	if entry.get("kind", "") == "timber":
 		return TimberFactory.build(entry["grade"], entry["nominal"], length_mm)
 	if entry.get("kind", "") == "sheet":

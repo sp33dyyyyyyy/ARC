@@ -172,6 +172,7 @@ Up to four people on the same Wi-Fi. **Hosting is free: your headset runs the wo
 - **What you see:** everyone else is an avatar (a coloured head with a visor, two hands and a name) that follows their real head and hands. **Loose pieces, cuts and nails are not shared yet**, so each player still has their own timber; this build is the first step (see `docs/MULTIPLAYER.md`).
 - **Privacy:** the code is never broadcast (only a scrambled tag of it); the PIN is never sent (the host sends a random challenge and your headset answers it). Closing the world drops everyone. Leaving the Online page's world does not delete anything you built.
 - Players are named "Builder 427" (made up once and kept). A fifth person is told the world is full.
+- **Shared pieces.** Timber, sheets, tools, equipment and fasteners you spawn from the tablet now exist for everybody: spawn a board on your tablet and the others see it; pick up someone else's board and carry it, and they see it in your hands; delete or Clear all and it goes for everyone; someone who joins late sees everything already there. The host's headset runs the real physics. **Not shared yet:** a piece you cut vanishes on the other headsets (the cut pieces are only on the headset that cut them), nails and screws, and what tools do (a saw only cuts, a winch only lifts, on the headset of whoever is using it). So frame and cut on one headset and use the others to carry and look, for now.
 
 ## Rebuilding from source
 ```

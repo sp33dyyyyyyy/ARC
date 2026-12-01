@@ -9,6 +9,7 @@ var structure: StructureManager
 var panel: WristPanel
 var safety: Safety
 var net: NetSession
+var net_world: NetWorld
 var hands := {}
 var _rig: Node3D
 var _xr_active := false
@@ -31,6 +32,10 @@ func _ready() -> void:
 	net.display_name = _player_name()
 	net.pose_provider = _local_pose
 	add_child(net)
+	net_world = NetWorld.new()
+	net_world.name = "World"
+	net.add_child(net_world)
+	net_world.setup(self)
 	add_child(BeamMonitor.new())
 	add_child(PhysicsBudget.new())
 
