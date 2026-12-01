@@ -180,8 +180,8 @@ func run() -> void:
 		var f := _frame(mgr, off, braced, lay)
 		var w: Winch = ToolFactory.build("winch")
 		w.freeze = true
-		w.global_position = off + Vector3(3.0, 0, 0)
 		_tree.root.add_child(w)
+		w.global_position = off + Vector3(3.0, 0, 0)
 		await _wait(5)
 		w.rate_deg_s = 60.0
 		var hk := w.hook

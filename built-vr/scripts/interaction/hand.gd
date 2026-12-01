@@ -85,6 +85,10 @@ func _release() -> void:
 func climbing_on() -> Grabbable:
 	return _climb if is_instance_valid(_climb) else null
 
+## True while the grip is squeezed (so a tool can tell a hand that is turning a crank from one that is just near it).
+func is_gripping() -> bool:
+	return _was_gripping
+
 ## Trigger strength 0..1 (right mouse button on desktop). Tools read this for their "use" action.
 func trigger_value() -> float:
 	if controller != null:

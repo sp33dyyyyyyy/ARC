@@ -2,7 +2,8 @@ class_name Winch
 extends Grabbable
 ## A frame-raising winch. Build a wall frame lying flat on the ground (the boards nailed together), carry the winch's
 ## hook to the TOP edge of the frame (the long edge you want to lift) and let go with the hook against the timber: it
-## clips on. Put a hand on the winch and HOLD THE TRIGGER to reel in: the whole frame, everything nailed to the board
+## clips on. Reel in with the TRIGGER (the winch's motor, from anywhere within a metre of it) or by GRIPPING THE CRANK
+## HANDLE and turning it round the drum (clockwise seen from the crank's side; 15 degrees of lift a turn). The trigger: the whole frame, everything nailed to the board
 ## the hook is on, swings up about its far long edge, 10 degrees a second (slower the heavier it is). B / Y with a
 ## hand on the winch pays out and lowers it again. When it reaches vertical the cable holds it there while you nail it
 ## and brace it. Unclip the hook (grab it) and the pieces standing on the ground are fixed (like a frame nailed to the
@@ -16,9 +17,12 @@ const CAPACITY_KG := 220.0
 const RATE_DEG_S := 10.0
 const CABLE_LEN := 10.0
 const DRUM_LOCAL := Vector3(0, 0.17, 0)
-const HAND_REACH := 0.7
+const HAND_REACH := 1.0
 const LOCK_DEG := 89.5
 const FOOT_HEIGHT := 0.03             # pieces whose lowest point is this close to the ground stay fixed when the frame is up
+const CRANK_LOCAL := Vector3(0.19, 0.0, 0.16)    # the crank handle, in the drum's frame
+const CRANK_REACH := 0.14
+const DEG_PER_TURN := 15.0             # one full turn of the crank lifts the frame this much
 const MAX_LAG := 0.2                   # the frame may trail its target this far (m) before the winch waits for it
 
 var angle_deg := 0.0
@@ -34,6 +38,8 @@ var _axis := Vector3.RIGHT
 var _engaged := false
 var _cable: MeshInstance3D
 var _still := 0.0
+var crank_angle := 0.0                 # how far the crank has been turned (radians, for the drawing)
+var _crank_prev := {}                  # hand -> its angle about the drum last frame
 var _drum: Node3D
 var _label: Label3D
 var _snd: AudioStreamPlayer3D
@@ -68,7 +74,7 @@ func _ready() -> void:
 	call_deferred("_make_hook")
 
 func cable_origin() -> Vector3:
-	return to_global(DRUM_LOCAL)
+	return to_global(DRUM_LOCAL) if is_inside_tree() else global_position
 
 func _make_hook() -> void:
 	if not is_inside_tree() or (hook != null and is_instance_valid(hook)):
@@ -194,6 +200,54 @@ func _target(xf: Transform3D, deg: float) -> Transform3D:
 	return Transform3D(r * xf.basis, _pivot + r * (xf.origin - _pivot))
 
 # ---------------------------------------------------------------- driving it
+func crank_world() -> Vector3:
+	return _drum.to_global(CRANK_LOCAL) if _drum != null and is_inside_tree() else global_position
+
+## A hand reaching for the crank handle turns it instead of picking the winch up.
+func can_grab(hand: Node3D) -> bool:
+	if _hand_on_crank(hand):
+		return false
+	return super.can_grab(hand)
+
+func _hand_on_crank(hand: Node3D) -> bool:
+	return is_instance_valid(hand) and hand.global_position.distance_to(crank_world()) <= CRANK_REACH
+
+## Frame degrees the cranking hands added this step (positive reels in: turn the crank clockwise as you look at it from
+## the crank's side). Gripping the handle and moving the hand round the drum is all it takes.
+func _crank_step() -> float:
+	if _drum == null or not is_inside_tree():
+		return 0.0
+	var axis := global_basis.x.normalized()
+	var b1 := global_basis.y.normalized()
+	var b2 := global_basis.z.normalized()
+	var centre := _drum.global_position
+	var total := 0.0
+	var seen := {}
+	for h in _hands():
+		var n := h as Node3D
+		if n == null or not is_instance_valid(n) or not n.has_method("is_gripping") or not n.is_gripping():
+			continue
+		var id := n.get_instance_id()
+		var on := _hand_on_crank(n) or _crank_prev.has(id)
+		if not on:
+			continue
+		var v := n.global_position - centre
+		v -= axis * v.dot(axis)
+		if v.length() < 0.03:
+			continue
+		var a := atan2(v.dot(b2), v.dot(b1))
+		seen[id] = true
+		if _crank_prev.has(id):
+			var d := wrapf(a - float(_crank_prev[id]), -PI, PI)
+			total += -rad_to_deg(d) * DEG_PER_TURN / 360.0
+			if absf(d) > 0.02 and n.has_method("pulse"):
+				n.pulse(0.12, 0.02)
+		_crank_prev[id] = a
+	for id in _crank_prev.keys():
+		if not seen.has(id):
+			_crank_prev.erase(id)
+	return total
+
 func _hands() -> Array:
 	return get_tree().get_nodes_in_group("hands")
 
@@ -201,7 +255,9 @@ func _input_dir() -> int:
 	var dir := 0
 	for h in _hands():
 		var n := h as Node3D
-		if n == null or not is_instance_valid(n) or n.global_position.distance_to(cable_origin()) > HAND_REACH:
+		if n == null or not is_instance_valid(n):
+			continue
+		if n.global_position.distance_to(cable_origin()) > HAND_REACH and not (n in holders):
 			continue
 		if n.has_method("trigger_value") and n.trigger_value() > 0.6:
 			return 1
@@ -216,7 +272,11 @@ func _physics_process(dt: float) -> void:
 	elif hook.winch == null:
 		hook.winch = self
 	var dir := _input_dir()
-	run(dir, dt)
+	var crank := _crank_step()
+	run(dir, dt, crank)
+	if _drum != null:
+		crank_angle = -deg_to_rad(angle_deg) * 360.0 / DEG_PER_TURN        # the drum and its crank turn as the frame rises
+		_drum.rotation.x = crank_angle
 	_update_cable()
 	_label.visible = _hand_near() or _engaged or last_status != "" or (hook != null and is_instance_valid(hook) and hook.is_held())
 	_label.text = "Winch  %d deg\n%s" % [roundi(angle_deg), _hint()]
@@ -237,11 +297,11 @@ func _hint() -> String:
 	if hook == null or not is_instance_valid(hook):
 		return ""
 	if _engaged:
-		return "Hold the trigger to raise, B / Y to lower"
+		return "Trigger or crank to raise, B / Y to lower"
 	if raised:
 		return "B / Y lowers the frame again"
 	if hook.is_clipped():
-		return "Hook on. Hold the trigger by the drum to raise"
+		return "Hook on. Pull the trigger (power) or turn the crank to raise"
 	return "Carry the hook to the frame and let go with it touching the wood"
 
 func _hand_near() -> bool:
@@ -250,8 +310,19 @@ func _hand_near() -> bool:
 			return true
 	return false
 
-## One step with the winch turned `dir` (+1 in, -1 out, 0 still). Also used directly by the tests.
-func run(dir: int, dt: float) -> void:
+## One step with the winch turned `dir` (+1 in, -1 out, 0 still), and `crank_deg` frame degrees from hand-cranking
+## (signed). Also used directly by the tests.
+func run(dir: int, dt: float, crank_deg := 0.0) -> void:
+	var step := 0.0
+	var burden := clampf(mass_of(_pieces()) / CAPACITY_KG, 0.0, 1.0) if _engaged else 0.0
+	if dir != 0:
+		step += float(dir) * rate_deg_s * (1.0 - 0.6 * burden) * dt
+	step += crank_deg
+	var want := 0
+	if step > 0.0001:
+		want = 1
+	elif step < -0.0001:
+		want = -1
 	if _engaged:
 		if hook == null or not is_instance_valid(hook) or not hook.is_clipped() or _asm.is_empty():
 			if holding and not _asm.is_empty():
@@ -260,35 +331,33 @@ func run(dir: int, dt: float) -> void:
 				_release_all()
 				last_status = "The hook came off"
 			return
-		if dir != 0:
+		if want != 0:
 			if _any_held():
 				last_status = "Let go of the frame"
-			elif dir > 0 and _lag() > MAX_LAG:
+			elif want > 0 and _lag() > MAX_LAG:
 				last_status = "The frame is caught on something"
 				FlightLog.note("winch_caught", "winch stalled: a piece is %.2f m behind where it should be" % _lag(), 3.0)
 			else:
-				var load := clampf(mass_of(_pieces()) / CAPACITY_KG, 0.0, 1.0)
-				var rate := rate_deg_s * (1.0 - 0.6 * load)
-				angle_deg = clampf(angle_deg + float(dir) * rate * dt, 0.0, 90.0)
-				last_status = "Raising %d%%" % roundi(angle_deg / 90.0 * 100.0) if dir > 0 else "Lowering"
+				angle_deg = clampf(angle_deg + step, 0.0, 90.0)
+				last_status = ("Raising %d%%" % roundi(angle_deg / 90.0 * 100.0)) if want > 0 else "Lowering"
 		_drive(dt)
 		holding = angle_deg >= 89.999
 		if holding:
 			last_status = "Frame up and held. Brace it, then unclip the hook"
 			FlightLog.note("winch_held", "winch holds the frame upright", 30.0)
-		elif angle_deg <= 0.05 and dir < 0:
+		elif angle_deg <= 0.05 and want < 0:
 			_release_all()
 			last_status = "Frame down"
 		return
-	if dir == 0:
+	if want == 0:
 		return
-	if dir < 0 and not raised:
+	if want < 0 and not raised:
 		return
-	if raised and dir < 0:
+	if raised and want < 0:
 		if _begin(true):
 			raised = false
 		return
-	if dir > 0:
+	if want > 0:
 		if raised:
 			last_status = "The frame is up: unclip the hook"
 			return
@@ -456,5 +525,3 @@ func _update_cable() -> void:
 	var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
 	_cable.global_transform = Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5)
 	_cable.scale = Vector3(1, len, 1)
-	if _drum != null:
-		_drum.rotation.x = angle_deg * 0.2

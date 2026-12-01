@@ -107,7 +107,7 @@ func _physics_process(dt: float) -> void:
 			unclip()
 		else:
 			global_transform = clipped.global_transform * _local
-	elif is_instance_valid(winch) and not is_held():
+	elif is_instance_valid(winch) and winch.is_inside_tree() and not is_held():
 		# the cable only reaches so far: past that the hook is drawn back
 		var to_winch := winch.cable_origin() - global_position
 		if to_winch.length() > Winch.CABLE_LEN:

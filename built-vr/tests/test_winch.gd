@@ -5,6 +5,9 @@ extends RefCounted
 class StubHand extends Node3D:
 	var trig := 0.0
 	var rev := false
+	var grip := false
+	func is_gripping() -> bool:
+		return grip
 	func _ready() -> void:
 		add_to_group("hands")
 	func pulse(_a, _b) -> void:
@@ -68,8 +71,8 @@ func run() -> void:
 	# ---------------- it exists and has a hook
 	var winch: Winch = ToolFactory.build("winch")
 	winch.freeze = true
-	winch.global_position = Vector3(2.5, 0.0, 0.0)
 	_tree.root.add_child(winch)
+	winch.global_position = Vector3(2.5, 0.0, 0.0)
 	await _wait(3)
 	T.truthy(winch.hook != null and is_instance_valid(winch.hook), "the winch comes with a hook on its cable")
 	T.truthy(not ItemDB.catalogue_entry("tool:winch").is_empty(), "and is in the catalogue")
@@ -145,12 +148,12 @@ func run() -> void:
 	_tree.root.add_child(hand)
 	hand.global_position = winch.cable_origin()
 	hand.trig = 1.0
-	var top_before := Winch.bounds_of(winch.assembly_of(parts[0])).end.y
+	var top_before := Winch.bounds_of(Winch.assembly_of(parts[0])).end.y
 	for i in 90:
 		await _wait(1)
 	T.truthy(winch.is_engaged(), "holding the trigger starts raising it")
 	T.truthy(winch.angle_deg > 3.0, "it climbs (%f deg)" % winch.angle_deg)
-	var top_mid := Winch.bounds_of(winch.assembly_of(parts[0])).end.y
+	var top_mid := Winch.bounds_of(Winch.assembly_of(parts[0])).end.y
 	T.truthy(top_mid > top_before + 0.02, "the frame really rises (%f -> %f)" % [top_before, top_mid])
 	var rate := winch.angle_deg / (90.0 / 60.0)
 	T.truthy(rate < 12.0 and rate > 3.0, "slowly: some degrees a second (%f)" % rate)
@@ -276,6 +279,40 @@ func run() -> void:
 	for c in joints:
 		ok_joints = ok_joints and mgr.conns.has(c) and is_instance_valid(c.joint)
 	T.truthy(ok_joints, "and none of its joints let go")
+
+	# ---------------- the crank: grip the handle and turn it round the drum
+	hand.trig = 0.0
+	await _wait(5)
+	var angle_before := winch.angle_deg
+	var axis := winch.global_basis.x.normalized()
+	var drum_centre := winch._drum.global_position
+	hand.global_position = winch.crank_world()
+	hand.grip = true
+	T.eq(winch.can_grab(hand), false, "reaching for the crank handle does not pick the winch up")
+	await _wait(2)
+	var radius := hand.global_position - drum_centre
+	for i in 36:
+		radius = Basis(axis, deg_to_rad(-10.0)) * radius        # clockwise as seen from the crank side
+		hand.global_position = drum_centre + radius
+		await _wait(1)
+	hand.grip = false
+	T.truthy(winch.angle_deg - angle_before > 10.0 and winch.angle_deg - angle_before < 20.0, "one full turn of the crank lifts the frame about 15 degrees (%f)" % (winch.angle_deg - angle_before))
+	var after_up := winch.angle_deg
+	hand.global_position = winch.crank_world()
+	hand.grip = true
+	await _wait(2)
+	radius = hand.global_position - drum_centre
+	for i in 18:
+		radius = Basis(axis, deg_to_rad(10.0)) * radius          # the other way lets it down
+		hand.global_position = drum_centre + radius
+		await _wait(1)
+	hand.grip = false
+	T.truthy(winch.angle_deg < after_up - 3.0, "turning it back lets the frame down (%f -> %f)" % [after_up, winch.angle_deg])
+	hand.global_position = winch.crank_world() + Vector3(0, 0, 0.5)
+	hand.trig = 1.0
+	await _wait(30)
+	T.truthy(winch.angle_deg > 0.0 and winch.is_engaged(), "and the trigger works from half a metre away from the drum")
+	hand.trig = 0.0
 	hand.trig = 0.0
 	var span := ((rails[0] as Grabbable).global_position - (rails[1] as Grabbable).global_position).length()
 	T.near(span, 0.6, 0.04, "with the rails still the right distance apart (%f)" % span)
