@@ -178,25 +178,33 @@ func run() -> void:
 	parts[2].release(shim)
 	shim.free()
 
-	# ---------------- to the top: fixed at the foot
+	# ---------------- to the top: the feet are fixed, the rest is let go
 	winch.angle_deg = 89.0
 	winch._angle0 = 0.0
-	await _wait(60)
+	var guard := 0
+	while not winch.raised and guard < 120:
+		await _wait(1)
+		guard += 1
 	T.truthy(winch.raised, "reeled all the way it stands up")
 	T.near(winch.angle_deg, 90.0, 0.001, "at ninety degrees")
 	T.eq(winch.is_engaged(), false, "and the winch lets go")
-	var upright := true
+	var feet := 0
 	for p in parts:
-		var g := p as Grabbable
-		upright = upright and g.anchored
-	T.truthy(upright, "every piece of the frame is fixed in place")
+		if (p as Grabbable).anchored:
+			feet += 1
+	T.truthy(feet >= 1 and feet < parts.size(), "the pieces on the ground are fixed, the rest are free (%d of %d fixed)" % [feet, parts.size()])
+	T.truthy(winch.last_status.contains("Brace"), "and it says to brace it (%s)" % winch.last_status)
 	var bb := Winch.bounds_of(parts)
 	T.truthy(bb.size.y > 0.6 and bb.size.z > 1.1, "standing as tall as the frame is wide, still as long (%f x %f m)" % [bb.size.y, bb.size.z])
 	T.truthy(bb.size.x < 0.25, "and thin (%f m)" % bb.size.x)
 	T.truthy(bb.position.y > -0.03 and bb.position.y < 0.05, "with its foot on the ground (y %f)" % bb.position.y)
-	var pos_up: Vector3 = parts[0].global_position
+	var fixed_piece: Grabbable = null
+	for p in parts:
+		if (p as Grabbable).anchored:
+			fixed_piece = p
+	var pos_up := fixed_piece.global_position
 	await _wait(30)
-	T.truthy(parts[0].global_position.distance_to(pos_up) < 0.001, "and it does not move")
+	T.truthy(fixed_piece.global_position.distance_to(pos_up) < 0.001, "and the fixed foot does not move")
 
 	# ---------------- once it is up, unclipping the hook leaves it standing; grabbing a board frees that one
 	hook.unclip()

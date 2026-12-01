@@ -19,6 +19,9 @@ const CREEP_RATE := 0.5          # strain per second at utilisation 1.0
 const OVER_RATE := 0.8           # extra strain per second per unit of utilisation over 1.0
 const STRAIN_RECOVER := 0.15     # per second below the warning level
 const GIVE_DEG := {"nail": 1.6, "screw": 0.7, "lag": 0.4, "bolt": 0.25, "bolt_loose": 1.0}   # racking of a rigid joint at full load
+const RACK_DEG := {"nail": 25.0, "screw": 8.0, "lag": 3.0, "bolt": 1.5, "bolt_loose": 6.0}     # how far a butt joint swings in the frame's plane
+const RACK_PARALLEL := 0.94      # boards closer than 20 degrees to parallel are a lap, not a butt joint
+const RACK_LAP := 0.7            # a fastener this close to the plane's normal makes a lap (it holds the joint in plane)
 const GIVE_STRAIN_DEG := 4.0     # extra racking as a joint creeps towards failure
 const GIVE_STRAIN_MM := 6.0      # and gap opening up
 const CREAK_GAP := 1.4
@@ -44,6 +47,8 @@ class Conn:
 	var prev_vb := Vector3.ZERO
 	var give_deg := 0.0        # current angular play of a rigid joint
 	var give_m := 0.0          # current linear play
+	var pin_axis := Vector3.ZERO     # set when this is a butt joint between two bars: the axis the frame racks about
+	var rack_deg := 0.0        # how far it may swing about pin_axis
 
 var conns: Array = []
 var _next_id := 1
@@ -210,12 +215,17 @@ func _rebuild_joint(c: Conn) -> void:
 		anchor += p
 	anchor /= maxf(pts.size(), 1)
 	var axis: Vector3 = (c.fasteners[0] as Embedded).axis_world()
-	var up := Vector3.UP if absf(axis.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
-	var x := up.cross(axis).normalized()
-	var y := axis.cross(x).normalized()
+	c.pin_axis = pin_normal(c.a, c.b, axis) if rigid else Vector3.ZERO
+	c.rack_deg = _rack_per_conn(c) if c.pin_axis != Vector3.ZERO else 0.0
+	c.give_deg = 0.0
+	c.give_m = 0.0
+	var jz := axis if c.pin_axis == Vector3.ZERO else c.pin_axis
+	var up := Vector3.UP if absf(jz.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
+	var x := up.cross(jz).normalized()
+	var y := jz.cross(x).normalized()
 	var j := Generic6DOFJoint3D.new()
 	add_child(j)
-	j.global_transform = Transform3D(Basis(x, y, axis), anchor)
+	j.global_transform = Transform3D(Basis(x, y, jz), anchor)
 	j.node_a = j.get_path_to(c.a)
 	j.node_b = j.get_path_to(c.b)
 	for ax in ["x", "y", "z"]:
@@ -224,8 +234,9 @@ func _rebuild_joint(c: Conn) -> void:
 		j.call("set_param_" + ax, Generic6DOFJoint3D.PARAM_LINEAR_UPPER_LIMIT, 0.0)
 		var lock_angle: bool = rigid or ax != "z"
 		j.call("set_flag_" + ax, Generic6DOFJoint3D.FLAG_ENABLE_ANGULAR_LIMIT, lock_angle)
-		j.call("set_param_" + ax, Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, 0.0)
-		j.call("set_param_" + ax, Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, 0.0)
+		var swing := deg_to_rad(c.rack_deg) if (ax == "z" and c.pin_axis != Vector3.ZERO) else 0.0
+		j.call("set_param_" + ax, Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, -swing)
+		j.call("set_param_" + ax, Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, swing)
 	c.joint = j
 	_refresh_capacity(c)
 
@@ -278,6 +289,36 @@ func _give_per_load(c: Conn) -> float:
 		total += float(GIVE_DEG.get(k, 1.0))
 	return total / maxf(c.fasteners.size(), 1)
 
+## The axis a butt joint between two bars swings about (the normal of the plane they lie in), or ZERO when the joint is
+## not one: boards that run nearly parallel, or a lap where the fastener goes through both faces and holds the plane.
+static func pin_normal(a: Grabbable, b: Grabbable, fastener_axis: Vector3) -> Vector3:
+	if not (a.is_in_group("cuttable") and b.is_in_group("cuttable")):
+		return Vector3.ZERO
+	var da := FramingSnap.dims(a)
+	var db := FramingSnap.dims(b)
+	if not (FramingSnap.is_bar(da) and FramingSnap.is_bar(db)):
+		return Vector3.ZERO
+	var la := FramingSnap.col(a.global_basis, da["L"]).normalized()
+	var lb := FramingSnap.col(b.global_basis, db["L"]).normalized()
+	if absf(la.dot(lb)) > RACK_PARALLEL:
+		return Vector3.ZERO
+	var n := la.cross(lb).normalized()
+	if absf(fastener_axis.normalized().dot(n)) >= RACK_LAP:
+		return Vector3.ZERO
+	return n
+
+## How far a pinned joint swings: the average over its fasteners (nails give most, tight bolts hardly at all).
+func _rack_per_conn(c: Conn) -> float:
+	var total := 0.0
+	for rec in c.fasteners:
+		var k := String(rec.spec.get("kind", "nail"))
+		if k == "screw" and rec.spec.get("needs_power", false):
+			k = "lag"
+		elif k == "bolt" and not (rec.has_nut and rec.nut_turns >= Bolts.TURNS_TO_TIGHT * 0.8):
+			k = "bolt_loose"
+		total += float(RACK_DEG.get(k, 8.0))
+	return total / maxf(c.fasteners.size(), 1)
+
 ## Gives the joint some play: a little that grows with load (frames rack and sag), more as it creeps towards failure.
 func _apply_play(c: Conn) -> void:
 	if not is_instance_valid(c.joint):
@@ -294,8 +335,9 @@ func _apply_play(c: Conn) -> void:
 		c.joint.call("set_param_" + ax, Generic6DOFJoint3D.PARAM_LINEAR_LOWER_LIMIT, -gap)
 		c.joint.call("set_param_" + ax, Generic6DOFJoint3D.PARAM_LINEAR_UPPER_LIMIT, gap)
 		if rigid or ax != "z":
-			c.joint.call("set_param_" + ax, Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, -deg_to_rad(deg))
-			c.joint.call("set_param_" + ax, Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, deg_to_rad(deg))
+			var swing := deg + (c.rack_deg if (ax == "z" and c.pin_axis != Vector3.ZERO) else 0.0)
+			c.joint.call("set_param_" + ax, Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, -deg_to_rad(swing))
+			c.joint.call("set_param_" + ax, Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, deg_to_rad(swing))
 
 ## Returns {conn_id: {load_n, utilization}} and breaks overloaded joints.
 func evaluate() -> Dictionary:

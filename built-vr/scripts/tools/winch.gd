@@ -4,8 +4,9 @@ extends Grabbable
 ## hook to the TOP edge of the frame (the long edge you want to lift) and let go with the hook against the timber: it
 ## clips on. Put a hand on the winch and HOLD THE TRIGGER to reel in: the whole frame, everything nailed to the board
 ## the hook is on, swings up about its far long edge, 5 degrees a second (slower the heavier it is). B / Y with a
-## hand on the winch pays out and lowers it again. When it reaches vertical it is fixed at its foot (anchored, like a
-## frame nailed to the floor plate); unclip the hook and nail it to its neighbours. Picking a board of it up frees it.
+## hand on the winch pays out and lowers it again. When it reaches vertical the pieces standing on the ground are fixed
+## (like a frame nailed to the floor plate) and the rest stands on its nailed joints: an unbraced frame leans over, so
+## nail a diagonal brace on. Then unclip the hook. Picking a board of it up frees it.
 ## It lifts up to 220 kg of frame (about three sheathed walls' worth for a short wall).
 ##
 ## Simplification: the cable is drawn straight from the drum to the hook and pays out and in as the frame needs.
@@ -16,9 +17,11 @@ const CABLE_LEN := 10.0
 const DRUM_LOCAL := Vector3(0, 0.17, 0)
 const HAND_REACH := 0.4
 const LOCK_DEG := 89.5
+const FOOT_HEIGHT := 0.03             # pieces whose lowest point is this close to the ground stay fixed when the frame is up
 const MAX_LAG := 0.2                   # the frame may trail its target this far (m) before the winch waits for it
 
 var angle_deg := 0.0
+var rate_deg_s := RATE_DEG_S           # (the tests speed it up)
 var raised := false
 var last_status := ""
 var hook: WinchHook
@@ -155,11 +158,26 @@ func plan() -> Dictionary:
 		return out
 	if side < 0.0:
 		w_dir = -w_dir
+	# the pivot is the far edge of the plates (boards that run the same way as the one the hook is on); a brace's
+	# overhanging end, a stray offcut or a board sticking out does not move it
 	var lo := INF
 	for p in pieces:
 		var g := p as Grabbable
+		var gd := Beams.dims_of(g)
+		var gi := 0
+		for i in 3:
+			if gd[i] > gd[gi]:
+				gi = i
+		var g_long: Vector3 = g.global_basis * local_axes[gi]
+		if absf(g_long.normalized().dot(l_dir)) < 0.95:
+			continue
 		for v in Cutter.solid_of(g).vertices():
 			lo = minf(lo, (g.global_transform * v).dot(w_dir))
+	if lo == INF:
+		for p in pieces:
+			var g2 := p as Grabbable
+			for v in Cutter.solid_of(g2).vertices():
+				lo = minf(lo, (g2.global_transform * v).dot(w_dir))
 	var c_l := centre.dot(l_dir)
 	var base: Vector3 = l_dir * c_l + w_dir * lo
 	base.y = bb.position.y
@@ -230,7 +248,7 @@ func run(dir: int, dt: float) -> void:
 				last_status = "The frame is caught on something"
 			else:
 				var load := clampf(mass_of(_pieces()) / CAPACITY_KG, 0.0, 1.0)
-				var rate := RATE_DEG_S * (1.0 - 0.6 * load)
+				var rate := rate_deg_s * (1.0 - 0.6 * load)
 				angle_deg = clampf(angle_deg + float(dir) * rate * dt, 0.0, 90.0)
 				last_status = "Raising %d%%" % roundi(angle_deg / 90.0 * 100.0) if dir > 0 else "Lowering"
 		_drive(dt)
@@ -352,19 +370,32 @@ func _drive(dt: float) -> void:
 		var axis := Vector3(q_err.x, q_err.y, q_err.z)
 		p.angular_velocity = axis.normalized() * minf(ang / maxf(dt, 0.001), 3.0) if axis.length() > 0.0001 else Vector3.ZERO
 
-## Vertical: the frame is fixed where it stands, the winch lets go.
+## Vertical: the pieces standing on the ground (the sole plate and the stud feet) are fixed where they stand, like a frame
+## fixed to the floor plate; the rest of the frame is let go and stands on its joints. Pinned corners and no brace
+## means it leans over until a diagonal brace (or sheathing) is nailed on.
 func _lock() -> void:
+	var foot := 0
 	for e in _asm:
 		var p: Grabbable = e["piece"]
 		if is_instance_valid(p):
-			var t := _target(e["xf"], 90.0)
-			p.global_transform = t
-			_return_piece(p, e)
+			p.global_transform = _target(e["xf"], 90.0)
+			p.linear_velocity = Vector3.ZERO
+			p.angular_velocity = Vector3.ZERO
+	for e in _asm:
+		var p: Grabbable = e["piece"]
+		if not is_instance_valid(p):
+			continue
+		var low := INF
+		for v in Cutter.solid_of(p).vertices():
+			low = minf(low, (p.global_transform * v).y)
+		_return_piece(p, e)
+		if low < _pivot.y + FOOT_HEIGHT:
 			p.anchor_here()
+			foot += 1
 	_engaged = false
 	raised = true
 	angle_deg = 90.0
-	last_status = "Frame up and fixed at the foot. Unclip the hook"
+	last_status = "Frame up. Brace it before you let it go (a diagonal board across the studs), then unclip the hook" if foot > 0 else "Frame up"
 	Sfx.play_at(&"clunk", _pivot, 0.9, 0.7)
 
 ## Puts the frame back under physics where it is (lowered fully, or the hook came off).
