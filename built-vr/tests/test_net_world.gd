@@ -119,6 +119,66 @@ func run() -> void:
 	T.truthy(not early.freeze, "which simulates it again")
 	hand.free()
 
+	# a cut on the host: the piece is replaced by its two halves everywhere, with the right shapes
+	var mgr := StructureManager.new()
+	_tree.root.add_child(mgr)
+	var before_cut := hw.objs.size()
+	var vol_whole := Cutter.solid_of(early).volume()
+	early.freeze = true
+	var halves := Cutter.cut(early, early.global_basis.z, early.global_position)
+	T.eq(halves.size(), 2, "(the host cuts the board)")
+	for h in halves:
+		h.gravity_scale = 0.0
+		h._saved_gravity_scale = 0.0
+	T.truthy(await _wait_until(func(): return aw.objs.size() == before_cut + 1 and bw.objs.size() == before_cut + 1 and hw.objs.size() == before_cut + 1), "a cut piece is replaced by its halves on every headset")
+	var vol_a := 0.0
+	for g in aw.objs.values():
+		if is_instance_valid(g) and g.has_meta("solid"):
+			vol_a += Cutter.solid_of(g).volume()
+	T.near(vol_a, vol_whole, vol_whole * 0.05, "with the same wood in them (%f of %f m3)" % [vol_a, vol_whole])
+	T.truthy(not aw.objs.has(early_id), "and the whole board is gone from theirs")
+
+	# a nail on the host reaches the others, with its joint
+	var host_halves: Array = []
+	for g in hw.objs.values():
+		if is_instance_valid(g) and g.has_meta("solid"):
+			host_halves.append(g)
+	T.eq(host_halves.size(), 2, "(two halves on the host)")
+	var half_a: Grabbable = host_halves[0]
+	var half_b: Grabbable = host_halves[1]
+	var conns_before := mgr.conns.size()
+	var nail := Embedded.create(FastenerSpec.get_spec("nail_75"), half_a, Vector3(0, 0, 0), Vector3(1, 0, 0))
+	nail.depth_mm = 30.0
+	nail.other = half_b
+	nail.found_at_mm = 15.0
+	mgr.restore_fastener(nail)
+	T.truthy(await _wait_until(func(): return aw.fasteners.size() == 1 and bw.fasteners.size() == 1 and hw.fasteners.size() == 1), "a nail driven on the host appears on both joiners")
+	var on_amy: Embedded = aw.fasteners.values()[0]
+	T.truthy(on_amy != nail and is_instance_valid(on_amy.host) and aw.id_of(on_amy.host) == hw.id_of(half_a), "in the same piece")
+	T.truthy(is_instance_valid(on_amy.other) and aw.id_of(on_amy.other) == hw.id_of(half_b), "reaching the same second piece")
+	T.truthy(mgr.conns.size() >= conns_before + 3, "each headset has the joint it makes (%d joints)" % (mgr.conns.size() - conns_before))
+	# driven deeper: the others follow
+	nail.depth_mm = 55.0
+	T.truthy(await _wait_until(func(): return absf(on_amy.depth_mm - 55.0) < 0.5), "driving it deeper reaches the others")
+
+	# a joiner drives one: the host and the other joiner get it
+	var amy_a: Grabbable = aw.objs[hw.id_of(half_a)]
+	var amy_b: Grabbable = aw.objs[hw.id_of(half_b)]
+	var nail2 := Embedded.create(FastenerSpec.get_spec("nail_75"), amy_b, Vector3(0, 0, 0.1), Vector3(1, 0, 0))
+	nail2.depth_mm = 30.0
+	nail2.other = amy_a
+	nail2.found_at_mm = 15.0
+	mgr.restore_fastener(nail2)
+	T.truthy(await _wait_until(func(): return hw.fasteners.size() == 2 and bw.fasteners.size() == 2 and aw.fasteners.size() == 2), "a nail a joiner drives reaches the host and the other joiner")
+	T.truthy(nail2.net_id != 0 and hw.fasteners.has(nail2.net_id), "and keeps its number")
+	# pulled out
+	nail2.destroy()
+	T.truthy(await _wait_until(func(): return hw.fasteners.size() == 1 and bw.fasteners.size() == 1 and aw.fasteners.size() == 1), "pulling it out removes it everywhere")
+	for r in Embedded.registry.duplicate():
+		r.destroy()
+	T.truthy(await _wait_until(func(): return hw.fasteners.is_empty() and aw.fasteners.is_empty() and bw.fasteners.is_empty()), "all gone")
+	mgr.conns.clear()
+
 	# deleting
 	var host_before := hw.objs.size()
 	(host["spawner"] as Spawner).delete(saw)
@@ -131,6 +191,7 @@ func run() -> void:
 	(host["spawner"] as Spawner).clear_all()
 	T.truthy(await _wait_until(func(): return aw.objs.is_empty() and bw.objs.is_empty()), "Clear all on the host clears the others' worlds")
 
+	mgr.free()
 	for p in [ben, amy, host]:
 		(p["s"] as NetSession).leave()
 		(p["s"] as NetSession).free()

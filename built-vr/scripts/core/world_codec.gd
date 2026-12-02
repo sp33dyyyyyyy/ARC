@@ -114,14 +114,10 @@ static func place_piece(g: Grabbable, d: Dictionary, parent: Node3D) -> void:
 		Marks.rebuild(g)
 
 # ------------------------------------------------------------------ fasteners
-static func fastener_data(rec: Embedded, index: Dictionary) -> Dictionary:
-	if not is_instance_valid(rec.host) or not index.has(rec.host.get_instance_id()):
-		return {}
-	var d := {"host": int(index[rec.host.get_instance_id()]), "spec": String(rec.spec["id"]), "entry": rec.entry_local, "axis": rec.axis_local,
-		"depth": rec.depth_mm, "bent": rec.bent_deg, "spin": rec.spin, "quality": rec.quality, "split": rec.split,
-		"other": -1, "found": rec.found_at_mm}
-	if is_instance_valid(rec.other) and index.has(rec.other.get_instance_id()):
-		d["other"] = int(index[rec.other.get_instance_id()])
+## The fields of a fastener that do not say which pieces it joins.
+static func fastener_core(rec: Embedded) -> Dictionary:
+	var d := {"spec": String(rec.spec["id"]), "entry": rec.entry_local, "axis": rec.axis_local,
+		"depth": rec.depth_mm, "bent": rec.bent_deg, "spin": rec.spin, "quality": rec.quality, "split": rec.split, "found": rec.found_at_mm}
 	if rec.spec.get("kind", "") == "bolt":
 		d["washer"] = rec.has_washer
 		d["nut"] = rec.has_nut
@@ -131,20 +127,24 @@ static func fastener_data(rec: Embedded, index: Dictionary) -> Dictionary:
 		d["stack"] = rec.stack_mm
 	return d
 
-static func restore_fastener(d: Dictionary, objs: Array) -> Embedded:
-	var host: Grabbable = objs[int(d["host"])]
-	if not is_instance_valid(host):
-		return null
-	var spec := FastenerSpec.get_spec(String(d["spec"]))
-	if spec.is_empty():
-		return null
-	var rec := Embedded.create(spec, host, d["entry"], d["axis"])
+static func fastener_data(rec: Embedded, index: Dictionary) -> Dictionary:
+	if not is_instance_valid(rec.host) or not index.has(rec.host.get_instance_id()):
+		return {}
+	var d := fastener_core(rec)
+	d["host"] = int(index[rec.host.get_instance_id()])
+	d["other"] = -1
+	if is_instance_valid(rec.other) and index.has(rec.other.get_instance_id()):
+		d["other"] = int(index[rec.other.get_instance_id()])
+	return d
+
+## Brings an existing fastener up to the state in `d` (how deep, bent, nut turns...).
+static func apply_fastener_state(rec: Embedded, d: Dictionary) -> void:
 	rec.depth_mm = float(d["depth"])
 	rec.bent_deg = float(d["bent"])
 	rec.spin = float(d["spin"])
 	rec.quality = float(d["quality"])
 	rec.split = bool(d["split"])
-	if spec.get("kind", "") == "bolt":
+	if rec.spec.get("kind", "") == "bolt":
 		rec.has_washer = bool(d.get("washer", false))
 		rec.has_nut = bool(d.get("nut", false))
 		rec.nut_turns = float(d.get("nut_turns", 0.0))
@@ -153,9 +153,24 @@ static func restore_fastener(d: Dictionary, objs: Array) -> Embedded:
 		rec.stack_mm = float(d.get("stack", 0.0))
 		Bolts._refresh_hardware(rec)
 	rec.update_visual()
+
+static func restore_fastener(d: Dictionary, objs: Array) -> Embedded:
+	var host: Grabbable = objs[int(d["host"])]
 	var oi := int(d.get("other", -1))
-	if oi >= 0 and oi < objs.size() and is_instance_valid(objs[oi]) and StructureManager.instance != null:
-		rec.other = objs[oi]
+	var other: Grabbable = objs[oi] if oi >= 0 and oi < objs.size() else null
+	return restore_fastener_between(d, host, other)
+
+## Makes a saved fastener again in `host`, reaching `other` (or null).
+static func restore_fastener_between(d: Dictionary, host: Grabbable, other: Grabbable) -> Embedded:
+	if not is_instance_valid(host):
+		return null
+	var spec := FastenerSpec.get_spec(String(d["spec"]))
+	if spec.is_empty():
+		return null
+	var rec := Embedded.create(spec, host, d["entry"], d["axis"])
+	apply_fastener_state(rec, d)
+	if is_instance_valid(other) and StructureManager.instance != null:
+		rec.other = other
 		rec.found_at_mm = float(d["found"])
 		rec.scan_mm = rec.depth_mm
 		StructureManager.instance.restore_fastener(rec)

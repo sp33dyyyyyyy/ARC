@@ -17,6 +17,7 @@ var other: Grabbable          # the second piece it has reached through the host
 var found_at_mm := 0.0        # depth at which the shank first met `other`
 var scan_mm := 0.0            # how far along the shank has already been checked for a second piece
 var node: Node3D              # the visual, a child of the host
+var net_id := 0               # online: the number this fastener has in the shared world (0 = not shared yet)
 # bolts only (see Bolts)
 var inserting := false        # sliding along its hole
 var limit_mm := 0.0           # how far its hole lets it go

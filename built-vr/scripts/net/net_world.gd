@@ -1,13 +1,15 @@
 class_name NetWorld
 extends Node
 ## Shares the loose pieces of a world between the headsets in it: the host's world is the real one. Every piece that
-## came from the tablet (timber, sheets, tools, equipment, fasteners) gets a number; the host sends where each awake one
+## came from the tablet (timber, sheets, tools, equipment, fasteners) or from a saw cut gets a number, and so does every
+## nail, screw and bolt; the host sends where each awake one
 ## is about 15 times a second and the others show them (frozen, smoothed). Pick a piece up and you simulate it yourself
 ## while you hold it (so it follows your hand with no delay) and stream where it is; let go and the host takes it over
 ## with your last speed. Spawning, deleting and clearing from any tablet reaches everybody.
 ##
-## Not shared yet: pieces made by cutting, what is nailed to what, and what tools do (a saw cuts, a winch lifts, only
-## on the headset whose hand is on it). Everything here is a child of the NetSession, so its calls travel on that
+## A cut piece is sent as its shape (the faces of the wood), a fastener as where it went in and how deep, and the
+## joints are rebuilt on each headset. Not shared yet: what tools are doing (a saw's cut in progress, a winch lifting,
+## the nail gun's magazine), pencil marks and sanding made after a piece first appeared. Everything here is a child of the NetSession, so its calls travel on that
 ## session's own multiplayer.
 
 const HZ := 15.0
@@ -29,6 +31,12 @@ var _mine := {}                              # id -> true while this headset hol
 var _sent := {}                              # id -> last transform sent (host)
 var _synced := {}                            # host: peers that have the full list
 var _remote_free := {}                       # ids freed because the network said so (do not report them back)
+var fasteners := {}                          # fastener number -> Embedded
+var _fast_next := 1                          # host: next fastener number
+var _fast_tmp := {}                          # this headset's own numbers for fasteners it drove, until the host numbers them
+var _fast_tmp_next := 1
+var _fast_depth := {}                        # fastener number -> depth last sent
+var _fast_other := {}                        # fastener number -> the second piece's number last sent
 
 func _ready() -> void:
 	session = get_parent() as NetSession
@@ -54,15 +62,6 @@ static func _pack(xf: Transform3D) -> Array:
 static func _unpack(a: Array) -> Transform3D:
 	return Transform3D(Basis(a[1] as Quaternion), a[0] as Vector3)
 
-func _make(entry_id: String, length_mm: float) -> Grabbable:
-	var entry := ItemDB.catalogue_entry(entry_id)
-	if entry.is_empty():
-		return null
-	var g := Spawner.build_entry(entry, length_mm)
-	if g != null:
-		g.set_meta("net_recipe", {"entry_id": entry_id, "length_mm": length_mm})
-	return g
-
 func _free_node(g) -> void:
 	if not is_instance_valid(g):
 		return
@@ -77,16 +76,15 @@ func _register(id: int, g: Grabbable) -> void:
 	g.set_meta("net_id", id)
 	objs[id] = g
 
-func _make_replica(id: int, entry_id: String, length_mm: float, xf: Transform3D) -> void:
+func _make_replica(id: int, data: Dictionary) -> void:
 	if objs.has(id) and is_instance_valid(objs[id]):
 		return
-	var g := _make(entry_id, length_mm)
+	var g := WorldCodec.make_piece(data)
 	if g == null:
 		return
-	objects_parent.add_child(g)
-	g.transform = xf
+	WorldCodec.place_piece(g, data, objects_parent)
 	_register(id, g)
-	_to_proxy(g, xf)
+	_to_proxy(g, g.transform)
 
 ## A replica is a frozen copy that follows the host.
 func _to_proxy(g: Grabbable, xf: Transform3D) -> void:
@@ -142,23 +140,26 @@ func _scan_pieces() -> void:
 		known[g.get_instance_id()] = true
 	for node in get_tree().get_nodes_in_group("grabbables"):
 		var g := node as Grabbable
-		if g == null or not is_instance_valid(g) or known.has(g.get_instance_id()) or not g.has_meta("net_recipe"):
+		if g == null or not is_instance_valid(g) or known.has(g.get_instance_id()) or not (g.has_meta("net_recipe") or g.has_meta("solid")):
 			continue
 		if g.has_meta("net_id") or g.has_meta("net_tmp") or not objects_parent.is_ancestor_of(g):
 			continue
-		var r: Dictionary = g.get_meta("net_recipe")
+		var data := WorldCodec.piece_data(g, objects_parent)
+		if data.is_empty():
+			continue
 		if is_host():
 			var id := _next_id
 			_next_id += 1
 			_register(id, g)
 			for peer in session.roster:
 				if peer != 1:
-					_obj_spawn.rpc_id(peer, id, String(r["entry_id"]), float(r["length_mm"]), _pack(_local_xf(g)), 1, 0)
+					_obj_spawn.rpc_id(peer, id, data, 1, 0)
 		else:
 			var tmp := _tmp
 			_tmp += 1
 			g.set_meta("net_tmp", tmp)
-			_req_spawn.rpc_id(1, tmp, String(r["entry_id"]), float(r["length_mm"]), _pack(_local_xf(g)))
+			_req_spawn.rpc_id(1, tmp, data)
+	_scan_fasteners()
 
 # ------------------------------------------------------------------ host: sending
 func _send_states() -> void:
@@ -203,10 +204,16 @@ func _send_all(peer: int) -> void:
 	var list: Array = []
 	for id in objs.keys():
 		var g = objs[id]
-		if is_instance_valid(g) and g.has_meta("net_recipe"):
-			var r: Dictionary = g.get_meta("net_recipe")
-			list.append([id, String(r["entry_id"]), float(r["length_mm"]), _pack(_local_xf(g))])
-	_sync_all.rpc_id(peer, list)
+		if is_instance_valid(g):
+			var data := WorldCodec.piece_data(g, objects_parent)
+			if not data.is_empty():
+				list.append([id, data])
+	var fast: Array = []
+	for fid in fasteners.keys():
+		var rec: Embedded = fasteners[fid]
+		if rec != null and is_instance_valid(rec.host) and id_of(rec.host) != 0:
+			fast.append([fid, id_of(rec.host), id_of(rec.other) if is_instance_valid(rec.other) else 0, WorldCodec.fastener_core(rec)])
+	_sync_all.rpc_id(peer, list, fast)
 
 func _let_go_of(id: int, lin: Vector3, ang: Vector3) -> void:
 	held_by.erase(id)
@@ -246,7 +253,7 @@ func _stream_held() -> void:
 
 # ------------------------------------------------------------------ calls: host to clients
 @rpc("authority", "call_remote", "reliable")
-func _obj_spawn(id: int, entry_id: String, length_mm: float, xf: Array, origin: int, tmp: int) -> void:
+func _obj_spawn(id: int, data: Dictionary, origin: int, tmp: int) -> void:
 	if not active():
 		return
 	if origin == session.my_id() and tmp != 0:
@@ -255,15 +262,17 @@ func _obj_spawn(id: int, entry_id: String, length_mm: float, xf: Array, origin: 
 				_register(id, g)
 				return
 		return
-	_make_replica(id, entry_id, length_mm, _unpack(xf))
+	_make_replica(id, data)
 
 @rpc("authority", "call_remote", "reliable")
-func _sync_all(list: Array) -> void:
+func _sync_all(list: Array, fast: Array) -> void:
 	if not active():
 		return
 	last_sync_count = list.size()
 	for e in list:
-		_make_replica(int(e[0]), String(e[1]), float(e[2]), _unpack(e[3]))
+		_make_replica(int(e[0]), e[1])
+	for f in fast:
+		_make_fastener(int(f[0]), int(f[1]), int(f[2]), f[3])
 
 @rpc("authority", "call_remote", "reliable")
 func _obj_free(id: int) -> void:
@@ -283,21 +292,20 @@ func _obj_state(batch: Array) -> void:
 
 # ------------------------------------------------------------------ calls: clients to host
 @rpc("any_peer", "call_remote", "reliable")
-func _req_spawn(tmp: int, entry_id: String, length_mm: float, xf: Array) -> void:
+func _req_spawn(tmp: int, data: Dictionary) -> void:
 	if not active() or not is_host():
 		return
 	var sender := session.api.get_remote_sender_id()
-	var g := _make(entry_id, length_mm)
+	var g := WorldCodec.make_piece(data)
 	if g == null:
 		return
-	objects_parent.add_child(g)
-	g.transform = _unpack(xf)
+	WorldCodec.place_piece(g, data, objects_parent)
 	var id := _next_id
 	_next_id += 1
 	_register(id, g)
 	for peer in session.roster:
 		if peer != 1:
-			_obj_spawn.rpc_id(peer, id, entry_id, length_mm, xf, sender, tmp)
+			_obj_spawn.rpc_id(peer, id, data, sender, tmp)
 
 @rpc("any_peer", "call_remote", "reliable")
 func _req_free(id: int) -> void:
@@ -337,3 +345,167 @@ func _drop(id: int, xf: Array, lin: Vector3, ang: Vector3) -> void:
 	if is_instance_valid(g):
 		g.global_transform = objects_parent.global_transform * _unpack(xf)
 	_let_go_of(id, lin, ang)
+
+# ------------------------------------------------------------------ fasteners
+func _mine_fasteners() -> Array:
+	var out: Array = []
+	for rec in Embedded.registry:
+		if is_instance_valid(rec.host) and objects_parent.is_ancestor_of(rec.host):
+			out.append(rec)
+	return out
+
+## Numbers fasteners that are new, sends how far the others have been driven, and reports ones that are gone.
+func _scan_fasteners() -> void:
+	var mine := _mine_fasteners()
+	var live := {}
+	for rec in mine:
+		live[rec.get_instance_id()] = true
+		if rec.net_id != 0:
+			var last: float = float(_fast_depth.get(rec.net_id, rec.depth_mm))
+			var oid_now := id_of(rec.other) if is_instance_valid(rec.other) else 0
+			if absf(rec.depth_mm - last) > 0.4 or oid_now != int(_fast_other.get(rec.net_id, oid_now)):
+				_fast_depth[rec.net_id] = rec.depth_mm
+				_fast_other[rec.net_id] = oid_now
+				_send_fastener_state(rec)
+			continue
+		if _fast_tmp.values().has(rec):
+			continue
+		var hid := id_of(rec.host)
+		if hid == 0:
+			continue                          # its piece has no number yet: next time
+		var oid := id_of(rec.other) if is_instance_valid(rec.other) else 0
+		if is_instance_valid(rec.other) and oid == 0:
+			continue
+		if is_host():
+			var fid := _fast_next
+			_fast_next += 1
+			rec.net_id = fid
+			fasteners[fid] = rec
+			_fast_depth[fid] = rec.depth_mm
+			for peer in session.roster:
+				if peer != 1:
+					_fast_add.rpc_id(peer, fid, hid, oid, WorldCodec.fastener_core(rec), 1, 0)
+		else:
+			var tmp := _fast_tmp_next
+			_fast_tmp_next += 1
+			_fast_tmp[tmp] = rec
+			_req_fast.rpc_id(1, tmp, hid, oid, WorldCodec.fastener_core(rec))
+	for fid in fasteners.keys():
+		var rec: Embedded = fasteners[fid]
+		if rec == null or not Embedded.registry.has(rec) or not is_instance_valid(rec.host):
+			fasteners.erase(fid)
+			_fast_depth.erase(fid)
+			if _remote_free.has(-fid):
+				_remote_free.erase(-fid)
+			elif is_host():
+				for peer in session.roster:
+					if peer != 1:
+						_fast_remove.rpc_id(peer, fid)
+			else:
+				_req_fast_remove.rpc_id(1, fid)
+
+func _send_fastener_state(rec: Embedded) -> void:
+	var core := WorldCodec.fastener_core(rec)
+	var oid := id_of(rec.other) if is_instance_valid(rec.other) else 0
+	if is_host():
+		for peer in session.roster:
+			if peer != 1:
+				_fast_state.rpc_id(peer, rec.net_id, core, oid)
+	else:
+		_req_fast_state.rpc_id(1, rec.net_id, core, oid)
+
+## Links a fastener to the second piece it has reached, and rebuilds the joint.
+func _link_other(rec: Embedded, oid: int, core: Dictionary) -> void:
+	if rec.other != null or oid == 0 or not objs.has(oid) or not is_instance_valid(objs[oid]):
+		return
+	rec.other = objs[oid]
+	rec.found_at_mm = float(core["found"])
+	rec.scan_mm = rec.depth_mm
+	if StructureManager.instance != null:
+		StructureManager.instance.restore_fastener(rec)
+
+func _make_fastener(fid: int, host_id: int, other_id: int, core: Dictionary) -> Embedded:
+	if fasteners.has(fid):
+		return fasteners[fid]
+	var host = objs.get(host_id)
+	if not is_instance_valid(host):
+		return null
+	var other = objs.get(other_id) if other_id != 0 else null
+	var rec := WorldCodec.restore_fastener_between(core, host, other if is_instance_valid(other) else null)
+	if rec == null:
+		return null
+	rec.net_id = fid
+	fasteners[fid] = rec
+	_fast_depth[fid] = rec.depth_mm
+	return rec
+
+func _remove_fastener(fid: int) -> void:
+	if not fasteners.has(fid):
+		return
+	var rec: Embedded = fasteners[fid]
+	_remote_free[-fid] = true
+	if rec != null and Embedded.registry.has(rec):
+		rec.destroy()
+
+@rpc("authority", "call_remote", "reliable")
+func _fast_add(fid: int, host_id: int, other_id: int, core: Dictionary, origin: int, tmp: int) -> void:
+	if not active():
+		return
+	if origin == session.my_id() and tmp != 0:
+		if _fast_tmp.has(tmp):
+			var rec: Embedded = _fast_tmp[tmp]
+			_fast_tmp.erase(tmp)
+			if rec != null and Embedded.registry.has(rec):
+				rec.net_id = fid
+				fasteners[fid] = rec
+				_fast_depth[fid] = rec.depth_mm
+		return
+	_make_fastener(fid, host_id, other_id, core)
+
+@rpc("authority", "call_remote", "reliable")
+func _fast_remove(fid: int) -> void:
+	_remove_fastener(fid)
+
+@rpc("authority", "call_remote", "reliable")
+func _fast_state(fid: int, core: Dictionary, oid: int) -> void:
+	if fasteners.has(fid) and fasteners[fid] != null:
+		WorldCodec.apply_fastener_state(fasteners[fid], core)
+		_fast_depth[fid] = float(core["depth"])
+		_fast_other[fid] = oid
+		_link_other(fasteners[fid], oid, core)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _req_fast(tmp: int, host_id: int, other_id: int, core: Dictionary) -> void:
+	if not active() or not is_host():
+		return
+	var sender := session.api.get_remote_sender_id()
+	var rec := _make_fastener(_fast_next, host_id, other_id, core)
+	if rec == null:
+		return
+	_fast_next += 1
+	for peer in session.roster:
+		if peer != 1:
+			_fast_add.rpc_id(peer, rec.net_id, host_id, other_id, core, sender, tmp)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _req_fast_remove(fid: int) -> void:
+	if not active() or not is_host() or not fasteners.has(fid):
+		return
+	var sender := session.api.get_remote_sender_id()
+	_remove_fastener(fid)
+	for peer in session.roster:
+		if peer != 1 and peer != sender:
+			_fast_remove.rpc_id(peer, fid)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _req_fast_state(fid: int, core: Dictionary, oid: int) -> void:
+	if not active() or not is_host() or not fasteners.has(fid) or fasteners[fid] == null:
+		return
+	var sender := session.api.get_remote_sender_id()
+	WorldCodec.apply_fastener_state(fasteners[fid], core)
+	_fast_depth[fid] = float(core["depth"])
+	_fast_other[fid] = oid
+	_link_other(fasteners[fid], oid, core)
+	for peer in session.roster:
+		if peer != 1 and peer != sender:
+			_fast_state.rpc_id(peer, fid, core, oid)

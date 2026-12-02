@@ -67,11 +67,15 @@ func setup(spawner: Spawner, spawn_parent: Node3D, world: World, rig: XRRig, poi
 	col.add_child(main)
 	var rail := VBoxContainer.new()
 	rail.custom_minimum_size = Vector2(190, 0)
-	rail.add_theme_constant_override("separation", 4)
+	rail.add_theme_constant_override("separation", 3)
 	main.add_child(rail)
 	for r in RAIL:
+		if r[0] in ["worlds", "favourites", "settings"]:
+			var gap := Control.new()                    # a little air between the groups: things to build with | your worlds | lists | settings
+			gap.custom_minimum_size.y = 7
+			rail.add_child(gap)
 		var b := UITheme.button(r[1])
-		b.custom_minimum_size.y = 44
+		b.custom_minimum_size.y = 42
 		b.add_theme_font_size_override("font_size", 24)        # fourteen of them have to fit the tablet's height
 		b.pressed.connect(show_mode.bind(r[0]))
 		rail.add_child(b)
@@ -229,7 +233,8 @@ func spawn_again(id: String) -> void:
 	show_toast("Spawned " + String(ItemDB.catalogue_entry(id).get("name", id)))
 
 static func _short(text: String) -> String:
-	return text if text.length() <= 14 else text.substr(0, 13) + "."
+	var t := text.split(" (")[0]
+	return t if t.length() <= 16 else t.substr(0, 15) + "."
 
 ## A line along the bottom of the tablet that says what just happened, for a few seconds.
 func show_toast(text: String) -> void:
