@@ -16,3 +16,11 @@ CC0 needs no attribution; sources are listed for traceability. Sounds without a 
 | `tink_01..03`, `ratchet_01`, `brick_01..02`, `scrape_01..03` | nail ping, straps, tile clink, pencil scrape | "68 Workshop Sounds" |
 | `clunk_01..02` | battery swap, scaffold locking | "Mechanical Sounds" (CG Goldn) |
 | `squish_01..04` | concrete | "8 wet squish, slurp impacts" (qubodup) |
+| `woodfall_01..06` | a heavy board or sheet landing | "100 CC0 metal and wood SFX": wood falling |
+| `woodhit_01..12`, `crack_01..10` | timber on timber, a beam giving way (cracks also use `wood_breaking_01..02` from the pack above) | "35 wooden cracks/hits/destructions" (independent.nu ljudbank, CC0) |
+| `creak_01..02` | a strained board groaning (pitched down for longer boards) | "100 CC0 metal and wood SFX": wood squeak |
+| `step_earth_01..07`, `step_stone_01..07` | footsteps on the yard, on concrete and steel | "Fantozzi's Footsteps (Grass/Sand & Stone)" (Fantozzi, CC0) and "Different steps on wood, stone, leaves, gravel and mud" (TinyWorlds, CC0: mud) |
+| `step_wood_01..03` | footsteps on a timber deck | "Different steps on wood, stone, leaves, gravel and mud" (TinyWorlds, CC0) |
+| `loop_wind`, `loop_birds` | the yard's ambience | "Park ambiences" (CC0): wind and birds recordings, cut to 22 s and 30 s loops with a 1.5 s crossfade |
+
+The second batch is built by `tools/build_audio_more.py` from the same kind of unpacked packs (same trimming and loudness as the first).
