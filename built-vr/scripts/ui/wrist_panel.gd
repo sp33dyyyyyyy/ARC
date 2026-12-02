@@ -5,12 +5,16 @@ extends Node3D
 
 const SIZE_M := Vector2(0.46, 0.345)
 const VP_SIZE := Vector2i(1280, 960)
-const RAIL := [["timber", "Timber"], ["sheets", "Sheets"], ["fasteners", "Fasteners"], ["tools", "Tools"], ["power", "Power"], ["equipment", "Bench"], ["safety", "Safety"], ["access", "Access"], ["concrete", "Concrete"], ["online", "Online"], ["favourites", "Saved"], ["recents", "Recent"], ["search", "Search"], ["settings", "Settings"]]
+const RAIL := [["timber", "Timber"], ["sheets", "Sheets"], ["fasteners", "Fasteners"], ["tools", "Tools"], ["power", "Power"], ["equipment", "Bench"], ["safety", "Safety"], ["access", "Access"], ["concrete", "Concrete"], ["worlds", "Worlds"], ["online", "Online"], ["favourites", "Saved"], ["recents", "Recent"], ["search", "Search"], ["settings", "Settings"]]
 
 var viewport: SubViewport
 var catalogue: CatalogueTab
 var settings_tab: SettingsTab
 var online_tab: OnlineTab
+var worlds_tab: WorldsTab
+var saver: Autosaver
+var quick_row: HBoxContainer
+var toast_label: Label
 var quad: MeshInstance3D
 
 var _spawner: Spawner
@@ -26,7 +30,8 @@ var _last_pos := Vector2.ZERO
 var _rail_buttons := {}
 var _title: Label
 
-func setup(spawner: Spawner, spawn_parent: Node3D, world: World, rig: XRRig, pointer: XRController3D, grab_fn: Callable, session: NetSession = null) -> void:
+func setup(spawner: Spawner, spawn_parent: Node3D, world: World, rig: XRRig, pointer: XRController3D, grab_fn: Callable, session: NetSession = null, autosaver: Autosaver = null) -> void:
+	saver = autosaver
 	_spawner = spawner
 	_rig = rig
 	_pointer = pointer
@@ -88,6 +93,11 @@ func setup(spawner: Spawner, spawn_parent: Node3D, world: World, rig: XRRig, poi
 	catalogue.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	catalogue.setup(spawner, spawn_parent, spawn_point)
 	catalogue.spawned.connect(_on_spawned)
+	catalogue.spawned.connect(func(_o): refresh_quick_row())
+	quick_row = HBoxContainer.new()
+	quick_row.add_theme_constant_override("separation", 6)
+	content.add_child(quick_row)
+	content.move_child(quick_row, 0)
 	content.add_child(catalogue)
 	settings_tab = SettingsTab.new()
 	settings_tab.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -100,6 +110,18 @@ func setup(spawner: Spawner, spawn_parent: Node3D, world: World, rig: XRRig, poi
 		online_tab.setup(session)
 		online_tab.visible = false
 		content.add_child(online_tab)
+	worlds_tab = WorldsTab.new()
+	worlds_tab.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	worlds_tab.setup(spawn_parent, spawner, saver, session)
+	worlds_tab.toast.connect(show_toast)
+	worlds_tab.visible = false
+	content.add_child(worlds_tab)
+	toast_label = Label.new()
+	toast_label.add_theme_font_size_override("font_size", 26)
+	toast_label.modulate = UITheme.ORANGE
+	toast_label.visible = false
+	col.add_child(toast_label)
+	refresh_quick_row()
 	_mark_rail("timber")
 
 	quad = MeshInstance3D.new()
@@ -145,6 +167,10 @@ func show_tab(name: String) -> void:
 	settings_tab.visible = name == "settings"
 	if online_tab != null:
 		online_tab.visible = name == "online"
+	if worlds_tab != null:
+		worlds_tab.visible = name == "worlds"
+		if worlds_tab.visible:
+			worlds_tab.refresh()
 	catalogue.set_preview_active(_open and catalogue.visible)
 
 ## Rail button: a catalogue mode (timber, sheets, tools, favourites, recents, search) or "settings".
@@ -153,6 +179,8 @@ func show_mode(m: String) -> void:
 		show_tab("settings")
 	elif m == "online" and online_tab != null:
 		show_tab("online")
+	elif m == "worlds" and worlds_tab != null:
+		show_tab("worlds")
 	else:
 		catalogue.set_mode(m)
 		show_tab("catalogue")
@@ -161,6 +189,58 @@ func show_mode(m: String) -> void:
 func _mark_rail(m: String) -> void:
 	for k in _rail_buttons:
 		_rail_buttons[k].modulate = UITheme.ORANGE if k == m else Color.WHITE
+
+## The strip above every page: a "Save now" button and the last few things you spawned, one tap each to spawn again.
+func refresh_quick_row() -> void:
+	if quick_row == null or _spawner == null:
+		return
+	for c in quick_row.get_children():
+		c.queue_free()
+	var save := UITheme.button("Save now")
+	save.custom_minimum_size.y = 50
+	save.add_theme_font_size_override("font_size", 24)
+	save.pressed.connect(func():
+		if saver != null:
+			show_toast("Saved (autosave 1)" if saver.save_now(true) else "Nothing to save"))
+	quick_row.add_child(save)
+	var again := Label.new()
+	again.text = " Again:"
+	again.add_theme_font_size_override("font_size", 22)
+	again.modulate = Color(0.8, 0.8, 0.8)
+	quick_row.add_child(again)
+	var n := 0
+	for id in _spawner.recents():
+		if n >= 4:
+			break
+		var e := ItemDB.catalogue_entry(id)
+		if e.is_empty():
+			continue
+		var b := UITheme.button(_short(String(e["name"])))
+		b.custom_minimum_size.y = 50
+		b.add_theme_font_size_override("font_size", 22)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(spawn_again.bind(id))
+		quick_row.add_child(b)
+		n += 1
+
+func spawn_again(id: String) -> void:
+	catalogue.select_entry(id)
+	catalogue.spawn_button.pressed.emit()
+	show_toast("Spawned " + String(ItemDB.catalogue_entry(id).get("name", id)))
+
+static func _short(text: String) -> String:
+	return text if text.length() <= 14 else text.substr(0, 13) + "."
+
+## A line along the bottom of the tablet that says what just happened, for a few seconds.
+func show_toast(text: String) -> void:
+	if toast_label == null:
+		return
+	toast_label.text = text
+	toast_label.visible = true
+	var mine := text
+	get_tree().create_timer(4.0).timeout.connect(func():
+		if is_instance_valid(toast_label) and toast_label.text == mine:
+			toast_label.visible = false)
 
 func _on_spawned(objects: Array) -> void:
 	if catalogue.spawn_in_hand and not objects.is_empty() and _grab_fn.is_valid():

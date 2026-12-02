@@ -10,6 +10,7 @@ var panel: WristPanel
 var safety: Safety
 var net: NetSession
 var net_world: NetWorld
+var autosaver: Autosaver
 var hands := {}
 var _rig: Node3D
 var _xr_active := false
@@ -36,6 +37,10 @@ func _ready() -> void:
 	net_world.name = "World"
 	net.add_child(net_world)
 	net_world.setup(self)
+	autosaver = Autosaver.new()
+	autosaver.name = "Autosaver"
+	autosaver.root = self
+	add_child(autosaver)
 	add_child(BeamMonitor.new())
 	add_child(PhysicsBudget.new())
 
@@ -55,7 +60,7 @@ func _ready() -> void:
 		wrist.add_child(panel)
 		panel.position = Vector3(0.0, 0.10, -0.02)
 		panel.rotation_degrees = Vector3(-60.0, 0.0, 0.0)
-		panel.setup(spawner, self, world, rig, pointer, pointer_hand.grab_object, net)
+		panel.setup(spawner, self, world, rig, pointer, pointer_hand.grab_object, net, autosaver)
 	else:
 		var rig := DesktopRig.new()
 		add_child(rig)

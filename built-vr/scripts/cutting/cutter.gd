@@ -193,6 +193,36 @@ static func _replace(g: Grabbable, parts: Array, edge := {}) -> Dictionary:
 	Sawdust.deposit(xf.origin, maxf(volume_before - volume_after, 0.0))   # the wood that became dust lands on the floor
 	return {"pieces": made, "centres": centres, "holders": holders, "marks": marks}
 
+## Builds a loose piece of `material_id` from a solid that is already centred on its own origin (used to restore saved
+## and shared pieces). Returns null when the object budget is full. Not added to the tree.
+static func make_piece(part: ConvexSolid, material_id: String, ragged := 0.0, smooth := 0.0) -> Grabbable:
+	if not ObjectBudget.try_acquire():
+		return null
+	var density := float(MaterialDB.get_material(material_id).get("density_kg_m3", 500.0))
+	var p := Grabbable.new()
+	p.mass = maxf(density * part.volume(), 0.001)
+	p.smooth_hold = true
+	p.walkable = true
+	p.linear_damp = 0.08
+	p.angular_damp = 0.8
+	p.physics_material_override = PhysicsMats.for_material(material_id, 0.85)
+	part.add_collision(p)
+	var mi := MeshInstance3D.new()
+	mi.mesh = part.to_mesh(TimberFactory._wood_material(material_id), TimberFactory.cut_material(material_id, 1.0 - ragged, 0.0))
+	p.add_child(mi)
+	p.set_meta("solid", part)
+	p.set_meta("material_id", material_id)
+	if ragged > 0.0:
+		p.set_meta("ragged", ragged)
+	if smooth > 0.0:
+		Sanding.set_smoothness(p, smooth)
+	p.add_to_group("cuttable")
+	if _longest(part) >= Beams.MIN_LONG:
+		p.contact_monitor = true
+		p.max_contacts_reported = 24
+	p.tree_exiting.connect(ObjectBudget.release, CONNECT_ONE_SHOT)
+	return p
+
 static func _hand_over(holders: Array, made: Array) -> void:
 	if holders.is_empty() or made.is_empty():
 		return

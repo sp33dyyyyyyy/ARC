@@ -150,6 +150,11 @@ func update_fastener(rec: Embedded) -> void:
 		rec.found_at_mm = found_at
 		_attach(rec)
 
+## Rebuilds the joint a saved fastener makes (its second piece is already set).
+func restore_fastener(rec: Embedded) -> void:
+	if rec.other != null and is_instance_valid(rec.other) and is_instance_valid(rec.host):
+		_attach(rec)
+
 func remove_fastener(rec: Embedded) -> void:
 	if rec.other != null:
 		_detach(rec)
