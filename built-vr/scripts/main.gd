@@ -42,6 +42,7 @@ func _ready() -> void:
 	autosaver.root = self
 	add_child(autosaver)
 	add_child(BeamMonitor.new())
+	add_child(Ambience.new())
 	add_child(PhysicsBudget.new())
 
 	var head: Node3D
@@ -70,6 +71,10 @@ func _ready() -> void:
 		h.attach_desktop(head, Vector3(0.15, -0.2, -0.6))
 		_add_hand_model(h)
 
+	var footsteps := Footsteps.new()
+	footsteps.name = "Footsteps"
+	footsteps.rig = _rig
+	add_child(footsteps)
 	overlay = PerfOverlay.new()
 	head.add_child(overlay)
 	_add_help_label()

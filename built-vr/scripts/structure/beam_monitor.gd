@@ -52,8 +52,8 @@ func check(g: Grabbable) -> bool:
 			snaps += 1
 			FlightLog.log("beam snapped: %s, stress %.1f MPa, span %.2f m" % [material_id, float(info["stress_mpa"]), float(info["span"])])
 			var at: Vector3 = info["mid"]
-			Sfx.play_at(&"snap", at, 1.0, 0.7)
-			Sfx.play_at(&"creak", at, 0.8, 0.8)
+			Sfx.play_at(&"crack", at, 1.0, randf_range(0.85, 1.0))        # the board going
+			Sfx.play_at(&"creak", at, 0.7, 0.75)
 			if Safety.instance != null:
 				Safety.instance.say("Crack! That span was too much for the %s" % String(MaterialDB.get_material(material_id).get("name", "wood")))
 			snapped.emit(at)

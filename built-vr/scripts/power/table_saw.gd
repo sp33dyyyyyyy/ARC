@@ -38,6 +38,7 @@ var _fence_cs: CollisionShape3D
 var _switch_vis: MeshInstance3D
 var _label: Label3D
 var _snd: AudioStreamPlayer3D
+var _cut_snd: AudioStreamPlayer3D
 var _dust: CPUParticles3D
 var _trig_prev := false
 var _rev_prev := false
@@ -87,6 +88,7 @@ func _init() -> void:
 	_dust = ToolModels.particles(self, Color(0.9, 0.78, 0.55), 40, 0.8, -2.0, 0.7, 0.006)
 	_dust.direction = Vector3(0, 0.6, 0.8)
 	_snd = Sfx.make_loop(self, &"circ")
+	_cut_snd = Sfx.make_loop(self, &"saw")
 	_apply_fence()
 
 func fence_x() -> float:
@@ -152,6 +154,7 @@ func _physics_process(dt: float) -> void:
 		cut_now = feed_step(dt)
 	_dust.emitting = cut_now
 	_dust.position = Vector3(0, TABLE_TOP + 0.01, 0.0)
+	Sfx.drive(_cut_snd, cut_now, 0.35, 0.9)
 	Sfx.drive(_snd, spin > 0.05, 0.3 + 0.5 * spin + (0.2 if cut_now else 0.0), 0.5 + 0.7 * spin)
 	_label.visible = spin > 0.05 or _hand_near()
 	_label.text = "Table saw %s   fence %d mm%s" % ["ON" if is_on else "off", roundi(fence_x() * 1000.0), ("\n" + last_status) if last_status != "" else ""]

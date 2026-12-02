@@ -27,6 +27,7 @@ var _flash_left := 0.0
 var _blade: Node3D
 var _label: Label3D
 var _snd: AudioStreamPlayer3D
+var _cut_snd: AudioStreamPlayer3D
 var _dust: CPUParticles3D
 var _prev_origin := Vector3.ZERO
 var _prev_valid := false
@@ -86,6 +87,7 @@ func _init() -> void:
 	_label.visible = false
 	add_child(_label)
 	_snd = Sfx.make_loop(self, &"jig")
+	_cut_snd = Sfx.make_loop(self, &"saw")
 
 func status_text() -> String:
 	return _flash_text if _flash_left > 0.0 else last_status
@@ -161,6 +163,7 @@ func _physics_process(dt: float) -> void:
 			elif spin > 0.5:
 				hand.pulse(0.06 + (0.2 if r["engaged"] else 0.0), 0.02)
 	_dust.emitting = r["engaged"] and absf(feed) > 0.0005
+	Sfx.drive(_cut_snd, bool(r["engaged"]), 0.22, 1.15)
 	Sfx.drive(_snd, spin > 0.05, 0.3 + 0.35 * spin + (0.25 if r["engaged"] else 0.0), 0.7 + 0.5 * spin)
 	if r["completed"]:
 		Sfx.play_at(&"snap", xf.origin, 1.0)

@@ -24,6 +24,7 @@ var impact_kind: StringName = &"wood"   # wood / metal / tool: picks the collisi
 var _last_v := Vector3.ZERO
 var _prev_lin := Vector3.ZERO
 var _impact_ms := 0
+var _slide_clock := 0.0
 var _cmd_v := Vector3.ZERO      # the velocity the hold last gave it: what the world changed since is a knock or a push
 var _resist := 0.0              # smoothed size of that change (pushing against something while the hand carries on)
 var _knock_prev := 0.0
@@ -31,6 +32,7 @@ var _hap_cool := 0.0
 
 const IMPACT_DV := 1.8     # a sudden speed change this big is a collision worth hearing
 const IMPACT_GAP_MS := 120
+const SLIDE_MIN := 0.25       # m/s along a surface before it scrapes
 const SET_DOWN_SPEED := 1.0   # a piece let go slower than this (m/s) on something solid is simply put down
 const SET_DOWN_REACH := 0.025
 const FLEX_KICK_DV := 3.5     # a knock harder than this sets a board ringing (a gentle set-down does not)
@@ -129,6 +131,26 @@ func release(hand: Node3D) -> void:
 			angular_velocity *= 0.2
 		_after_release()
 
+## What is under this body: &"earth" (the ground), &"wood", &"metal" or &"hard" (anything else), or &"" when nothing is.
+func surface_below(reach := 0.8) -> StringName:
+	if not is_inside_tree():
+		return &""
+	var q := PhysicsRayQueryParameters3D.create(global_position, global_position + Vector3.DOWN * reach)
+	q.exclude = [get_rid()]
+	q.collision_mask = 0xFFFFF
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return &""
+	var c = hit["collider"]
+	if c is Grabbable:
+		var mat := String((c as Grabbable).get_meta("material_id", ""))
+		if mat in ["steel", "galv_steel"] or (c as Grabbable).impact_kind == &"metal":
+			return &"metal"
+		if mat.begins_with("c") or mat in ["cls", "plywood", "osb", "mdf"] or (c as Grabbable).is_in_group("cuttable"):
+			return &"wood"
+		return &"hard"
+	return &"earth"
+
 ## True when something solid is within a couple of centimetres below this body (the floor, a table, another board).
 func _near_support() -> bool:
 	if not is_inside_tree():
@@ -199,7 +221,7 @@ func _held_feedback(dt: float) -> void:
 		var now := Time.get_ticks_msec()
 		if now - _impact_ms >= IMPACT_GAP_MS:
 			_impact_ms = now
-			Sfx.impact(global_position, knock, mass, impact_kind)
+			Sfx.impact(global_position, knock, mass, impact_kind, surface_below())
 		var f := BoardFlex.of(self)
 		if f != null:
 			f.ring(dv)
@@ -213,6 +235,20 @@ func _pulse_holders(amplitude: float, seconds: float) -> void:
 		if is_instance_valid(h) and h.has_method("pulse"):
 			h.pulse(amplitude, seconds)
 
+## A piece sliding along the ground or a bench scrapes: a scrape sound every so often, louder and higher the faster it goes.
+func _slide_tick(dt: float) -> void:
+	_slide_clock -= dt
+	if _slide_clock > 0.0:
+		return
+	var horizontal := Vector2(linear_velocity.x, linear_velocity.z).length()
+	if sleeping or horizontal < SLIDE_MIN or absf(linear_velocity.y) > 0.4 or mass < 0.3:
+		_slide_clock = 0.08
+		return
+	_slide_clock = lerpf(0.26, 0.1, clampf(horizontal / 2.0, 0.0, 1.0))
+	if angular_velocity.length() > horizontal * 3.0 + 1.0 or not _near_support():       # tumbling or in the air is not sliding
+		return
+	Sfx.slide(global_position, horizontal, mass, impact_kind)
+
 func _listen_for_impact() -> void:
 	var dv := (linear_velocity - _last_v).length()
 	_prev_lin = _last_v
@@ -223,7 +259,7 @@ func _listen_for_impact() -> void:
 	if now - _impact_ms < IMPACT_GAP_MS:
 		return
 	_impact_ms = now
-	Sfx.impact(global_position, dv, mass, impact_kind)
+	Sfx.impact(global_position, dv, mass, impact_kind, surface_below())
 	if smooth_hold and dv >= FLEX_KICK_DV:
 		BoardFlex.kick(self, linear_velocity - _prev_lin)
 
@@ -237,6 +273,7 @@ func _physics_process(dt: float) -> void:
 		if gravity_scale == 0.0 and _saved_gravity_scale != 0.0:
 			gravity_scale = _saved_gravity_scale
 		_listen_for_impact()
+		_slide_tick(dt)
 		_settle(dt)
 		return
 	_last_v = linear_velocity

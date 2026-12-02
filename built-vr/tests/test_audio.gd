@@ -10,7 +10,7 @@ func _peak(w: AudioStreamWAV) -> float:
 func run() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	# ---- the bank: recordings where we have them, synthesis for the rest
-	var synth_only := [&"pop", &"beep", &"creak"]
+	var synth_only := [&"pop", &"beep"]
 	for n in SoundBank.names():
 		var w := SoundBank.get_stream(n)
 		T.truthy(w != null, "sound %s exists" % n)

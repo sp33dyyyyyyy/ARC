@@ -420,7 +420,7 @@ func _feel(dt: float, held: bool) -> void:
 			h.pulse(amp, 0.05)
 	if strain > 0.85 and Time.get_ticks_msec() - int(piece.get_meta("creak_ms", 0)) > 1200:
 		piece.set_meta("creak_ms", Time.get_ticks_msec())
-		Sfx.play_at(&"creak", piece.global_position, 0.5, 1.1)
+		Sfx.play_at(&"creak", piece.global_position, 0.35 + 0.4 * strain, clampf(1.25 - 0.18 * _length, 0.6, 1.1) + randf_range(-0.05, 0.05))      # a longer board groans lower
 
 ## How far the middle of the board is out of line right now, in metres (what you would see).
 func deflection_m() -> float:

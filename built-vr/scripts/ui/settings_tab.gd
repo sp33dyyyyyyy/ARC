@@ -32,6 +32,8 @@ func setup(world: World, root: Node) -> void:
 	_toggle_row("inspection", "Stress view", "On", "Off")
 	_toggle_row("battery_infinite", "Endless power", "On", "Off")
 	_toggle_row("cut_line", "Cut line", "On", "Off")
+	_toggle_row("ambience", "Wind and birds", "On", "Off")
+	_toggle_row("footsteps", "Footsteps", "On", "Off")
 	_toggle_row("line_assist", "Snap to pencil", "On", "Off")
 	_stepper_row("move_speed", "Move speed", 0.5, 4.0, 0.5, "%.1f m/s")
 	_stepper_row("volume", "Volume", 0.0, 1.0, 0.1, "%.1f")

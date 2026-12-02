@@ -77,26 +77,62 @@ static func ui(name: StringName, volume := 0.6) -> void:
 	_ui.play()
 	played += 1
 
-## Collision sound for a body hitting something at `speed` m/s. `kind` picks the material.
-static func impact(pos: Vector3, speed: float, mass: float, kind: StringName = &"wood") -> void:
+## Collision sound for a body hitting something at `speed` m/s. `kind` is what the body is made of and `surface` what it
+## landed on: "earth" (the ground: dull, nothing rings), "wood" (another timber), "metal", or "hard" (anything else).
+## Timber: a light piece clicks and knocks, a heavy one drops with a slap and a low thud; on earth it just thuds.
+static func impact(pos: Vector3, speed: float, mass: float, kind: StringName = &"wood", surface: StringName = &"") -> void:
 	var loud := clampf(speed / 7.0, 0.0, 1.0)
 	if loud < 0.08:
 		return
 	var heavy := clampf(mass / 40.0, 0.0, 1.0)
 	var name: StringName = &"knock"
+	var pitch := lerpf(1.25, 0.8, heavy)
+	var vol := 0.25 + 0.75 * loud
 	match kind:
 		&"metal":
 			name = &"clang"
+			if surface == &"earth":
+				name = &"clunk" if mass > 2.0 else &"clang"
+				vol *= 0.8
 		&"tool":
 			name = &"clunk"
 		&"brick":
 			name = &"brick"
 		&"soft":
 			name = &"thud"
-			loud *= 0.35
+			vol *= 0.4
 		_:
-			name = &"thud" if mass > 3.0 else &"knock"
-	play_at(name, pos, 0.25 + 0.75 * loud, lerpf(1.25, 0.8, heavy) + randf_range(-0.05, 0.05))
+			if surface == &"earth":
+				name = &"woodfall" if mass > 4.0 else &"thud"        # on the ground nothing rings: a slap and a thump
+				pitch *= 0.9
+				vol *= 0.85
+			elif mass > 6.0:
+				name = &"woodfall"
+			elif mass > 2.5:
+				name = &"thud" if randf() < 0.4 else &"woodhit"
+			else:
+				name = &"woodhit" if randf() < 0.65 else &"knock"
+	play_at(name, pos, vol, pitch + randf_range(-0.05, 0.05))
+
+## Something dragged or sliding along a surface: a scrape whose loudness and pitch follow its speed.
+static func slide(pos: Vector3, speed: float, mass: float, kind: StringName = &"wood") -> void:
+	var v := clampf(speed / 2.0, 0.0, 1.0)
+	if v < 0.1:
+		return
+	var vol := (0.12 + 0.35 * v) * (0.6 + 0.4 * clampf(mass / 20.0, 0.0, 1.0))
+	var pitch := lerpf(0.6, 1.1, v) * (0.85 if mass > 8.0 else 1.0)
+	play_at(&"clang" if kind == &"metal" and v > 0.6 else &"scrape", pos, vol, pitch)
+
+## A footstep on `surface` ("earth", "wood" or "stone").
+static func step(pos: Vector3, surface: StringName = &"earth", volume := 0.35) -> void:
+	var name: StringName = &"step_earth"
+	match surface:
+		&"wood":
+			name = &"step_wood"
+		&"stone":
+			name = &"step_stone"
+	play_at(name, pos, volume, randf_range(0.92, 1.08))
+
 
 # ------------------------------------------------------------------ looping motors
 ## A looping player attached to `parent` (a tool). Silent until `drive` is called.

@@ -23,6 +23,8 @@ const DEFAULTS := {
 	"inspection": false,
 	"battery_infinite": false,
 	"volume": 0.8,
+	"ambience": true,
+	"footsteps": true,
 	"cut_line": true,
 	"line_assist": true,
 	"player_name": "",

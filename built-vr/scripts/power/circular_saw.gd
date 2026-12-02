@@ -32,6 +32,7 @@ var last_status := ""
 var _blade_pivot: Node3D
 var _label: Label3D
 var _snd: AudioStreamPlayer3D
+var _cut_snd: AudioStreamPlayer3D       # the wood tearing under the blade, over the motor
 var _dust: CPUParticles3D
 var _prev_origin := Vector3.ZERO
 var _prev_valid := false
@@ -110,6 +111,7 @@ func _init() -> void:
 	_label.visible = false
 	add_child(_label)
 	_snd = Sfx.make_loop(self, &"circ")
+	_cut_snd = Sfx.make_loop(self, &"saw")
 
 func depth_m() -> float:
 	return _auto_depth if depth_index < 0 else DEPTHS[depth_index]
@@ -244,6 +246,7 @@ func _physics_process(dt: float) -> void:
 				hand.pulse(haptic_amount(load_ratio, blade.sharpness()) if r["gained"] > 0.0 else 0.06, 0.02)
 	if r["gained"] <= 0.0:
 		load_ratio = lerpf(load_ratio, 0.0, 0.15)
+	Sfx.drive(_cut_snd, r["gained"] > 0.0, 0.25 + 0.3 * clampf(load_ratio, 0.0, 1.5), 0.8 + 0.35 * clampf(load_ratio, 0.0, 1.2))
 	Sfx.drive(_snd, spin > 0.05, (0.35 + 0.45 * spin) + (0.2 if r["gained"] > 0.0 else 0.0) + 0.2 * clampf(load_ratio, 0.0, 1.0), engine_pitch(spin, load_ratio))
 	_dust.initial_velocity_max = 0.6 + 1.6 * clampf(load_ratio, 0.0, 1.5)
 	if r["completed"]:
