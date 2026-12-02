@@ -860,6 +860,33 @@
       "spacing_m": 0.8,
       "size_text": "150 to 600 mm opening",
       "description": "A long clamp for wide work. B / Y with it in your hand steps the opening through 150, 300, 450 and 600 mm. Let it go with the work between the jaws and it grips (two pieces are held together exactly as they are; one piece or the bench is held to the clamp). Pick it up to let go. Use it to hold a brace or a board while you nail or saw."
+    },
+    {
+      "id": "stringer_3",
+      "name": "Stair stringer, 3 steps",
+      "category": "Access",
+      "mass_kg": 6.0,
+      "spacing_m": 1.2,
+      "size_text": "3 risers of 175 mm, goings of 250 mm, 47 mm thick",
+      "description": "A ready-cut C16 stair stringer: 3 steps (rise 175 mm, going 250 mm, about 35 degrees). For a stair, stand two of them on their feet about 0.9 m apart and lay a board across each pair of notches for a tread; nail or screw the treads down. Joist hangers and brackets fix the top to a landing. It is a real piece: saw it shorter, plane it, nail into it."
+    },
+    {
+      "id": "stringer_5",
+      "name": "Stair stringer, 5 steps",
+      "category": "Access",
+      "mass_kg": 10.0,
+      "spacing_m": 1.2,
+      "size_text": "5 risers of 175 mm, goings of 250 mm, 47 mm thick",
+      "description": "A ready-cut C16 stair stringer: 5 steps (rise 175 mm, going 250 mm, about 35 degrees). For a stair, stand two of them on their feet about 0.9 m apart and lay a board across each pair of notches for a tread; nail or screw the treads down. Joist hangers and brackets fix the top to a landing. It is a real piece: saw it shorter, plane it, nail into it."
+    },
+    {
+      "id": "stringer_7",
+      "name": "Stair stringer, 7 steps",
+      "category": "Access",
+      "mass_kg": 14.0,
+      "spacing_m": 1.2,
+      "size_text": "7 risers of 175 mm, goings of 250 mm, 47 mm thick",
+      "description": "A ready-cut C16 stair stringer: 7 steps (rise 175 mm, going 250 mm, about 35 degrees). For a stair, stand two of them on their feet about 0.9 m apart and lay a board across each pair of notches for a tread; nail or screw the treads down. Joist hangers and brackets fix the top to a landing. It is a real piece: saw it shorter, plane it, nail into it."
     }
   ],
   "fasteners": [

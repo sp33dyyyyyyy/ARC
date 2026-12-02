@@ -23,6 +23,7 @@ func _process(dt: float) -> void:
 func save_now(force := false) -> bool:
 	if root == null or not is_instance_valid(root) or not root.is_inside_tree():
 		return false
+	var t_start := Time.get_ticks_usec()
 	var data := WorldCodec.encode(root)
 	if (data["pieces"] as Array).is_empty():
 		return false
@@ -32,7 +33,7 @@ func save_now(force := false) -> bool:
 	if WorldStore.save_auto(data):
 		last_fingerprint = fp
 		saves += 1
-		FlightLog.log("autosaved: %d pieces" % (data["pieces"] as Array).size())
+		FlightLog.log("autosaved: %d pieces in %.0f ms" % [(data["pieces"] as Array).size(), float(Time.get_ticks_usec() - t_start) / 1000.0])
 		return true
 	return false
 

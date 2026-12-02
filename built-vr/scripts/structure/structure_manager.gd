@@ -54,6 +54,7 @@ var conns: Array = []
 var _next_id := 1
 var _accum := 0.0
 var last_result := {}
+var last_eval_ms := 0.0          # how long the last joint check took
 var step_scale := 1.0           # >1 slows the periodic checks (set by the physics budget when the frame rate is low)
 
 func _ready() -> void:
@@ -82,6 +83,16 @@ func host_pass_mm(rec: Embedded) -> float:
 ## Millimetres of the fastener that are inside the second piece it joins (the part sticking out of the far side,
 ## into air or a third piece, holds nothing here). Falls back to depth minus the host pass while no second piece is found.
 func embed_mm(rec: Embedded) -> float:
+	# the walk along the shank is the expensive part of judging a joint and only changes when the fastener is driven
+	# further or pulled, so it is kept until then
+	var key := "%.2f|%d" % [rec.depth_mm, rec.other.get_instance_id() if is_instance_valid(rec.other) else 0]
+	if key == rec.embed_key:
+		return rec.embed_cache
+	rec.embed_cache = _embed_mm_walk(rec)
+	rec.embed_key = key
+	return rec.embed_cache
+
+func _embed_mm_walk(rec: Embedded) -> float:
 	var pass_mm := host_pass_mm(rec)
 	if rec.other == null or not is_instance_valid(rec.other):
 		return maxf(rec.depth_mm - pass_mm, 0.0)
@@ -348,6 +359,15 @@ func _apply_play(c: Conn) -> void:
 
 ## Returns {conn_id: {load_n, utilization}} and breaks overloaded joints.
 func evaluate() -> Dictionary:
+	var t_start := Time.get_ticks_usec()
+	var result := _evaluate()
+	var ms := float(Time.get_ticks_usec() - t_start) / 1000.0
+	last_eval_ms = ms
+	if ms > 8.0:
+		FlightLog.note("slow_eval", "joint check took %.0f ms for %d joints" % [ms, conns.size()], 10.0)
+	return result
+
+func _evaluate() -> Dictionary:
 	_prune()
 	if conns.is_empty():
 		_clear_markers()
