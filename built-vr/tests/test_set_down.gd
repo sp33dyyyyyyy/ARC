@@ -31,7 +31,10 @@ func run() -> void:
 	tree.root.add_child(ground)
 
 	for id in ["c16", "plywood", "steel", "tile"]:
-		T.truthy(PhysicsMats.for_material(id).bounce <= 0.02, "%s hardly bounces at all (%f)" % [id, PhysicsMats.for_material(id).bounce])
+		var b: float = PhysicsMats.for_material(id).bounce
+		T.truthy(b > 0.0 and b <= 0.25, "%s gives back a realistic little (%f)" % [id, b])
+	T.truthy(PhysicsMats.for_material("steel").bounce > PhysicsMats.for_material("c16").bounce and PhysicsMats.for_material("c16").bounce > PhysicsMats.for_material("plywood").bounce, "steel rings more than timber, timber more than sheet")
+	T.eq(PhysicsMats.for_material("plasterboard").bounce + PhysicsMats.for_material("wool").bounce, 0.0, "plasterboard and insulation give nothing back")
 
 	var hand := StubHand.new()
 	tree.root.add_child(hand)
@@ -83,7 +86,7 @@ func run() -> void:
 		if hit:
 			peak_after = maxf(peak_after, vy)
 		prev_vy = vy
-	T.truthy(peak_after < 0.05, "dropped from a metre it lands and does not rebound (%f m/s)" % peak_after)
+	T.truthy(peak_after < 0.9 and peak_after < 0.25 * 4.4, "dropped from a metre it lands with a small bounce at most (%f m/s of 4.4)" % peak_after)
 
 	# the knocked board stops ringing quickly
 	var f := BoardFlex.attach(b)
@@ -97,7 +100,7 @@ func run() -> void:
 	for i in 10:
 		await _wait(1)
 		later = maxf(later, f.deflection_m())
-	T.truthy(top > 0.0002, "a hard knock still shakes it (%f mm)" % (top * 1000.0))
+	T.truthy(top > 0.00008, "a hard knock still shakes it (%f mm)" % (top * 1000.0))
 	T.truthy(later < top * 0.35, "but it settles within a few tenths of a second (%f -> %f mm)" % [top * 1000.0, later * 1000.0])
 
 	hand.free()

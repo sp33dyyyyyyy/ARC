@@ -4,8 +4,12 @@ extends RefCounted
 ## impact. Friction comes from data/materials.json; bounce and "absorbent" are here. Soft insulation does not bounce
 ## at all, steel rings and bounces a little.
 
-const BOUNCE := {"c16": 0.0, "c24": 0.0, "cls": 0.0, "plywood": 0.0, "osb": 0.0, "mdf": 0.0, "steel": 0.02, "galv_steel": 0.02,
-	"plasterboard": 0.0, "tile": 0.0, "felt": 0.0, "wool": 0.0, "pir": 0.0}      # (nothing bounces: a dropped board lands and stays)
+## How much of its speed a piece gives back off a hard surface (the engine adds the two surfaces' numbers, so the ground
+## has its own, 0.05). Dry timber off packed earth gives back about 12% of its speed, a board drops flat and thuds; steel
+## rings; sheets slap and lie; plasterboard, felt and insulation give nothing. Nothing bounces below 1 m/s.
+const BOUNCE := {"c16": 0.07, "c24": 0.07, "cls": 0.07, "plywood": 0.04, "osb": 0.03, "mdf": 0.04, "steel": 0.20, "galv_steel": 0.18,
+	"plasterboard": 0.0, "tile": 0.12, "felt": 0.0, "wool": 0.0, "pir": 0.0}
+const GROUND_BOUNCE := 0.05
 const ROUGH := ["wool", "pir", "felt", "osb"]       # grips like sandpaper against anything
 const ABSORBENT := ["wool", "pir", "felt", "plasterboard"]    # deadens an impact
 

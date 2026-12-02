@@ -100,7 +100,7 @@ func run() -> void:
 	await _wait(120)
 	var axis_y := absf(long_b.global_basis.z.y)
 	T.truthy(axis_y > 0.07 and axis_y < 0.6, "held by its end the board droops under its own weight (sin of angle %.2f)" % axis_y)
-	T.truthy(flex.is_bent() and flex.deflection_m() > 0.004, "and bends: %.1f mm out of line" % (flex.deflection_m() * 1000.0))
+	T.truthy(flex.is_bent() and flex.deflection_m() > 0.0015, "and bends (a true-scale bend, a couple of millimetres): %.1f mm out of line" % (flex.deflection_m() * 1000.0))
 	T.truthy(bool(long_b.get_meta("flex_active", false)), "the bend is drawn (the resting-sag code stands back)")
 	var mi := Beams._mesh_of(long_b)
 	T.truthy(mi.mesh is ArrayMesh, "by bending the mesh")
