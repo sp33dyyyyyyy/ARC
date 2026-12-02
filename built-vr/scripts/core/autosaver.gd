@@ -9,6 +9,7 @@ var root: Node3D
 var enabled := true
 var last_fingerprint := 0
 var saves := 0
+var last_unix := 0.0           # when the last autosave was written
 var _clock := 0.0
 
 func _process(dt: float) -> void:
@@ -32,6 +33,7 @@ func save_now(force := false) -> bool:
 		return false
 	if WorldStore.save_auto(data):
 		last_fingerprint = fp
+		last_unix = Time.get_unix_time_from_system()
 		saves += 1
 		FlightLog.log("autosaved: %d pieces in %.0f ms" % [(data["pieces"] as Array).size(), float(Time.get_ticks_usec() - t_start) / 1000.0])
 		return true

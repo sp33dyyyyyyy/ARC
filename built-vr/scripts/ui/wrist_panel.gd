@@ -254,6 +254,8 @@ func _on_spawned(objects: Array) -> void:
 ## Title line: how to hide the tablet, plus the safety kit being worn and any message from the safety system.
 func title_text() -> String:
 	var t := "BUILT VR   -   X hides this tablet"
+	if saver != null and saver.last_unix > 0.0:
+		t += "   |   Saved " + WorldStore.ago(saver.last_unix)
 	var sf := Safety.instance
 	if sf != null:
 		t += "   |   Wearing: %s" % sf.worn_text()
@@ -262,7 +264,7 @@ func title_text() -> String:
 	return t
 
 func _physics_process(dt: float) -> void:
-	if _title != null and Safety.instance != null:
+	if _title != null:
 		var want := title_text()
 		if _title.text != want:
 			_title.text = want
