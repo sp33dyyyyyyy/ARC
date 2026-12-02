@@ -192,6 +192,13 @@ func run() -> void:
 	T.truthy(await _wait_until(func(): return aw.objs.is_empty() and bw.objs.is_empty()), "Clear all on the host clears the others' worlds")
 
 	mgr.free()
+	# leaving the world turns the copies back into ordinary, free pieces
+	var spare := _spawn(host, "timber:c16:2x1", 600.0, Vector3(0, 1, 0))
+	T.truthy(await _wait_until(func(): return aw.objs.size() == 1), "(a piece to leave behind)")
+	var copy: Grabbable = aw.objs.values()[0]
+	T.truthy(copy.freeze, "(it is a frozen copy while Amy is in the world)")
+	(amy["s"] as NetSession).leave()
+	T.truthy(aw.objs.is_empty() and not copy.freeze and not copy.has_meta("net_id"), "once Amy leaves, her copy is a free ordinary piece again")
 	for p in [ben, amy, host]:
 		(p["s"] as NetSession).leave()
 		(p["s"] as NetSession).free()

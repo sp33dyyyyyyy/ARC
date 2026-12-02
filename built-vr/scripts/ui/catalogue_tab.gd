@@ -478,7 +478,7 @@ func _on_spawn() -> void:
 	var e := ItemDB.catalogue_entry(_selected)
 	if e.is_empty():
 		return
-	var made := _spawner.spawn(e, _length_mm, _quantity, _parent, _spawn_point.call())
+	var made := _spawner.spawn(e, _length_mm, _quantity, _parent, _spawn_point.call(), true, not spawn_in_hand)     # (into a hand: exactly there)
 	_update_status(made.size())
 	spawned.emit(made)
 

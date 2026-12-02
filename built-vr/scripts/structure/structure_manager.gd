@@ -448,6 +448,8 @@ func _is_supported(p: Grabbable, seen: Dictionary, depth: int) -> bool:
 		p.contact_monitor = true
 		p.max_contacts_reported = 24
 	for body in p.support_bodies:
+		if not is_instance_valid(body):
+			continue
 		if body is StaticBody3D:
 			return true
 		if body is Grabbable and body != p and _is_supported(body, seen, depth + 1):
@@ -457,7 +459,7 @@ func _is_supported(p: Grabbable, seen: Dictionary, depth: int) -> bool:
 func _resting_mass(p: Grabbable, graph_ids: Dictionary) -> float:
 	var m := 0.0
 	for body in p.load_bodies:
-		if body is Grabbable and not graph_ids.has(body.get_instance_id()) and not body.is_held():
+		if is_instance_valid(body) and body is Grabbable and not graph_ids.has(body.get_instance_id()) and not body.is_held():
 			m += body.mass
 	return m
 

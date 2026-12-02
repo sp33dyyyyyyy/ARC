@@ -6,6 +6,8 @@ extends RefCounted
 const MAX_RECENTS := 8
 const STACK_HEIGHT := 4
 const GAP_M := 0.02
+const MAX_LIFT_M := 3.0
+const CLEAR_STEP_M := 0.25
 
 var _history: Array = []   # {entry, length_mm, at, parent, objects}
 var _redo: Array = []
@@ -27,7 +29,7 @@ static func stack_positions(count: int, size_m: Vector3, origin: Vector3) -> Arr
 		out.append(origin + Vector3(column * (size_m.x + GAP_M), layer * (size_m.y + GAP_M), 0.0))
 	return out
 
-func spawn(entry: Dictionary, length_mm: float, quantity: int, parent: Node, at: Vector3, record := true) -> Array[Grabbable]:
+func spawn(entry: Dictionary, length_mm: float, quantity: int, parent: Node, at: Vector3, record := true, clear_space := true) -> Array[Grabbable]:
 	var pieces: Array[Grabbable] = []
 	for i in maxi(quantity, 0):
 		var g := _build(entry, length_mm)
@@ -47,8 +49,9 @@ func spawn(entry: Dictionary, length_mm: float, quantity: int, parent: Node, at:
 			positions.append(origin_at + Vector3(i * spacing, 0.0, 0.0))
 	else:
 		positions = stack_positions(pieces.size(), piece_size(pieces[0]), at)
+	var lift := _clear_height(pieces, positions, parent) if clear_space else 0.0
 	for i in pieces.size():
-		pieces[i].position = positions[i]
+		pieces[i].position = positions[i] + Vector3(0, lift, 0)
 		parent.add_child(pieces[i])
 		_live.append(pieces[i])
 	Sfx.play_at(&"pop", at, 0.5)
@@ -57,6 +60,55 @@ func spawn(entry: Dictionary, length_mm: float, quantity: int, parent: Node, at:
 		_redo.clear()
 		_remember(entry["id"])
 	return pieces
+
+## How far (m) the batch has to be lifted so that none of it starts inside something that is already there (pieces
+## spawned inside each other are pushed apart hard enough to fling them across the yard).
+func _clear_height(pieces: Array[Grabbable], positions: Array[Vector3], parent: Node) -> float:
+	if not (parent is Node3D) or not (parent as Node3D).is_inside_tree():
+		return 0.0
+	var space := (parent as Node3D).get_world_3d().direct_space_state
+	var base := (parent as Node3D).global_transform
+	var boxes: Array = []
+	for g in pieces:
+		boxes.append(_local_box(g))
+	var lift := 0.0
+	while lift <= MAX_LIFT_M:
+		var free := true
+		for i in pieces.size():
+			var b: AABB = boxes[i]
+			var q := PhysicsShapeQueryParameters3D.new()
+			var shape := BoxShape3D.new()
+			shape.size = b.size + Vector3.ONE * 0.02
+			q.shape = shape
+			q.transform = Transform3D(base.basis, base * (positions[i] + Vector3(0, lift, 0) + b.get_center()))
+			q.collision_mask = 0xFFFFF
+			if not space.intersect_shape(q, 1).is_empty():
+				free = false
+				break
+		if free:
+			return lift
+		lift += CLEAR_STEP_M
+	return 0.0               # nowhere clear within reach: spawn it where it was asked for
+
+## The box that holds a piece's collision shapes, in the piece's own frame.
+static func _local_box(g: Node3D) -> AABB:
+	var out := AABB()
+	var first := true
+	for c in g.get_children():
+		if c is CollisionShape3D and (c as CollisionShape3D).shape != null:
+			var cs := c as CollisionShape3D
+			var a: AABB = cs.shape.get_debug_mesh().get_aabb()
+			var t := cs.transform
+			var corners := [a.position, a.end, Vector3(a.position.x, a.end.y, a.position.z), Vector3(a.end.x, a.position.y, a.end.z)]
+			var box := AABB()
+			var f2 := true
+			for v in corners:
+				var w: Vector3 = t * (v as Vector3)
+				box = AABB(w, Vector3.ZERO) if f2 else box.expand(w)
+				f2 = false
+			out = box if first else out.merge(box)
+			first = false
+	return out if not first else AABB(Vector3(-0.15, -0.15, -0.15), Vector3(0.3, 0.3, 0.3))
 
 func undo() -> bool:
 	if _history.is_empty():

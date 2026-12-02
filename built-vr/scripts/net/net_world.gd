@@ -42,6 +42,34 @@ func _ready() -> void:
 	session = get_parent() as NetSession
 	if session != null:
 		session.roster_changed.connect(_on_roster)
+		session.state_changed.connect(_on_state)
+
+## Leaving a world (or the host closing it): the pieces here stop being copies and become ordinary loose pieces again.
+func _on_state() -> void:
+	if session == null or session.is_online() or objs.is_empty() and fasteners.is_empty():
+		return
+	for id in objs.keys():
+		var g = objs[id]
+		if is_instance_valid(g):
+			g.remove_meta("net_id")
+			if g.has_meta("net_tmp"):
+				g.remove_meta("net_tmp")
+			if g.freeze and not g.anchored:
+				_to_simulated(g)
+	for fid in fasteners.keys():
+		var rec = fasteners[fid]
+		if rec != null:
+			rec.net_id = 0
+	objs.clear()
+	fasteners.clear()
+	held_by.clear()
+	_target.clear()
+	_mine.clear()
+	_sent.clear()
+	_synced.clear()
+	_fast_depth.clear()
+	_fast_other.clear()
+	_fast_tmp.clear()
 
 func setup(parent: Node3D) -> void:
 	objects_parent = parent

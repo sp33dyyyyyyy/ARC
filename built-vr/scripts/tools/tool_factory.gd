@@ -97,11 +97,12 @@ static func build(tool_id: String) -> Grabbable:
 	var g := _instance(tool_id)
 	if g == null:
 		return null
-	if not ObjectBudget.try_acquire():
-		g.free()
-		return null
+	if not g.has_meta("solid"):          # (a ready-cut piece such as a stair stringer already took its own slot)
+		if not ObjectBudget.try_acquire():
+			g.free()
+			return null
+		g.tree_exiting.connect(ObjectBudget.release, CONNECT_ONE_SHOT)
 	g.set_meta("tool_id", tool_id)
-	g.tree_exiting.connect(ObjectBudget.release, CONNECT_ONE_SHOT)
 	if g is Ladder:
 		g.apply_spawn_pose()
 	return g

@@ -108,7 +108,7 @@ static func analyze(piece: Grabbable) -> Dictionary:
 static func loads_n(piece: Grabbable, long_len: float) -> float:
 	var total := 0.0
 	for body in piece.load_bodies:
-		if not (body is Grabbable) or not is_instance_valid(body) or body.is_held():
+		if not is_instance_valid(body) or not (body is Grabbable) or body.is_held():
 			continue
 		var g := body as Grabbable
 		var off := g.global_position - piece.global_position
