@@ -1,0 +1,247 @@
+class_name SettingsPanel
+extends Control
+## Settings: Graphics, Controls, Gameplay, Audio, Accessibility, Sandbox, Saves.
+## Every change is applied immediately and written to user://settings.cfg.
+
+signal closed
+signal edit_layout_requested
+
+var _open := false
+var _tabs: TabContainer
+var _pages: Dictionary = {}
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	visible = false
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+	var frame := UIKit.panel(Color(0.045, 0.05, 0.055, 0.96))
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.anchor_left = 0.06
+	frame.anchor_right = 0.94
+	frame.anchor_top = 0.05
+	frame.anchor_bottom = 0.95
+	frame.offset_left = 0
+	frame.offset_right = 0
+	frame.offset_top = 0
+	frame.offset_bottom = 0
+	add_child(frame)
+	var root := VBoxContainer.new()
+	frame.add_child(root)
+	var head := HBoxContainer.new()
+	root.add_child(head)
+	var t := UIKit.heading("Settings", 28)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	head.add_child(UIKit.icon_button("close", close))
+	_tabs = TabContainer.new()
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tabs.tabs_position = TabContainer.POSITION_TOP
+	root.add_child(_tabs)
+
+func is_open() -> bool:
+	return _open
+
+func open() -> void:
+	if _open:
+		return
+	_open = true
+	visible = true
+	Game.push_ui(self)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_rebuild()
+
+func close() -> void:
+	if not _open:
+		return
+	_open = false
+	visible = false
+	Game.pop_ui(self)
+	Settings.save_settings()
+	closed.emit()
+
+func _host() -> Control:
+	return (Game.hud.get_parent() as Control) if Game.hud else self
+
+func _rebuild() -> void:
+	var keep := _tabs.current_tab
+	for c in _tabs.get_children():
+		_tabs.remove_child(c)
+		c.queue_free()
+	_graphics()
+	_controls()
+	_gameplay()
+	_audio()
+	_access()
+	_sandbox()
+	_saves()
+	_tabs.current_tab = clampi(keep, 0, _tabs.get_tab_count() - 1)
+
+func _page(title: String) -> VBoxContainer:
+	var sc := ScrollContainer.new()
+	sc.name = title
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 8)
+	sc.add_child(v)
+	_tabs.add_child(sc)
+	return v
+
+func _s(key: String, v: Variant) -> void:
+	Settings.set_value(key, v)
+
+func _slider(page: Control, text: String, key: String, lo: float, hi: float, step: float, fmt: String = "%.2f") -> void:
+	page.add_child(UIKit.slider_row(text, lo, hi, step, float(Settings.g(key, lo)), func(v): _s(key, v), fmt))
+
+func _check(page: Control, text: String, key: String) -> void:
+	page.add_child(UIKit.check_row(text, bool(Settings.g(key, false)), func(v): _s(key, v)))
+
+func _opt(page: Control, text: String, key: String, options: Array) -> void:
+	page.add_child(UIKit.option_row(text, options, clampi(int(Settings.g(key, 0)), 0, options.size() - 1), func(i): _s(key, i)))
+
+# ------------------------------------------------------------------ pages
+
+func _graphics() -> void:
+	var p := _page("Graphics")
+	var presets := ["low", "medium", "high", "custom"]
+	p.add_child(UIKit.option_row("Quality preset", ["Low", "Medium", "High", "Custom"], presets.find(str(Settings.g("preset", "medium"))), func(i):
+		if i < 3:
+			Settings.apply_preset(presets[i])
+			Settings.apply()
+			Settings.save_settings()
+			_rebuild()))
+	p.add_child(UIKit.section("Resolution and frame rate"))
+	_slider(p, "Render resolution", "render_scale", 0.4, 1.0, 0.05)
+	_check(p, "Dynamic resolution (keeps frame rate steady)", "dynamic_resolution")
+	var fps_vals := [30, 45, 60, 90, 120]
+	p.add_child(UIKit.option_row("Target frame rate", ["30", "45", "60", "90", "120"], maxi(fps_vals.find(int(Settings.g("target_fps", 60))), 0), func(i): _s("target_fps", fps_vals[i])))
+	_check(p, "Battery saver (30 FPS, lower resolution)", "battery_saver")
+	_check(p, "Show FPS", "show_fps")
+	p.add_child(UIKit.section("Quality"))
+	_opt(p, "Shadows", "shadows", ["Off", "Low", "Medium", "High"])
+	_opt(p, "Anti-aliasing", "aa", ["Off", "FXAA", "MSAA 2x"])
+	_opt(p, "Texture quality", "texture_quality", ["Low", "Medium", "Full"])
+	_slider(p, "Detail distance (LOD)", "lod_bias", 0.4, 2.0, 0.1)
+	_opt(p, "Particles", "particles", ["Few", "Normal", "Many"])
+	_opt(p, "Physics quality", "physics_quality", ["Low (30 Hz)", "Medium", "High"])
+	_check(p, "Occlusion culling", "occlusion")
+	_check(p, "Bloom", "bloom")
+	_check(p, "Fog", "fog")
+	_check(p, "Ambient dust", "ambient_particles")
+	p.add_child(UIKit.section("Limits"))
+	_slider(p, "Max real-time lights", "max_lights", 1, 12, 1, "%d")
+	_slider(p, "Max bullet decals", "max_decals", 20, 800, 20, "%d")
+	_slider(p, "Max debris", "max_debris", 10, 300, 10, "%d")
+	_slider(p, "Max NPCs", "max_npcs", 1, 30, 1, "%d")
+
+func _controls() -> void:
+	var p := _page("Controls")
+	p.add_child(UIKit.section("Sensitivity"))
+	_slider(p, "Look sensitivity", "look_sensitivity", 0.2, 3.0, 0.05)
+	_slider(p, "Aim sensitivity (while aiming)", "aim_sensitivity", 0.2, 2.0, 0.05)
+	_slider(p, "Movement sensitivity", "move_sensitivity", 0.5, 1.5, 0.05)
+	_check(p, "Invert vertical look", "invert_y")
+	p.add_child(UIKit.section("Touch controls"))
+	_slider(p, "Button size", "button_scale", 0.6, 1.6, 0.05)
+	_slider(p, "Button opacity", "button_opacity", 0.2, 1.0, 0.05)
+	_slider(p, "Joystick size", "joystick_size", 0.6, 1.6, 0.05)
+	_opt(p, "Joystick", "joystick_mode", ["Floating", "Fixed"])
+	_check(p, "Auto-sprint at joystick edge", "auto_sprint")
+	_opt(p, "Sprint button", "sprint_mode", ["Toggle", "Hold"])
+	_opt(p, "Crouch button", "crouch_mode", ["Toggle", "Hold"])
+	_opt(p, "Aim button", "aim_mode", ["Hold", "Toggle"])
+	var row := HBoxContainer.new()
+	p.add_child(row)
+	row.add_child(UIKit.button("Edit button layout", func():
+		close()
+		edit_layout_requested.emit(), 200))
+	row.add_child(UIKit.button("Reset layout", func():
+		Settings.reset_layout()
+		Game.say("Layout reset"), 150))
+	row.add_child(UIKit.button("Reset all controls", func():
+		UIKit.confirm(_host(), "Reset controls?", "Sensitivity, button layout and control options go back to their defaults.", "Reset", func():
+			Settings.reset_controls()
+			_rebuild()), 190))
+	p.add_child(UIKit.section("Vibration and controller"))
+	_check(p, "Touch haptics", "haptics")
+	_check(p, "Controller vibration", "controller_vibration")
+	_slider(p, "Controller deadzone", "controller_deadzone", 0.05, 0.5, 0.01)
+	p.add_child(UIKit.section("Keyboard, mouse and controller"))
+	var help := UIKit.label("WASD move · Mouse look · Left click fire · Right click aim · R reload · Space jump · C crouch · Shift sprint · E use · V camera · Q / T rotate placement · U undo · X / Z next / previous item · P freeze · Tab menu · Esc pause · 1-8 hotbar.\nController: left stick move · right stick look · RT fire · LT aim · A jump · B crouch · X reload · Y use · LB / RB switch item · Start pause · Back menu.", 15, UIKit.DIM)
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p.add_child(help)
+
+func _gameplay() -> void:
+	var p := _page("Gameplay")
+	p.add_child(UIKit.section("Camera"))
+	_slider(p, "Field of view", "fov", 60.0, 110.0, 1.0, "%d")
+	_slider(p, "Aim zoom", "ads_zoom", 0.5, 1.0, 0.01)
+	_opt(p, "Camera", "camera_mode", ["First person", "Third person"])
+	_slider(p, "Head bob", "head_bob", 0.0, 1.0, 0.05)
+	_slider(p, "Camera shake", "camera_shake", 0.0, 1.0, 0.05)
+	_slider(p, "Weapon sway", "weapon_sway", 0.0, 1.0, 0.05)
+	p.add_child(UIKit.section("Weapons"))
+	_check(p, "Crosshair", "show_crosshair")
+	_check(p, "Auto-reload when empty", "auto_reload")
+
+func _audio() -> void:
+	var p := _page("Audio")
+	_slider(p, "Master", "vol_master", 0.0, 1.0, 0.05)
+	_slider(p, "Effects", "vol_sfx", 0.0, 1.0, 0.05)
+	_slider(p, "Weapons", "vol_weapons", 0.0, 1.0, 0.05)
+	_slider(p, "Voices", "vol_voices", 0.0, 1.0, 0.05)
+	_slider(p, "Ambience", "vol_ambient", 0.0, 1.0, 0.05)
+	_slider(p, "Interface", "vol_ui", 0.0, 1.0, 0.05)
+	_check(p, "Indoor reverb", "reverb")
+
+func _access() -> void:
+	var p := _page("Accessibility")
+	p.add_child(UIKit.section("Content"))
+	_slider(p, "Blood amount (0 = off)", "blood_amount", 0.0, 1.0, 0.05)
+	_check(p, "Reduce flashing effects", "reduce_flashes")
+	_check(p, "Screen shake", "screen_shake")
+	_check(p, "Subtitles", "subtitles")
+	p.add_child(UIKit.section("Interface"))
+	p.add_child(UIKit.slider_row("Interface scale", 0.8, 1.5, 0.05, float(Settings.g("ui_scale", 1.0)), func(v):
+		Settings.set_value("ui_scale", v)
+		_refresh_theme(), "%.2f"))
+	p.add_child(UIKit.check_row("High contrast", bool(Settings.g("high_contrast", false)), func(v):
+		Settings.set_value("high_contrast", v)
+		_refresh_theme()))
+
+func _refresh_theme() -> void:
+	var r := _host()
+	if r:
+		r.theme = UIKit.theme()
+
+func _sandbox() -> void:
+	var p := _page("Sandbox")
+	p.add_child(UIKit.section("Limits"))
+	_slider(p, "NPC limit", "max_npcs", 1, 30, 1, "%d")
+	_slider(p, "Prop limit", "max_props", 20, 400, 10, "%d")
+	p.add_child(UIKit.section("Environment"))
+	p.add_child(UIKit.slider_row("Time of day", 0.0, 24.0, 0.25, float(Settings.g("time_of_day", 14.0)), func(v):
+		Settings.set_value("time_of_day", v)
+		if Game.facility:
+			Game.facility.set_time_of_day(v), "%.1f h"))
+	p.add_child(UIKit.slider_row("Indoor lights", 0.0, 1.6, 0.05, float(Settings.g("indoor_light", 1.0)), func(v):
+		Settings.set_value("indoor_light", v)
+		if Game.facility:
+			Game.facility.set_light_level(v)))
+	var row := HBoxContainer.new()
+	p.add_child(row)
+	row.add_child(UIKit.button("Reset environment", func():
+		UIKit.confirm(_host(), "Reset environment?", "Removes everything you spawned and resets gravity, speed and your position. Saves are not touched.", "Reset", func(): Game.reset_environment()), 200))
+
+func _saves() -> void:
+	var p := _page("Saves")
+	var sp := SavesPanel.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sp.loaded.connect(func():
+		close())
+	p.add_child(sp)

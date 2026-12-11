@@ -6,6 +6,8 @@ var facility: Facility
 var player: PlayerController
 var hud: Hud
 var menu: SandboxMenu
+var settings_panel: SettingsPanel
+var pause_menu: PauseMenu
 var ui: CanvasLayer
 var _warning: Control
 var _hum: AudioStreamPlayer3D
@@ -38,11 +40,16 @@ func _ready() -> void:
 	player.global_position = Game.spawn_point
 	Game.player = player
 
+	var placement := Placement.new()
+	world.add_child(placement)
+	Game.placement = placement
+
 	add_child(Perf.new())
 
 	# UI
 	ui = CanvasLayer.new()
 	ui.name = "UI"
+	ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(ui)
 	var root := Control.new()
 	root.name = "UIRoot"
@@ -50,6 +57,10 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UIKit.theme()
 	ui.add_child(root)
+	var thumbs := Thumbs.new()
+	thumbs.name = "Thumbs"
+	add_child(thumbs)
+	Game.thumbs = thumbs
 	hud = Hud.new()
 	hud.name = "HUD"
 	hud.player = player
@@ -57,10 +68,22 @@ func _ready() -> void:
 	Game.hud = hud
 	menu = SandboxMenu.new()
 	menu.name = "Menu"
-	menu.visible = false
 	root.add_child(menu)
+	settings_panel = SettingsPanel.new()
+	settings_panel.name = "Settings"
+	root.add_child(settings_panel)
+	pause_menu = PauseMenu.new()
+	pause_menu.name = "Pause"
+	root.add_child(pause_menu)
 	hud.open_menu.connect(menu.open)
-	menu.edit_layout.connect(_start_layout_edit)
+	hud.open_pause.connect(pause_menu.open)
+	menu.settings_requested.connect(settings_panel.open)
+	pause_menu.menu_requested.connect(menu.open)
+	pause_menu.settings_requested.connect(settings_panel.open)
+	pause_menu.layout_requested.connect(hud.start_editing)
+	settings_panel.edit_layout_requested.connect(func():
+		menu.close()
+		hud.start_editing())
 
 	_ambience()
 	facility.spawn_default_props()
@@ -70,26 +93,40 @@ func _ready() -> void:
 	else:
 		Game.say("Open the menu (top right) to spawn items and NPCs")
 
-func _start_layout_edit() -> void:
-	hud.editing = true
-	Game.ui_blocking = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-
 # ------------------------------------------------------------------ input
 
+## Closes the topmost overlay. Returns true if something was closed.
+func _close_top() -> bool:
+	if _warning and is_instance_valid(_warning):
+		return true
+	if hud.editing:
+		return true
+	if settings_panel.is_open():
+		settings_panel.close()
+		return true
+	if menu.is_open():
+		menu.close()
+		return true
+	if pause_menu.is_open():
+		pause_menu.close()
+		return true
+	if Game.placement and Game.placement.active:
+		Game.placement.cancel()
+		return true
+	return false
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _warning and is_instance_valid(_warning):
+		return
 	if event.is_action_pressed("menu"):
-		if _warning and is_instance_valid(_warning):
-			return
-		if menu.visible:
+		if menu.is_open():
 			menu.close()
-		elif not hud.editing:
+		elif not hud.editing and not pause_menu.is_open() and not settings_panel.is_open():
 			menu.open()
 		get_viewport().set_input_as_handled()
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		if menu.visible:
-			menu.close()
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event.is_action_pressed("pause"):
+		if not _close_top():
+			pause_menu.open()
 		get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
@@ -98,12 +135,12 @@ func _notification(what: int) -> void:
 			hud.release_all()
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if pause_menu and what == NOTIFICATION_APPLICATION_PAUSED and not (_warning and is_instance_valid(_warning)):
+			pause_menu.open()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		# Android back button opens/closes the menu instead of quitting
-		if menu and menu.visible:
-			menu.close()
-		elif menu and not (_warning and is_instance_valid(_warning)):
-			menu.open()
+		# Android back button closes the top overlay, otherwise pauses
+		if pause_menu and not _close_top():
+			pause_menu.open()
 
 # ------------------------------------------------------------------ ambience
 
@@ -138,7 +175,7 @@ func _process(delta: float) -> void:
 func show_content_warning() -> void:
 	if _warning and is_instance_valid(_warning):
 		return
-	Game.ui_blocking = true
+	Game.push_ui(self)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_warning = Control.new()
 	_warning.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -184,5 +221,5 @@ func _accept_warning() -> void:
 	if _warning and is_instance_valid(_warning):
 		_warning.queue_free()
 	_warning = null
-	Game.ui_blocking = false
+	Game.pop_ui(self)
 	Game.say("Open the menu (top right) to spawn items and NPCs")

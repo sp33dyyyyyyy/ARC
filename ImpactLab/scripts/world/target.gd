@@ -5,6 +5,7 @@ extends StaticBody3D
 ## rings), "popper" (falls over, stands back up), "plate" (round steel plate)
 
 var kind := "paper"
+var item_id := ""
 var hits := 0
 var _pivot: Node3D
 var _hit_t := 0.0
@@ -23,6 +24,14 @@ static func create(k: String) -> RangeTarget:
 	t.add_to_group("map_fixture")
 	t.add_to_group("range_target")
 	t._build()
+	return t
+
+## A target the player placed from the sandbox menu (removable, saved).
+static func create_spawned(item: String, k: String) -> RangeTarget:
+	var t := create(k)
+	t.item_id = item
+	t.remove_from_group("map_fixture")
+	t.add_to_group("spawnable")
 	return t
 
 func _build() -> void:

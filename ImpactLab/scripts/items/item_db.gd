@@ -4,10 +4,24 @@ extends RefCounted
 ## kind: weapon | medical | tool | prop | rope | npc
 ## Optional "model": res:// path to a premade .glb/.tscn that replaces the procedural model.
 
-const CATEGORIES := ["weapons", "medical", "misc", "environment", "npcs"]
-const CATEGORY_NAMES := {"weapons": "Weapons", "medical": "Medical", "misc": "Tools", "environment": "Objects", "npcs": "NPCs"}
+const CATEGORIES := ["npcs", "dummies", "weapons", "medical", "props", "construction", "tools", "environment", "setups"]
+const CATEGORY_NAMES := {"npcs": "NPCs", "dummies": "Dummies", "weapons": "Weapons", "medical": "Medical", "props": "Physics props",
+	"construction": "Construction", "tools": "Tools", "environment": "Environment", "setups": "Saved setups"}
 
+## Data driven props: "box" (size) or "cyl" ([radius, height]) give the physics shape;
+## "pbr" is a PBR material from Mats.PBR for procedural boxes; "visual" is a premade model id
+## (assets/models) fitted to the shape; "light" adds a work light.
 const ITEMS := {
+	# ---------------------------------------------------------- npcs
+	"npc_passive": {"name": "Civilian (passive)", "category": "npcs", "kind": "npc", "npc_kind": "passive", "desc": "Avoids conflict, flees from danger."},
+	"npc_neutral": {"name": "Civilian (neutral)", "category": "npcs", "kind": "npc", "npc_kind": "neutral", "desc": "Goes about their business, defends themselves."},
+	"npc_hostile": {"name": "Brawler (hostile)", "category": "npcs", "kind": "npc", "npc_kind": "hostile", "desc": "Attacks you on sight with fists."},
+	# ---------------------------------------------------------- dummies and targets
+	"dummy": {"name": "Test dummy", "category": "dummies", "kind": "npc", "npc_kind": "dummy", "desc": "Crash-test dummy. Ragdoll only, no AI or blood."},
+	"target_paper": {"name": "Paper target", "category": "dummies", "kind": "target", "target": "paper", "desc": "Silhouette board that collects bullet holes."},
+	"target_steel": {"name": "Steel target", "category": "dummies", "kind": "target", "target": "steel", "desc": "Swinging steel silhouette that rings when hit."},
+	"target_plate": {"name": "Steel plate", "category": "dummies", "kind": "target", "target": "plate", "desc": "Round reactive plate."},
+	"target_popper": {"name": "Popper", "category": "dummies", "kind": "target", "target": "popper", "desc": "Falls when hit, then stands back up."},
 	# ---------------------------------------------------------- weapons
 	"pistol": {"name": "Semi-auto pistol", "category": "weapons", "kind": "weapon", "desc": "15-round semi-automatic pistol.",
 		"mag": 15, "damage": 34.0, "impulse": 6.0, "range": 120.0, "fire_delay": 0.14, "reload_time": 1.5, "model": "res://assets/models/pistol.glb"},
@@ -21,26 +35,34 @@ const ITEMS := {
 	"stab_inj": {"name": "Stabilisation injection", "category": "medical", "kind": "medical", "desc": "Fictional: stops all bleeding and stabilises blood loss.", "color": Color(1.0, 0.6, 0.1)},
 	"medkit": {"name": "Medical kit", "category": "medical", "kind": "medical", "desc": "Full treatment: heals, sets fractures, stops bleeding."},
 	"bandage": {"name": "Bandages", "category": "medical", "kind": "medical", "desc": "Stops bleeding on the worst wound."},
+	# ---------------------------------------------------------- physics props
+	"crate": {"name": "Wooden crate", "category": "props", "kind": "prop", "desc": "Breakable wooden crate.", "mass": 18.0, "surface": "wood", "break_force": 260.0},
+	"crate_small": {"name": "Small crate", "category": "props", "kind": "prop", "desc": "Light breakable crate.", "mass": 6.0, "surface": "wood", "break_force": 160.0},
+	"barrel": {"name": "Metal barrel", "category": "props", "kind": "prop", "desc": "Heavy steel drum.", "mass": 40.0, "surface": "metal"},
+	"military_crate": {"name": "Military crate", "category": "props", "kind": "prop", "desc": "Old ammunition crate. Tough.", "mass": 22.0, "surface": "wood", "box": Vector3(0.62, 0.36, 0.34), "visual": "old_military_crate"},
+	"plastic_crate": {"name": "Plastic crate", "category": "props", "kind": "prop", "desc": "Stackable storage crate.", "mass": 4.0, "surface": "plastic", "box": Vector3(0.6, 0.4, 0.4), "visual": "plastic_crate_02"},
+	"propane": {"name": "Gas cylinder", "category": "props", "kind": "prop", "desc": "Steel gas bottle. Inert in this sandbox.", "mass": 18.0, "surface": "metal", "cyl": [0.16, 0.68], "visual": "propane_tank"},
+	"chair": {"name": "Chair", "category": "props", "kind": "prop", "desc": "Wooden chair.", "mass": 6.0, "surface": "wood"},
+	"table": {"name": "Table", "category": "props", "kind": "prop", "desc": "Wooden table.", "mass": 25.0, "surface": "wood"},
+	"cinder": {"name": "Concrete block", "category": "props", "kind": "prop", "desc": "Heavy cinder block.", "mass": 15.0, "surface": "concrete"},
+	"plank": {"name": "Wooden plank", "category": "props", "kind": "prop", "desc": "Long plank for ramps.", "mass": 5.0, "surface": "wood"},
+	# ---------------------------------------------------------- construction
+	"slab": {"name": "Concrete slab", "category": "construction", "kind": "prop", "desc": "2 m x 1 m precast slab.", "mass": 160.0, "surface": "concrete", "box": Vector3(2.0, 0.2, 1.0), "pbr": "wall_panel"},
+	"wall_panel": {"name": "Wall panel", "category": "construction", "kind": "prop", "desc": "Standing precast wall panel.", "mass": 120.0, "surface": "concrete", "box": Vector3(1.5, 2.0, 0.18), "pbr": "wall_board"},
+	"jersey": {"name": "Barrier block", "category": "construction", "kind": "prop", "desc": "Low concrete traffic barrier.", "mass": 180.0, "surface": "concrete", "box": Vector3(1.8, 0.8, 0.45), "pbr": "wall_dark"},
+	"pillar": {"name": "Concrete pillar", "category": "construction", "kind": "prop", "desc": "Square column, 2.4 m.", "mass": 150.0, "surface": "concrete", "box": Vector3(0.4, 2.4, 0.4), "pbr": "wall_board"},
+	"beam": {"name": "Steel beam", "category": "construction", "kind": "prop", "desc": "3 m steel girder.", "mass": 70.0, "surface": "metal", "box": Vector3(3.0, 0.2, 0.2), "pbr": "rust_metal"},
+	"pallet": {"name": "Pallet", "category": "construction", "kind": "prop", "desc": "Wooden shipping pallet.", "mass": 12.0, "surface": "wood", "box": Vector3(1.2, 0.14, 0.8), "pbr": "floor_rough"},
+	"steel_plate": {"name": "Steel plate", "category": "construction", "kind": "prop", "desc": "Diamond-plate sheet, 1.2 x 1.2 m.", "mass": 45.0, "surface": "metal", "box": Vector3(1.2, 0.06, 1.2), "pbr": "diamond_plate"},
 	# ---------------------------------------------------------- tools
-	"physgun": {"name": "Physics tool", "category": "misc", "kind": "tool", "desc": "Grab, move, rotate, throw or freeze objects and bodies."},
-	"remover": {"name": "Removal tool", "category": "misc", "kind": "tool", "desc": "Removes the object or NPC you aim at."},
-	"ropetool": {"name": "Rope tool", "category": "misc", "kind": "tool", "desc": "Tap two points to tie a rope between them."},
-	"rope": {"name": "Hanging rope", "category": "misc", "kind": "rope", "desc": "A rope hanging from the point you aim at."},
-	# ---------------------------------------------------------- environment props
-	"crate": {"name": "Wooden crate", "category": "environment", "kind": "prop", "desc": "Breakable wooden crate.", "mass": 18.0, "surface": "wood", "break_force": 260.0},
-	"crate_small": {"name": "Small crate", "category": "environment", "kind": "prop", "desc": "Light breakable crate.", "mass": 6.0, "surface": "wood", "break_force": 160.0},
-	"barrel": {"name": "Metal barrel", "category": "environment", "kind": "prop", "desc": "Heavy steel drum.", "mass": 40.0, "surface": "metal"},
-	"chair": {"name": "Chair", "category": "environment", "kind": "prop", "desc": "Steel-frame chair.", "mass": 6.0, "surface": "metal"},
-	"table": {"name": "Table", "category": "environment", "kind": "prop", "desc": "Wooden table.", "mass": 25.0, "surface": "wood"},
+	"physgun": {"name": "Physics tool", "category": "tools", "kind": "tool", "desc": "Grab, move, rotate, throw or freeze objects and bodies."},
+	"remover": {"name": "Removal tool", "category": "tools", "kind": "tool", "desc": "Removes the object or NPC you aim at. Undo restores it."},
+	"ropetool": {"name": "Rope tool", "category": "tools", "kind": "tool", "desc": "Tap two points to tie a rope between them."},
+	# ---------------------------------------------------------- environment
+	"rope": {"name": "Hanging rope", "category": "environment", "kind": "rope", "desc": "A rope hung from the point you aim at."},
 	"glass_pane": {"name": "Glass pane", "category": "environment", "kind": "prop", "desc": "Free-standing pane that shatters.", "mass": 10.0, "surface": "glass", "break_force": 40.0},
-	"cinder": {"name": "Concrete block", "category": "environment", "kind": "prop", "desc": "Heavy cinder block.", "mass": 15.0, "surface": "concrete"},
 	"ball": {"name": "Rubber ball", "category": "environment", "kind": "prop", "desc": "Bouncy test ball.", "mass": 1.0, "surface": "plastic"},
-	"plank": {"name": "Wooden plank", "category": "environment", "kind": "prop", "desc": "Long plank for ramps.", "mass": 5.0, "surface": "wood"},
-	# ---------------------------------------------------------- npcs
-	"npc_passive": {"name": "Civilian (passive)", "category": "npcs", "kind": "npc", "npc_kind": "passive", "desc": "Avoids conflict, flees from danger."},
-	"npc_neutral": {"name": "Civilian (neutral)", "category": "npcs", "kind": "npc", "npc_kind": "neutral", "desc": "Goes about their business, defends themselves."},
-	"npc_hostile": {"name": "Brawler (hostile)", "category": "npcs", "kind": "npc", "npc_kind": "hostile", "desc": "Attacks you on sight with fists."},
-	"dummy": {"name": "Test dummy", "category": "npcs", "kind": "npc", "npc_kind": "dummy", "desc": "Crash-test dummy. Ragdoll only, no AI or blood."},
+	"work_lamp": {"name": "Work lamp", "category": "environment", "kind": "prop", "desc": "Portable floodlight on a stand.", "mass": 9.0, "surface": "metal", "box": Vector3(0.4, 1.3, 0.4), "visual": "security_light", "light": true},
 }
 
 static func get_def(id: String) -> Dictionary:
@@ -65,3 +87,7 @@ static func search(text: String) -> Array:
 static func is_equipment(id: String) -> bool:
 	var k: String = get_def(id).get("kind", "")
 	return k == "weapon" or k == "medical" or k == "tool"
+
+static func is_placeable(id: String) -> bool:
+	var k: String = get_def(id).get("kind", "")
+	return k == "prop" or k == "npc" or k == "target" or k == "rope"

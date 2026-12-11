@@ -1,0 +1,281 @@
+class_name PlayerCombat
+extends RefCounted
+## Weapons and medical items for the player: pistol (ammo, reload, recoil, spread, aim
+## down sights), melee (knife, bat) and injections / bandages. One state machine decides
+## when firing is allowed: never while switching items, reloading, in a menu or mid-swing.
+
+var p: PlayerController
+var ammo := 15
+var state := "idle"          # idle | fire | reload | melee | use
+var _cool := 0.0
+var _t := 0.0
+var _len := 0.0
+var _hit_done := false
+var _sfx_done := {}
+var _fire_glow := 0.0
+
+func _init(player: PlayerController) -> void:
+	p = player
+
+# ------------------------------------------------------------------ queries
+
+func is_weapon() -> bool:
+	return ItemDB.get_def(p.item).get("kind", "") == "weapon"
+
+func is_gun() -> bool:
+	return p.item == "pistol"
+
+func mag_size() -> int:
+	return int(ItemDB.get_def(p.item).get("mag", 0))
+
+func reloading() -> bool:
+	return state == "reload"
+
+func can_reload() -> bool:
+	return is_gun() and state in ["idle", "fire"] and ammo < mag_size() and not p.is_switching()
+
+func busy() -> bool:
+	return state in ["reload", "melee", "use"]
+
+func can_aim() -> bool:
+	return is_gun() and state != "reload" and not p.is_switching()
+
+func cancel() -> void:
+	state = "idle"
+	_cool = 0.0
+	_sfx_done.clear()
+
+# ------------------------------------------------------------------ input
+
+func attack_pressed() -> void:
+	if p.is_switching() or Game.ui_blocking:
+		return
+	var def := ItemDB.get_def(p.item)
+	match p.item:
+		"pistol":
+			fire()
+		"knife", "bat":
+			melee()
+		"physgun", "remover", "ropetool", "rope":
+			p.tools.attack_pressed()
+		_:
+			if def.get("kind", "") == "medical":
+				use_medical()
+
+func attack_released() -> void:
+	if p.item in ["physgun", "remover", "ropetool", "rope"]:
+		p.tools.attack_released()
+
+# ------------------------------------------------------------------ update
+
+func recent_fire() -> float:
+	return _fire_glow
+
+func update(rd: float) -> void:
+	_cool -= rd
+	_fire_glow = maxf(0.0, _fire_glow - rd * 5.0)
+	if state == "idle":
+		return
+	_t += rd
+	match state:
+		"fire":
+			if _t >= 0.12:
+				state = "idle"
+		"reload":
+			if _t > 0.22 * _len / 1.5 and not _sfx_done.has(1):
+				_sfx_done[1] = true
+				Sfx.play3d("mag_out", p.cam_origin(), -6.0, 1.0, "Weapons")
+			if _t > 0.72 * _len / 1.5 and not _sfx_done.has(2):
+				_sfx_done[2] = true
+				Sfx.play3d("mag_in", p.cam_origin(), -4.0, 1.0, "Weapons")
+			if _t > 0.95 * _len / 1.5 and not _sfx_done.has(3):
+				_sfx_done[3] = true
+				Sfx.play3d("slide", p.cam_origin(), -4.0, 1.0, "Weapons")
+			if _t >= _len:
+				ammo = mag_size()
+				state = "idle"
+				p.viewmodel.cancel_anim()
+		"melee":
+			if not _hit_done and _t > _len * 0.42:
+				_hit_done = true
+				_melee_hit()
+			if _t >= _len:
+				state = "idle"
+		"use":
+			if _t >= _len:
+				state = "idle"
+
+# ------------------------------------------------------------------ pistol
+
+func reload() -> void:
+	if not can_reload():
+		return
+	state = "reload"
+	_t = 0.0
+	_len = float(ItemDB.get_def("pistol").get("reload_time", 1.5))
+	_sfx_done.clear()
+	p.set_aim_forced_off()
+	p.viewmodel.play("reload", _len)
+
+func fire() -> void:
+	if _cool > 0.0 or state in ["reload", "melee", "use"]:
+		return
+	var def := ItemDB.get_def("pistol")
+	if ammo <= 0:
+		Sfx.play3d("dry_fire", p.cam_origin(), -6.0, 1.0, "Weapons")
+		_cool = 0.25
+		if bool(Settings.g("auto_reload", true)):
+			reload()
+		return
+	ammo -= 1
+	_fire_glow = 1.0
+	_cool = float(def["fire_delay"])
+	state = "fire"
+	_t = 0.0
+	p.viewmodel.play("fire", 0.15)
+	# recoil: camera climbs, weapon kicks back, view shakes slightly
+	var ads := p.ads
+	var climb := deg_to_rad(randf_range(0.55, 0.85)) * lerpf(1.0, 0.7, ads)
+	p.add_recoil(climb, deg_to_rad(randf_range(-0.18, 0.18)))
+	p.viewmodel.kick(Vector3(0, 0.004, 0.022) * lerpf(1.0, 0.6, ads), Vector3(randf_range(4.0, 6.0), randf_range(-1.0, 1.0), randf_range(-1.5, 1.5)) * lerpf(1.0, 0.65, ads))
+	p.add_trauma(0.12)
+	var muzzle := p.muzzle_pos()
+	Sfx.play3d("gunshot", muzzle, 0.0, 1.0, "Weapons")
+	if Game.fx:
+		Game.fx.muzzle_flash(muzzle, p.cam_forward())
+		Game.fx.eject_casing(muzzle - p.cam_forward() * 0.12 + p.cam.global_basis.x * 0.03, p.cam.global_basis.x, p.cam.global_basis.y)
+	Game.emit_noise(p.global_position, 45.0, "gunshot", p)
+	p.haptic(35, 0.35)
+	var spread := _spread()
+	var fwd := p.cam_forward()
+	var rb := p.cam.global_basis
+	var dir := (fwd + rb.x * randf_range(-spread, spread) + rb.y * randf_range(-spread, spread)).normalized()
+	var from := p.cam_origin()
+	if p.is_third_person():
+		from = p.head.global_position
+		var aim_hit := p.ray(120.0, Layers.SHOT_MASK)
+		var aim_to: Vector3 = aim_hit["position"] if not aim_hit.is_empty() else from + fwd * 120.0
+		dir = (aim_to - from).normalized()
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * float(def["range"]), Layers.SHOT_MASK)
+	q.collide_with_areas = true
+	q.exclude = [p.get_rid()]
+	var hit := p.get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		apply_hit(hit, dir, float(def["impulse"]), float(def["damage"]), "bullet")
+	if ammo == 0 and bool(Settings.g("auto_reload", true)):
+		# let the slide lock back for a moment, then reload
+		_cool = 0.3
+
+func _spread() -> float:
+	var s := lerpf(0.012, 0.0015, p.ads)
+	if not p.is_on_floor():
+		s += 0.015
+	var hs := p.horizontal_speed()
+	s += clampf(hs / 6.0, 0.0, 1.0) * 0.012 * (1.0 - p.ads * 0.5)
+	if p.crouching:
+		s *= 0.7
+	return s
+
+# ------------------------------------------------------------------ melee
+
+func melee() -> void:
+	if _cool > 0.0 or state != "idle":
+		return
+	var def := ItemDB.get_def(p.item)
+	_cool = float(def["fire_delay"])
+	state = "melee"
+	_t = 0.0
+	_len = 0.42 if p.item == "knife" else 0.62
+	_hit_done = false
+	p.set_aim_forced_off()
+	p.viewmodel.play("swing", _len)
+	Game.emit_noise(p.global_position, 6.0, "melee", p)
+
+func _melee_hit() -> void:
+	var def := ItemDB.get_def(p.item)
+	var rng := float(def["range"])
+	var kind := "slash" if p.item == "knife" else "blunt"
+	Sfx.play3d("swing", p.cam_origin() + p.cam_forward(), -6.0, 1.3 if p.item == "knife" else 0.8)
+	var hit := p.ray(rng, Layers.SHOT_MASK)
+	if hit.is_empty():
+		# forgiving sphere sweep so touch players still connect
+		var sp := SphereShape3D.new()
+		sp.radius = 0.35
+		var qp := PhysicsShapeQueryParameters3D.new()
+		qp.shape = sp
+		qp.transform = Transform3D(Basis.IDENTITY, p.cam_origin() + p.cam_forward() * rng * 0.6)
+		qp.collision_mask = Layers.HITBOX | Layers.RAGDOLL | Layers.PROP
+		qp.collide_with_areas = true
+		qp.exclude = [p.get_rid()]
+		var res := p.get_world_3d().direct_space_state.intersect_shape(qp, 4)
+		if res.is_empty():
+			return
+		var col: Object = res[0]["collider"]
+		hit = {"collider": col, "position": (col as Node3D).global_position, "normal": -p.cam_forward()}
+	apply_hit(hit, p.cam_forward(), float(def["impulse"]), float(def["damage"]), kind)
+	p.add_trauma(0.25 if p.item == "bat" else 0.08)
+	p.haptic(45 if p.item == "bat" else 25, 0.5)
+	if p.item == "bat":
+		Sfx.play3d("bat_hit", hit["position"], 0.0)
+	else:
+		Sfx.play3d("stab", hit["position"], -4.0)
+
+# ------------------------------------------------------------------ shared hit handling
+
+func apply_hit(hit: Dictionary, dir: Vector3, impulse: float, damage: float, kind: String) -> void:
+	var col: Object = hit["collider"]
+	var pos: Vector3 = hit["position"]
+	var nrm: Vector3 = hit.get("normal", -dir)
+	if col == null:
+		return
+	if (col as Node).is_in_group("rope_segment") and (kind == "slash" or kind == "bullet"):
+		var rope = (col as Node).get_meta("rope", null)
+		if rope and is_instance_valid(rope):
+			rope.cut_at(col)
+	if col.has_method("apply_hit"):
+		col.apply_hit(pos, dir, impulse, damage, kind)
+	elif col is RigidBody3D:
+		var rb := col as RigidBody3D
+		rb.apply_impulse(dir * impulse, pos - rb.global_position)
+	var surface := str((col as Object).get_meta("surface", "flesh" if (col is Hitbox or col is RagdollPart) else "concrete"))
+	if col is Hitbox or col is RagdollPart:
+		return
+	if Game.fx:
+		match surface:
+			"metal":
+				Game.fx.sparks(pos, nrm)
+			"wood", "gravel", "grass":
+				if kind != "slash":
+					Game.fx.dust(pos, 0.3)
+			"glass":
+				pass
+			_:
+				if kind != "slash":
+					Game.fx.dust(pos, 0.45)
+					if kind == "bullet":
+						Game.fx.sparks(pos, nrm)
+	Sfx.impact(surface, pos, 10.0 if kind == "bullet" else 6.0)
+	if kind == "bullet" and Game.blood and not (col is GlassWindow) and surface != "glass" and not (col is RangeTarget and (col as RangeTarget).kind != "paper"):
+		Game.blood.bullet_hole(pos, nrm, col)
+
+# ------------------------------------------------------------------ medical
+
+func use_medical() -> void:
+	if _cool > 0.0 or state != "idle":
+		return
+	_cool = 0.8
+	state = "use"
+	_t = 0.0
+	_len = 0.8
+	var anim := "inject" if p.item.ends_with("_inj") else "use"
+	p.viewmodel.play(anim, 0.75)
+	var npc := p.aimed_npc(2.8)
+	if npc:
+		Game.say(npc.apply_medical(p.item))
+		return
+	match p.item:
+		"heal_inj": p.hp = minf(100.0, p.hp + 50.0); Sfx.play2d("inject", -6.0, 1.0, "SFX")
+		"recovery_inj", "stab_inj": p.hp = minf(100.0, p.hp + 25.0); Sfx.play2d("inject", -6.0, 1.0, "SFX")
+		"medkit": p.hp = 100.0; Sfx.play2d("medkit", -6.0, 1.0, "SFX")
+		"bandage": p.hp = minf(100.0, p.hp + 12.0); Sfx.play2d("bandage", -6.0, 1.0, "SFX")
+	Game.say("Used %s on yourself (health %d)" % [ItemDB.get_def(p.item)["name"], int(p.hp)])

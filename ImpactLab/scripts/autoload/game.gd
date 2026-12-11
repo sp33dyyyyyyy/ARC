@@ -6,6 +6,8 @@ signal toast(text: String)
 signal npc_count_changed(count: int)
 signal frozen_changed(frozen: bool)
 signal hotbar_changed
+signal ui_state_changed(blocking: bool)
+signal undo_changed
 
 const DEFAULT_GRAVITY := 9.81
 const KILL_Y := -40.0
@@ -20,14 +22,21 @@ var debris_root: Node3D
 var blood: BloodSystem
 var fx: Fx
 var hud: Hud
+var placement: Placement
+var thumbs: Thumbs
+var world_shot: Image          # last gameplay frame (thumbnail source for saves), taken before a menu opens
 
 var gravity := DEFAULT_GRAVITY
 var time_scale := 1.0
 var frozen := false
-var ui_blocking := false
+## True while any menu / dialog owns the screen. Owners push themselves with
+## `push_ui` and pop with `pop_ui`, so closing one menu can never unblock another.
+var ui_blocking: bool:
+	get: return not _ui_owners.is_empty()
+var _ui_owners: Dictionary = {}
 var selected: Node3D = null
-var spawn_point := Vector3(0, 1.2, 10)
-var spawn_stack: Array = []
+var spawn_point := Vector3(0, 0.15, 22)
+var undo_stack: Array = []          # {"type": "spawn", "node": Node} | {"type": "remove", "data": Dictionary}
 var hotbar: Array[String] = ["pistol", "knife", "bat", "bandage", "physgun"]
 var hotbar_index := 0
 
@@ -124,6 +133,10 @@ func spawn(id: String, xf: Transform3D, record_undo: bool = true) -> Node3D:
 		"rope":
 			node = Rope.create_hanging(xf.origin)
 			props_root.add_child(node)
+		"target":
+			node = RangeTarget.create_spawned(id, str(def.get("target", "paper")))
+			props_root.add_child(node)
+			node.global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin)
 		"npc":
 			if npc_count() >= int(Settings.g("max_npcs", 10)):
 				toast.emit("NPC limit reached (%d). Raise it in Settings > Performance." % int(Settings.g("max_npcs", 10)))
@@ -135,22 +148,69 @@ func spawn(id: String, xf: Transform3D, record_undo: bool = true) -> Node3D:
 		_:
 			return null
 	if record_undo and node:
-		spawn_stack.append(node)
-		if spawn_stack.size() > 200:
-			spawn_stack.pop_front()
+		record_spawn(node)
 	Sfx.play3d("spawn", xf.origin, -8.0)
 	return node
 
-func undo_spawn() -> void:
-	while not spawn_stack.is_empty():
-		var n = spawn_stack.pop_back()
-		if is_instance_valid(n) and not n.is_queued_for_deletion():
-			remove_object(n)
-			toast.emit("Undid last spawn")
-			return
+func push_ui(owner_: Object) -> void:
+	var was := ui_blocking
+	_ui_owners[owner_.get_instance_id()] = true
+	if not was:
+		ui_state_changed.emit(true)
+
+func pop_ui(owner_: Object) -> void:
+	var was := ui_blocking
+	_ui_owners.erase(owner_.get_instance_id())
+	if was and not ui_blocking:
+		ui_state_changed.emit(false)
+
+func clear_ui_owners() -> void:
+	var was := ui_blocking
+	_ui_owners.clear()
+	if was:
+		ui_state_changed.emit(false)
+
+func snap_world() -> void:
+	var img := get_viewport().get_texture().get_image()
+	if img:
+		img.resize(320, 180, Image.INTERPOLATE_BILINEAR)
+		world_shot = img
+
+func record_spawn(node: Node) -> void:
+	undo_stack.append({"type": "spawn", "node": node})
+	if undo_stack.size() > 100:
+		undo_stack.pop_front()
+	undo_changed.emit()
+
+func can_undo() -> bool:
+	return not undo_stack.is_empty()
+
+## Undoes the last spawn (removes it) or the last removal (puts it back).
+func undo() -> void:
+	while not undo_stack.is_empty():
+		var a: Dictionary = undo_stack.pop_back()
+		undo_changed.emit()
+		if a["type"] == "spawn":
+			var n = a["node"]
+			if is_instance_valid(n) and not n.is_queued_for_deletion():
+				remove_object(n, false)
+				toast.emit("Undid spawn")
+				return
+		elif a["type"] == "remove":
+			var node := SaveSystem.restore_node(a["data"])
+			if node:
+				if fx:
+					fx.puff(node.global_position)
+				Sfx.play3d("spawn", node.global_position, -8.0)
+				toast.emit("Restored removed object")
+				_emit_npc_count.call_deferred()
+				return
 	toast.emit("Nothing to undo")
 
-func remove_object(n: Node) -> void:
+func undo_spawn() -> void:
+	undo()
+
+func remove_object(n: Node, record_undo: bool = true) -> void:
 	if not is_instance_valid(n):
 		return
 	var root := owner_root(n)
@@ -164,6 +224,13 @@ func remove_object(n: Node) -> void:
 	Sfx.play3d("remove", (root as Node3D).global_position, -6.0)
 	if root == selected:
 		selected = null
+	if record_undo:
+		var data := SaveSystem.serialize_node(root)
+		if not data.is_empty():
+			undo_stack.append({"type": "remove", "data": data})
+			if undo_stack.size() > 100:
+				undo_stack.pop_front()
+			undo_changed.emit()
 	var was_npc := root.is_in_group("npc")
 	root.queue_free()
 	if was_npc:
@@ -190,6 +257,14 @@ func remove_all_npcs() -> void:
 	_emit_npc_count.call_deferred()
 	toast.emit("Removed all NPCs")
 
+func remove_all_props() -> void:
+	for c in props_root.get_children():
+		c.queue_free()
+	undo_stack.clear()
+	undo_changed.emit()
+	selected = null
+	toast.emit("Removed all props")
+
 func clear_blood() -> void:
 	if blood:
 		blood.clear_all()
@@ -213,7 +288,8 @@ func reset_environment() -> void:
 		blood.clear_all()
 	if facility and facility.has_method("reset_fixtures"):
 		facility.reset_fixtures()
-	spawn_stack.clear()
+	undo_stack.clear()
+	undo_changed.emit()
 	selected = null
 	set_gravity(DEFAULT_GRAVITY)
 	set_time_scale(1.0)

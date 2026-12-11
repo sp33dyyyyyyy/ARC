@@ -315,7 +315,7 @@ func _generate(name: String) -> Array:
 					var st := _rng.randf_range(0.0, 0.5)
 					_tone(b, st, [_rng.randf_range(180.0, 520.0)], [_rng.randf_range(18.0, 35.0)], [0.4])
 				return _norm(b, 0.85))
-		"step_concrete", "step_metal", "step_grass", "step_wood":
+		"step_concrete", "step_metal", "step_grass", "step_wood", "step_gravel":
 			return _variants(4, func(i):
 				var b := _buf(0.2)
 				if name == "step_metal":
@@ -323,6 +323,9 @@ func _generate(name: String) -> Array:
 					_noise(b, 0.0, 0.08, 0.6, 50.0, 0.6, 0.2)
 				elif name == "step_grass":
 					_noise(b, 0.0, 0.2, 1.0, 25.0, 0.45, 0.2)
+				elif name == "step_gravel":
+					for k in 4:
+						_noise(b, k * 0.03, 0.05, 0.8, 30.0, 0.7, 0.5)
 				elif name == "step_wood":
 					_tone(b, 0.0, [260.0 + i * 20.0], [40.0], [0.6])
 					_noise(b, 0.0, 0.07, 0.5, 60.0, 0.4, 0.1)

@@ -53,8 +53,57 @@ func _boxs(size: Vector3, pos: Vector3 = Vector3.ZERO) -> void:
 	b.size = size
 	_shape(b, pos)
 
+## Object-space triplanar PBR material so the texture does not stretch on resized boxes.
+static func tri_material(pbr_name: String) -> BaseMaterial3D:
+	var key := "prop_tri_" + pbr_name
+	if Mats._cache.has(key):
+		return Mats._cache[key]
+	var mat := Mats.pbr(pbr_name, false).duplicate() as BaseMaterial3D
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3.ONE / Mats.meters_per_tile(pbr_name)
+	Mats._cache[key] = mat
+	return mat
+
+## Builds shapes and visuals from the item definition ("box" / "cyl" + "pbr" or "visual").
+func _build_data(def: Dictionary) -> Node3D:
+	var vis := Node3D.new()
+	var model_id: String = str(def.get("visual", ""))
+	if def.has("box"):
+		_size = def["box"]
+		_boxs(_size)
+	elif def.has("cyl"):
+		var cd: Array = def["cyl"]
+		_size = Vector3(cd[0] * 2.0, cd[1], cd[0] * 2.0)
+		var c := CylinderShape3D.new()
+		c.radius = cd[0]
+		c.height = cd[1]
+		_shape(c)
+	var m: Node3D = ModelLib.make(model_id, _size, Vector3(0.5, 0.5, 0.5)) if model_id != "" and ModelLib.exists(model_id) else null
+	if m:
+		vis.add_child(m)
+	elif def.has("cyl"):
+		MeshKit.add(vis, MeshKit.cyl(_size.x * 0.5, _size.x * 0.5, _size.y), tri_material(str(def.get("pbr", "rust_metal"))))
+	else:
+		MeshKit.add(vis, MeshKit.box(_size), tri_material(str(def.get("pbr", "wall_board"))))
+	if def.get("light", false):
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.95, 0.85)
+		l.omni_range = 9.0
+		l.light_energy = 1.6
+		l.shadow_enabled = false
+		l.position = Vector3(0, _size.y * 0.35, 0.1)
+		vis.add_child(l)
+	return vis
+
 func _build(id: String) -> void:
 	var vis: Node3D
+	var def := ItemDB.get_def(id)
+	if def.has("box") or def.has("cyl"):
+		vis = _build_data(def)
+		vis.name = "Visual"
+		add_child(vis)
+		set_meta("surface", surface)
+		return
 	match id:
 		"crate":
 			_size = Vector3(0.8, 0.8, 0.8)
@@ -66,16 +115,31 @@ func _build(id: String) -> void:
 			_size = Vector3(0.6, 0.88, 0.6)
 			var colors := [Color(0.1, 0.25, 0.55), Color(0.6, 0.1, 0.08), Color(0.12, 0.35, 0.15), Color(0.25, 0.25, 0.27)]
 			vis = Models.barrel(colors[randi() % colors.size()])
+			if ModelLib.exists("barrel_03") and randf() < 0.6:
+				var bm: Node3D = ModelLib.make("barrel_03", _size)
+				if bm:
+					vis = Node3D.new()
+					vis.add_child(bm)
 			var c := CylinderShape3D.new(); c.radius = 0.3; c.height = 0.88; _shape(c)
 		"chair":
 			_size = Vector3(0.44, 0.9, 0.44)
 			vis = Models.chair()
+			if ModelLib.exists("painted_wooden_chair_01"):
+				var cm: Node3D = ModelLib.make("painted_wooden_chair_01", _size)
+				if cm:
+					vis = Node3D.new()
+					vis.add_child(cm)
 			_boxs(Vector3(0.44, 0.06, 0.42))
 			_boxs(Vector3(0.42, 0.36, 0.05), Vector3(0, 0.3, 0.2))
 			_boxs(Vector3(0.42, 0.44, 0.4), Vector3(0, -0.24, 0))
 		"table":
 			_size = Vector3(1.4, 0.78, 0.8)
 			vis = Models.table()
+			if ModelLib.exists("painted_wooden_table"):
+				var tm: Node3D = ModelLib.make("painted_wooden_table", _size)
+				if tm:
+					vis = Node3D.new()
+					vis.add_child(tm)
 			_boxs(Vector3(1.4, 0.1, 0.8), Vector3(0, 0.34, 0))
 			for sx in [-0.64, 0.64]:
 				for sz in [-0.34, 0.34]:
