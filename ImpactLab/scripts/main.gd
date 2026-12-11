@@ -53,7 +53,7 @@ func _ready() -> void:
 	add_child(ui)
 	var root := Control.new()
 	root.name = "UIRoot"
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UIKit.theme()
 	ui.add_child(root)
@@ -178,15 +178,15 @@ func show_content_warning() -> void:
 	Game.push_ui(self)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_warning = Control.new()
-	_warning.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_warning.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_warning.mouse_filter = Control.MOUSE_FILTER_STOP
 	ui.get_node("UIRoot").add_child(_warning)
 	var bg := ColorRect.new()
 	bg.color = Color(0, 0, 0, 0.92)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_warning.add_child(bg)
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_warning.add_child(center)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(720, 0)

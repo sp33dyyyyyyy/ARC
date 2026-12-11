@@ -184,7 +184,7 @@ static func icon_button(icon_name: String, cb: Callable, size: float = 44.0) -> 
 		Sfx.play2d("ui_click", -8.0)
 		cb.call())
 	var ic := Control.new()
-	ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ic.draw.connect(func():
 		var col: Color = Color.BLACK if b.button_pressed or b.get_draw_mode() == BaseButton.DRAW_PRESSED else Color.WHITE
@@ -254,7 +254,7 @@ static func option_row(text: String, options: Array, selected: int, cb: Callable
 static func confirm(host: Control, title: String, text: String, yes_label: String, on_yes: Callable) -> void:
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.55)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.process_mode = Node.PROCESS_MODE_ALWAYS
 	host.add_child(dim)
@@ -287,11 +287,8 @@ static func icon(ci: CanvasItem, name: String, c: Vector2, r: float, col: Color)
 	var w := maxf(1.6, r * 0.075)
 	match name:
 		"attack":
-			ci.draw_arc(c, r * 0.55, 0, TAU, 28, col, w, true)
-			for a in 4:
-				var d := Vector2.from_angle(a * PI / 2.0)
-				ci.draw_line(c + d * r * 0.3, c + d * r * 0.85, col, w, true)
-			ci.draw_circle(c, w * 0.9, col)
+			ci.draw_arc(c, r * 0.58, 0, TAU, 28, col, w, true)
+			ci.draw_circle(c, r * 0.26, col)
 		"aim":
 			ci.draw_arc(c, r * 0.5, 0, TAU, 28, col, w, true)
 			ci.draw_line(c + Vector2(-r * 0.8, 0), c + Vector2(-r * 0.25, 0), col, w, true)

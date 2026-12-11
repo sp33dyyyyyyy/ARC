@@ -91,7 +91,7 @@ func _slot_row(i: int) -> Control:
 func _rename(i: int, current: String) -> void:
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.55)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.process_mode = Node.PROCESS_MODE_ALWAYS
 	_host().add_child(dim)
 	var p := UIKit.panel(UIKit.BG_SOLID)

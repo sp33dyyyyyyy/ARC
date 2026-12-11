@@ -18,8 +18,8 @@ static func build(b: MapBuilder, f: Facility) -> void:
 	_lights(b, f)
 
 static func _ground_and_walls(b: MapBuilder, f: Facility) -> void:
-	# ground slab; hole for the bunker stairwell (x 52..61, z 14.4..17.6)
-	b.slab(X0, -30.5, X1, 30.5, 0.0, 0.6, "asphalt", [Rect2(52.0, 14.4, 9.0, 3.2)], {"surface": "gravel", "dirt": 0.2})
+	# ground slab; hole for the bunker stairwell (x 52..59.3, z 14.4..17.6)
+	b.slab(X0, -30.5, X1, 30.5, 0.0, 0.6, "asphalt", [Rect2(52.0, 14.4, 7.3, 3.2)], {"surface": "gravel", "dirt": 0.2})
 	# lane surface bands (concrete pads at the firing line)
 	b.slab(X0, -26, 41, 26, 0.02, 0.05, "floor_worn", [], {"collide": false, "dirt": 0.0})
 	# perimeter 9 m walls
@@ -88,15 +88,13 @@ static func _bunker(b: MapBuilder, f: Facility) -> void:
 	# underground bunker at the end of T3: x 34..52, z 6..18, stairs up at z 16
 	var FY := MapSublevel.FY
 	b.slab(34, 6, 52, 18, FY, 0.6, "floor_worn", [], {"dirt": 0.3})
-	MapSublevel._walls(b, 34, 6, 52, 18, {"w": [MapSublevel._op(13.0, 16.0)]})
+	MapSublevel._walls(b, 34, 6, 52, 18, {"w": [MapSublevel._op(13.0, 16.0)], "e": [MapSublevel._op(14.2, 17.8, 6.0)]})
 	# stairs east-bound, width 3, top at x ~ 59.3, hole x 52..61
 	b.stairs(Vector3(50.0, FY, 16.0), 270.0, 3.0, 6.0, "floor_worn", {"rails": false, "side_mat": "wall_dark"})
-	b.wall(true, 14.2, 50.0, 61.2, FY - 0.6, 6.6, 0.4, "wall_board", [], {"occluder": false})
-	b.wall(true, 17.8, 50.0, 61.2, FY - 0.6, 6.6, 0.4, "wall_board", [], {"occluder": false})
-	b.wall(false, 61.2, 14.2, 17.8, FY - 0.6, 6.6, 0.4, "wall_board", [], {"occluder": false})
-	b.rail(Vector3(52.0, 0, 14.4), Vector3(61.0, 0, 14.4))
-	b.rail(Vector3(52.0, 0, 17.6), Vector3(61.0, 0, 17.6))
-	b.rail(Vector3(61.0, 0, 14.4), Vector3(61.0, 0, 17.6))
+	b.wall(true, 14.2, 50.0, 59.5, FY - 0.6, 6.6, 0.4, "wall_board", [], {"occluder": false})
+	b.wall(true, 17.8, 50.0, 59.5, FY - 0.6, 6.6, 0.4, "wall_board", [], {"occluder": false})
+	b.rail(Vector3(52.0, 0, 14.4), Vector3(59.3, 0, 14.4))
+	b.rail(Vector3(52.0, 0, 17.6), Vector3(59.3, 0, 17.6))
 	# the bunker fills the floor space east of the stair foot, so keep the stair mouth clear:
 	# fill under the stair base with a box wall so props can't fall behind it
 	f.add_light(Vector3(42, -1.4, 12), 11.0, 1.4)

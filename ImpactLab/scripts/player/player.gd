@@ -631,7 +631,7 @@ func _try_step_up(hv: Vector2, ts: float) -> void:
 	var res := KinematicCollision3D.new()
 	if not test_move(fwd_xf, Vector3.DOWN * (STEP_H + 0.02), res):
 		return
-	if res.get_collision_normal().y < 0.7:
+	if res.get_normal().y < 0.7:
 		return
 	var new_pos := fwd_xf.origin + res.get_travel()
 	var dy := new_pos.y - global_position.y

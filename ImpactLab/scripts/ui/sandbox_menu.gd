@@ -24,7 +24,7 @@ var _cards: Dictionary = {}     # id -> Control (thumb) for redraw when its thum
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	_build()
@@ -64,10 +64,10 @@ func close() -> void:
 func _build() -> void:
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.5)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var frame := UIKit.panel(Color(0.045, 0.05, 0.055, 0.94))
-	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	frame.anchor_left = 0.03
 	frame.anchor_right = 0.97
 	frame.anchor_top = 0.04
@@ -258,7 +258,7 @@ func _card(id: String) -> Control:
 	star.focus_mode = Control.FOCUS_NONE
 	star.flat = true
 	var ic := Control.new()
-	ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ic.draw.connect(func():
 		UIKit.icon(ic, "star_fill" if Settings.is_favourite(id) else "star", ic.size * 0.5, 13.0, Color.WHITE))

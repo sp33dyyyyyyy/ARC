@@ -69,8 +69,12 @@ var _t := 0.0
 
 func _ready() -> void:
 	name = "ViewModel"
-	var sleeve := Mats.paint(Color(0.13, 0.14, 0.15), 0.8, 0.0)
-	var glove := Mats.paint(Color(0.2, 0.2, 0.21), 0.7, 0.0)
+	var sleeve := StandardMaterial3D.new()
+	sleeve.albedo_color = Color(0.12, 0.13, 0.14)
+	sleeve.roughness = 0.9
+	var glove := StandardMaterial3D.new()
+	glove.albedo_color = Color(0.19, 0.19, 0.2)
+	glove.roughness = 0.75
 	for side in 2:
 		var arr: Array[MeshInstance3D] = _arm_r if side == 0 else _arm_l
 		for i in 2:

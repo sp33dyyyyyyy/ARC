@@ -41,6 +41,8 @@ func _process(_d: float) -> void:
 			if p.has_method("set_look"):
 				p.set_look(deg_to_rad(float(_args.get("yaw", "0"))), deg_to_rad(float(_args.get("pitch", "0"))))
 	if _shot != "" and _frames == _wait:
+		if _args.has("dbg") and Game.hud:
+			print("HUD size ", Game.hud.size, " vis ", Game.hud.visible, " parent ", Game.hud.get_parent().size, " touch ", DisplayServer.is_touchscreen_available())
 		var img := get_viewport().get_texture().get_image()
 		img.save_png(_shot)
 		print("SHOT saved ", _shot, " ", img.get_size())

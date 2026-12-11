@@ -69,8 +69,8 @@ static func _catwalks(b: MapBuilder, f: Facility) -> void:
 	# stairs up (north-bound) with a landing that joins each catwalk
 	b.stairs(Vector3(25.2, 0, 46.0), 0.0, 2.0, y, "diamond_plate", {"rails": true})
 	b.slab(24.0, 37.4, 26.5, 39.6, y, 0.45, "diamond_plate", [], {"surface": "metal", "dirt": 0.0})
-	b.stairs(Vector3(-26.5, 0, 46.0), 0.0, 2.0, y, "diamond_plate", {"rails": true})
-	b.slab(-27.5, 37.4, -26.0, 39.6, y, 0.45, "diamond_plate", [], {"surface": "metal", "dirt": 0.0})
+	b.stairs(Vector3(-25.2, 0, 46.0), 0.0, 2.0, y, "diamond_plate", {"rails": true})
+	b.slab(-26.5, 37.4, -24.0, 39.6, y, 0.45, "diamond_plate", [], {"surface": "metal", "dirt": 0.0})
 	# rails on the inner edges
 	b.rail(Vector3(26.5, y, ZN + 0.2), Vector3(26.5, y, 37.4))
 	b.rail(Vector3(26.5, y, 39.6), Vector3(26.5, y, 52.0))
@@ -78,7 +78,8 @@ static func _catwalks(b: MapBuilder, f: Facility) -> void:
 	b.rail(Vector3(24.0, y, 37.4), Vector3(26.5, y, 37.4))
 	b.rail(Vector3(-26.0, y, ZN + 0.2), Vector3(-26.0, y, 37.4))
 	b.rail(Vector3(-26.0, y, 39.6), Vector3(-26.0, y, 52.0))
-	b.rail(Vector3(-27.5, y, 37.4), Vector3(-26.0, y, 37.4))
+	b.rail(Vector3(-24.0, y, 37.4), Vector3(-26.0, y, 37.4))
+	b.rail(Vector3(-24.0, y, 37.4), Vector3(-24.0, y, 39.6))
 	# the stair tops land on the catwalk, so the landing outer edges stay open there
 	f.sign_text("CATWALK  ->  SKYWALK", Vector3(28.5, 6.2, ZN + 0.2), 0.0, 30)
 	for z in [36.0, 46.0, 56.0]:
