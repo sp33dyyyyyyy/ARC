@@ -151,7 +151,7 @@ func open_equipment() -> void:
 			open_patient(n)
 		else:
 			open_atlas("combined")
-	_tabs.current_tab = _tab_index("Equipment")
+	_tabs.current_tab = _tab_index("Gear")
 
 ## Opens an anatomical model: a static figure with no patient.
 func open_atlas(v: String = "combined") -> void:
@@ -295,24 +295,11 @@ func _build_middle() -> Control:
 		b.toggle_mode = true
 		_view_buttons[v] = b
 		views.add_child(b)
-	var layers := HFlowContainer.new()
-	layers.add_theme_constant_override("h_separation", 4)
-	col.add_child(layers)
-	for l in AnatomyDB.LAYERS:
-		var cb := CheckBox.new()
-		cb.text = LAYER_LABELS.get(l, l)
-		cb.focus_mode = Control.FOCUS_NONE
-		cb.custom_minimum_size = Vector2(0, 40)
-		cb.button_pressed = true
-		cb.toggled.connect(func(on): _layer_toggled(l, on))
-		_layer_checks[l] = cb
-		layers.add_child(cb)
+	var mbar := HFlowContainer.new()
+	mbar.add_theme_constant_override("h_separation", 4)
+	col.add_child(mbar)
 	_mode_btn = UIKit.button("Mode: Anatomical", func(): _toggle_xray())
-	layers.add_child(_mode_btn)
-	col.add_child(UIKit.slider_row("Structure opacity", 0.15, 1.0, 0.05, 0.85, func(v): _opacity(v), "%.2f"))
-	col.add_child(UIKit.slider_row("Skin opacity", 0.0, 1.0, 0.05, 0.12, func(v): _skin_opacity(v), "%.2f"))
-	var cc := UIKit.check_row("Clinical colours (findings)", true, func(on): _clinical(on))
-	col.add_child(cc)
+	mbar.add_child(_mode_btn)
 	return col
 
 func _build_right() -> Control:
@@ -321,11 +308,14 @@ func _build_right() -> Control:
 	col.size_flags_stretch_ratio = 1.25
 	col.add_theme_constant_override("separation", 6)
 	_tabs = TabContainer.new()
+	_tabs.add_theme_font_size_override("font_size", 15)
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(_tabs)
 	_find_box = _tab("Findings")
 	var d := _tab("Diagnose")
 	_diagnose_page(d)
+	var vw := _tab("View")
+	_view_page(vw)
 	var t := _tab("Treat")
 	_treat_page(t)
 	var m := _tab("Monitor")
@@ -335,10 +325,10 @@ func _build_right() -> Control:
 	_monitor_tex.stretch_mode = TextureRect.STRETCH_SCALE
 	m.add_child(_monitor_tex)
 	m.add_child(UIKit.label("ECG (green)  ·  Pleth (blue)  ·  Respiration (yellow)", 13, UIKit.DIM))
-	var e := _tab("Equipment")
+	var e := _tab("Gear")
 	_equipment_page(e)
-	_hist_box = _tab("History")
-	_setup_box = _tab("Patient")
+	_hist_box = _tab("Log")
+	_setup_box = _tab("Setup")
 	_tabs.tab_changed.connect(func(_i): _refresh_pages())
 	_result_label = UIKit.label("", 15, Color(0.7, 1.0, 0.75))
 	_result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -376,6 +366,27 @@ func _diagnose_page(p: VBoxContainer) -> void:
 	for a in [["Stethoscope", "stethoscope"], ["Blood pressure", "bp"], ["Pulse oximeter", "oximeter"], ["Temperature", "thermometer"],
 			["ECG", "ecg"], ["Ultrasound", "ultrasound"], ["Exam torch", "torch"], ["Neuro exam", "neuro"], ["X-ray", "xray"]]:
 		g.add_child(UIKit.button(a[0], func(): _act(a[1])))
+
+func _view_page(p: VBoxContainer) -> void:
+	p.add_child(UIKit.label("Layers shown in the inspection model", 14, UIKit.DIM))
+	var layers := HFlowContainer.new()
+	layers.add_theme_constant_override("h_separation", 4)
+	p.add_child(layers)
+	for l in AnatomyDB.LAYERS:
+		var cb := CheckBox.new()
+		cb.text = LAYER_LABELS.get(l, l)
+		cb.focus_mode = Control.FOCUS_NONE
+		cb.custom_minimum_size = Vector2(0, 40)
+		cb.button_pressed = true
+		cb.toggled.connect(func(on): _layer_toggled(l, on))
+		_layer_checks[l] = cb
+		layers.add_child(cb)
+	p.add_child(UIKit.slider_row("Structure opacity", 0.15, 1.0, 0.05, 1.0, func(v): _opacity(v), "%.2f"))
+	p.add_child(UIKit.slider_row("Skin opacity", 0.0, 1.0, 0.05, 0.12, func(v): _skin_opacity(v), "%.2f"))
+	p.add_child(UIKit.check_row("Clinical colours (findings)", true, func(on): _clinical(on)))
+	var key := UIKit.label("Colour key: tissue colour normal · amber minor · orange moderate · red severe or fracture · violet dislocation", 13, UIKit.DIM)
+	key.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p.add_child(key)
 
 func _treat_page(p: VBoxContainer) -> void:
 	p.add_child(UIKit.label("Applies to the selected body region unless noted.", 14, UIKit.DIM))
@@ -464,7 +475,7 @@ func _focus(region: String) -> void:
 		return
 	if npc and npc.posture in ["lie"]:
 		_pitch = 1.0
-	_dist = 2.8 if region == "" else 1.15
+	_dist = 3.1 if region == "" else 1.15
 	_place_cam()
 
 func _place_cam() -> void:
@@ -475,7 +486,7 @@ func _place_cam() -> void:
 	if not atlas_mode and npc and is_instance_valid(npc):
 		var hs := npc.rig.hs
 		var anchor: Node3D = npc.rig.vis["pelvis"]
-		target = anchor.global_position + Vector3(0, 0.35 * hs, 0)
+		target = anchor.global_position + Vector3(0, -0.02 * hs, 0)
 		if sel_region != "":
 			var b: String = AnatomyDB.REGION_BONE[sel_region]
 			target = (npc.rig.vis[b] as Node3D).global_position
@@ -677,7 +688,7 @@ func _refresh_live() -> void:
 		var img := vt.render(300, 190)
 		var tex := ImageTexture.create_from_image(img)
 		_monitor_tex.texture = tex
-	if _tabs.current_tab == _tab_index("History") and patient.history.size() != _hist_n:
+	if _tabs.current_tab == _tab_index("Log") and patient.history.size() != _hist_n:
 		_refresh_pages()
 
 ## 0..1: how far the patient is from fully healthy (fractures, tissue, vitals).

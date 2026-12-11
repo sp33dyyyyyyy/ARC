@@ -21,7 +21,7 @@ var npc: Npc
 var mode := "anatomy"            # anatomy | xray
 var view := "combined"
 var layers := {"skin": true, "skeleton": true, "joint": true, "muscle": true, "nerve": true, "vessel": true, "organ": true}
-var opacity := 0.85
+var opacity := 1.0
 var skin_opacity := 0.12
 var clinical_colours := true
 var quality := 1
@@ -50,8 +50,16 @@ func attach(n: Npc) -> void:
 		_containers[b] = c
 	# body meshes join the inspection layer so a camera that only sees INSPECT_LAYER still shows them
 	_collect_body(npc.rig)
+	if _shader_s == null:
+		_material("skin")
+	_skin_mat = ShaderMaterial.new()
+	_skin_mat.shader = _shader_s
+	_skin_mat.set_shader_parameter("alpha", skin_opacity)
 	for e in _body_nodes:
-		(e[0] as GeometryInstance3D).layers |= INSPECT_LAYER
+		var g := e[0] as GeometryInstance3D
+		g.layers |= INSPECT_LAYER
+		e.append(g.material_override)
+		g.material_override = _skin_mat
 	_marker = MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 0.5
@@ -82,7 +90,7 @@ func detach() -> void:
 	for e in _body_nodes:
 		if is_instance_valid(e[0]):
 			(e[0] as GeometryInstance3D).layers = int(e[1])
-			(e[0] as GeometryInstance3D).transparency = 0.0
+			(e[0] as GeometryInstance3D).material_override = e[2]
 			(e[0] as GeometryInstance3D).visible = true
 	_body_nodes.clear()
 	if is_instance_valid(_marker):
@@ -220,26 +228,78 @@ func rebuild() -> void:
 func _xray_visible(d: Dictionary) -> bool:
 	return d["system"] == "skeleton" or d["id"] in ["heart", "lung_l", "lung_r"]
 
+const SHADER_ANATOMY := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_opaque;
+void fragment() {
+	vec3 n = normalize(NORMAL);
+	float l = 0.42 + 0.58 * max(dot(n, normalize(vec3(0.35, 0.55, 0.75))), 0.0);
+	float rim = pow(1.0 - clamp(abs(dot(n, normalize(VIEW))), 0.0, 1.0), 2.0) * 0.18;
+	ALBEDO = COLOR.rgb * l + vec3(rim);
+}
+"""
+const SHADER_ANATOMY_A := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_opaque, blend_mix;
+uniform float alpha = 1.0;
+void fragment() {
+	vec3 n = normalize(NORMAL);
+	float l = 0.42 + 0.58 * max(dot(n, normalize(vec3(0.35, 0.55, 0.75))), 0.0);
+	float rim = pow(1.0 - clamp(abs(dot(n, normalize(VIEW))), 0.0, 1.0), 2.0) * 0.18;
+	ALBEDO = COLOR.rgb * l + vec3(rim);
+	ALPHA = alpha;
+}
+"""
+const SHADER_SKIN := """
+shader_type spatial;
+render_mode unshaded, cull_back, depth_draw_never, blend_mix;
+uniform float alpha = 0.12;
+uniform vec3 tint = vec3(0.86, 0.66, 0.55);
+void fragment() {
+	float f = 1.0 - clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0);
+	ALBEDO = tint + vec3(0.25) * f;
+	ALPHA = clamp(alpha * (0.35 + 1.4 * f * f), 0.0, 1.0);
+}
+"""
+const SHADER_XRAY := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, blend_add, depth_draw_never;
+uniform float gain = 0.5;
+void fragment() {
+	float t = pow(1.0 - clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0), 0.6) * 0.75 + 0.25;
+	ALBEDO = vec3(0.78, 0.9, 1.0) * COLOR.r * t * gain;
+	ALPHA = 1.0;
+}
+"""
+static var _shader_a: Shader
+static var _shader_aa: Shader
+static var _shader_x: Shader
+static var _shader_s: Shader
+var _skin_mat: ShaderMaterial
+
 func _material(layer: String) -> Material:
 	var key := "%s|%s|%.2f" % [mode, layer, opacity]
 	if _mats.has(key):
 		return _mats[key]
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if _shader_a == null:
+		_shader_a = Shader.new()
+		_shader_a.code = SHADER_ANATOMY
+		_shader_aa = Shader.new()
+		_shader_aa.code = SHADER_ANATOMY_A
+		_shader_s = Shader.new()
+		_shader_s.code = SHADER_SKIN
+		_shader_x = Shader.new()
+		_shader_x.code = SHADER_XRAY
+	var m := ShaderMaterial.new()
 	if mode == "xray":
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.albedo_color = Color(0.7, 0.85, 1.0, clampf(opacity, 0.15, 1.0) * 0.55)
+		m.shader = _shader_x
+		m.set_shader_parameter("gain", 0.35 + opacity * 0.5)
 	else:
-		m.roughness = 0.55
-		m.metallic = 0.0
-		if layer in ["skeleton", "joint"] and opacity >= 0.99:
-			m.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+		if opacity >= 0.99:
+			m.shader = _shader_a
 		else:
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			m.albedo_color = Color(1, 1, 1, opacity)
+			m.shader = _shader_aa
+			m.set_shader_parameter("alpha", opacity)
 	_mats[key] = m
 	return m
 
@@ -254,16 +314,12 @@ func _refresh_visibility() -> void:
 		else:
 			mi.visible = bool(layers.get(layer, false))
 	var xray := mode == "xray"
-	var so := 1.0 if xray else skin_opacity
+	if _skin_mat:
+		_skin_mat.set_shader_parameter("alpha", skin_opacity)
 	for e in _body_nodes:
 		var g: GeometryInstance3D = e[0]
-		if not is_instance_valid(g):
-			continue
-		if xray or (not layers.get("skin", true)) or so <= 0.02:
-			g.visible = false
-		else:
-			g.visible = true
-			g.transparency = clampf(1.0 - so, 0.0, 0.98) if so < 0.99 else 0.0
+		if is_instance_valid(g):
+			g.visible = not xray and bool(layers.get("skin", true)) and skin_opacity > 0.02
 
 # ------------------------------------------------------------------ geometry
 
@@ -376,7 +432,7 @@ func _colour(d: Dictionary, st: Dictionary) -> Color:
 		return Color(dens, dens, dens)
 	if clinical_colours:
 		if sev == 0:
-			return CLR_NORMAL
+			return _tissue_colour(d)
 		match kind:
 			"fracture": return Color(1.0, 0.18, 0.32)
 			"dislocation": return Color(0.75, 0.25, 1.0)

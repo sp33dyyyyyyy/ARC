@@ -73,3 +73,16 @@ func _open_ui(what: String) -> void:
 			Game.player.press("aim", true)
 		"tp":
 			Settings.set_value("camera_mode", 1)
+		"med":
+			# med:<preset>[:xray|view]  spawns a patient in front of the player and opens the chart
+			var pl: Node3D = Game.player
+			var at := pl.global_position + Vector3(0, 0, -2.5)
+			var n := Game.spawn("mannequin_standing", Transform3D(Basis.IDENTITY, at), false) as Npc
+			if parts.size() > 1 and parts[1] != "":
+				MedScenario.apply_preset(n.health.patient, parts[1])
+			n.health.sync()
+			m.med_panel.open_patient(n, parts[2] if parts.size() > 2 and parts[2] == "xray" else "")
+			if parts.size() > 2 and parts[2] != "xray":
+				m.med_panel._set_view(parts[2])
+		"atlas":
+			m.med_panel.open_atlas(parts[1] if parts.size() > 1 else "combined")
