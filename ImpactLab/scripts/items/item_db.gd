@@ -1,17 +1,21 @@
 class_name ItemDB
 extends RefCounted
 ## Item catalogue. Add new weapons, equipment, props or NPC types here.
-## kind: weapon | medical | tool | prop | rope | npc
+## kind: weapon | medical | tool | prop | rope | npc | target | scenario
+## Medical equipment lives in MedActions.EQUIPMENT; devices, mannequins and scenarios in MedItems.
 ## Optional "model": res:// path to a premade .glb/.tscn that replaces the procedural model.
 
-const CATEGORIES := ["npcs", "dummies", "weapons", "medical", "props", "construction", "tools", "environment", "setups"]
-const CATEGORY_NAMES := {"npcs": "NPCs", "dummies": "Dummies", "weapons": "Weapons", "medical": "Medical", "props": "Physics props",
-	"construction": "Construction", "tools": "Tools", "environment": "Environment", "setups": "Saved setups"}
+const CATEGORIES := ["npcs", "dummies", "weapons", "medical", "diagnostics", "supplies", "anatomy", "mannequins", "furniture", "transport",
+	"rehab", "scenarios", "props", "construction", "tools", "environment", "setups"]
+const CATEGORY_NAMES := {"npcs": "NPCs", "dummies": "Dummies", "weapons": "Weapons", "medical": "Injections & kits", "props": "Physics props",
+	"construction": "Construction", "tools": "Tools", "environment": "Environment", "setups": "Saved setups",
+	"diagnostics": "Diagnostic equipment", "supplies": "Medical supplies", "anatomy": "Anatomical models", "mannequins": "Training mannequins",
+	"furniture": "Hospital furniture", "transport": "Patient transport", "rehab": "Rehabilitation", "scenarios": "Medical scenarios"}
 
 ## Data driven props: "box" (size) or "cyl" ([radius, height]) give the physics shape;
 ## "pbr" is a PBR material from Mats.PBR for procedural boxes; "visual" is a premade model id
 ## (assets/models) fitted to the shape; "light" adds a work light.
-const ITEMS := {
+const BASE := {
 	# ---------------------------------------------------------- npcs
 	"npc_passive": {"name": "Civilian (passive)", "category": "npcs", "kind": "npc", "npc_kind": "passive", "desc": "Avoids conflict, flees from danger."},
 	"npc_neutral": {"name": "Civilian (neutral)", "category": "npcs", "kind": "npc", "npc_kind": "neutral", "desc": "Goes about their business, defends themselves."},
@@ -65,21 +69,33 @@ const ITEMS := {
 	"work_lamp": {"name": "Work lamp", "category": "environment", "kind": "prop", "desc": "Portable floodlight on a stand.", "mass": 9.0, "surface": "metal", "box": Vector3(0.4, 1.3, 0.4), "visual": "security_light", "light": true},
 }
 
+## Base items plus the medical equipment, devices, mannequins and scenarios (built once).
+static var _merged: Dictionary = {}
+
+static func all_items() -> Dictionary:
+	if _merged.is_empty():
+		_merged = BASE.duplicate()
+		_merged.merge(MedActions.EQUIPMENT, true)
+		_merged.merge(MedItems.ITEMS, true)
+	return _merged
+
 static func get_def(id: String) -> Dictionary:
-	return ITEMS.get(id, {})
+	return all_items().get(id, {})
 
 static func ids_in(category: String) -> Array:
 	var out: Array = []
-	for id in ITEMS:
-		if ITEMS[id]["category"] == category:
+	var items := all_items()
+	for id in items:
+		if items[id]["category"] == category:
 			out.append(id)
 	return out
 
 static func search(text: String) -> Array:
 	var q := text.strip_edges().to_lower()
 	var out: Array = []
-	for id in ITEMS:
-		var d: Dictionary = ITEMS[id]
+	var items := all_items()
+	for id in items:
+		var d: Dictionary = items[id]
 		if q == "" or str(d["name"]).to_lower().contains(q) or str(d["desc"]).to_lower().contains(q) or id.contains(q):
 			out.append(id)
 	return out
@@ -90,4 +106,4 @@ static func is_equipment(id: String) -> bool:
 
 static func is_placeable(id: String) -> bool:
 	var k: String = get_def(id).get("kind", "")
-	return k == "prop" or k == "npc" or k == "target" or k == "rope"
+	return k == "prop" or k == "npc" or k == "target" or k == "rope" or k == "scenario"

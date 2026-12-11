@@ -12,10 +12,14 @@ var _impact_cd := 0.0
 var _size := Vector3.ONE
 
 static func create(id: String) -> Prop:
-	var p := Prop.new()
+	var def := ItemDB.get_def(id)
+	var p: Prop
+	if def.has("device"):
+		p = (load("res://scripts/medical/med_prop.gd") as GDScript).new() as Prop
+	else:
+		p = Prop.new()
 	p.item_id = id
 	p.name = id
-	var def := ItemDB.get_def(id)
 	p.mass = float(def.get("mass", 10.0))
 	p.surface = str(def.get("surface", "concrete"))
 	p.break_force = float(def.get("break_force", 0.0))

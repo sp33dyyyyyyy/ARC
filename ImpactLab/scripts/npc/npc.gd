@@ -5,7 +5,7 @@ extends CharacterBody3D
 ## Behaviour settings: passive (flees), neutral (wanders, flees when threatened),
 ## hostile (attacks the player), dummy (ragdoll only).
 
-enum S { IDLE, WANDER, FLEE, COWER, SURRENDER, ATTACK, HELP, STAGGER, RAGDOLL, GETUP, CRAWL, DEAD }
+enum S { IDLE, WANDER, FLEE, COWER, SURRENDER, ATTACK, HELP, STAGGER, RAGDOLL, GETUP, CRAWL, DEAD, POSED, REST, SEEK, ASSIST }
 
 const NAMES := ["Alex", "Sam", "Jordan", "Casey", "Riley", "Morgan", "Jamie", "Taylor", "Chris", "Robin", "Drew", "Avery", "Quinn", "Reese", "Dana", "Lee"]
 const LINES := {
@@ -30,6 +30,24 @@ const LINES := {
 var kind := "neutral"
 var rig: NpcRig
 var health := NpcHealth.new()
+var mind := NpcMind.new()
+var posture := "stand"             # stand, sit_floor, sit_chair, sit_up, lie
+var start_pose := "stand"          # pose a mannequin / scenario patient starts in
+var start_preset := ""
+var mounted_on: Node3D = null      # bed, stretcher or wheelchair carrying this NPC
+var assist_target: Node3D = null   # who the NPC is leaning on while walking with support
+var _med_t := 0.0
+var _mind_t := 0.0
+var _rest_t := 0.0
+var _attempt_t := 0.0
+var _seek_cd := 0.0
+var _comfort_cd := 0.0
+var _breath_cd := 4.0
+var _sim_t := 0.0
+var _seek_to: Node3D = null
+var _assist_side := "r"
+var _posed_t := 0.0
+var _lie_shape := false
 var state := S.IDLE
 var app: Dictionary = {}
 var npc_name := ""
@@ -131,6 +149,8 @@ func _ready() -> void:
 	if kind == "dummy":
 		health.consciousness = 0.0
 		call_deferred("go_ragdoll", Vector3.ZERO)
+	elif kind == "mannequin":
+		_setup_mannequin()
 
 func _random_appearance() -> Dictionary:
 	var female := randf() < 0.5
@@ -152,6 +172,9 @@ func _random_appearance() -> Dictionary:
 	if kind == "dummy":
 		d["dummy"] = true
 		d["name"] = "Test dummy"
+	if kind == "mannequin":
+		d["dummy"] = true
+		d["name"] = "Mannequin"
 	if kind == "hostile":
 		d["shirt"] = Color(0.12, 0.12, 0.12)
 		d["name"] = "Brawler"
@@ -186,6 +209,7 @@ func _physics_process(delta: float) -> void:
 	_say_cd -= delta
 	_treated_t -= delta
 	_update_health(delta)
+	_update_mind(delta)
 	_update_voice(delta)
 	if _sub_t > 0.0:
 		_sub_t -= delta
@@ -195,7 +219,12 @@ func _physics_process(delta: float) -> void:
 		S.RAGDOLL:
 			_ragdoll_update(delta)
 		S.DEAD:
-			_follow_ragdoll()
+			if kind == "mannequin":
+				_posed_update(delta)
+			else:
+				_follow_ragdoll()
+		S.POSED:
+			_posed_update(delta)
 		S.GETUP:
 			_getup_update(delta)
 		_:
@@ -227,8 +256,16 @@ func _update_health(delta: float) -> void:
 	if health.dead and not was_dead:
 		_die()
 		return
-	if state != S.RAGDOLL and state != S.DEAD and not health.is_conscious():
+	if kind == "mannequin":
+		if health.dead and not was_dead:
+			rig.set_expression("dead")
+		_bleed_visuals(delta)
+		return
+	if state != S.RAGDOLL and state != S.DEAD and state != S.POSED and not health.is_conscious():
 		go_ragdoll(Vector3.ZERO)
+	_bleed_visuals(delta)
+
+func _bleed_visuals(delta: float) -> void:
 	# Bleeding visuals: drips while moving, pools while lying still
 	var rate := health.bleed_rate()
 	var amt := float(Settings.g("blood_amount", 1.0))
@@ -237,7 +274,7 @@ func _update_health(delta: float) -> void:
 		while _bleed_acc >= 1.0:
 			_bleed_acc -= 1.0
 			var src := _wound_world_pos()
-			if state == S.RAGDOLL or state == S.DEAD:
+			if state == S.RAGDOLL or state == S.DEAD or posture == "lie" or posture == "sit_floor":
 				_pool_t += 1.0
 				Game.blood.pool(src, 0.07 * amt)
 			else:
@@ -259,6 +296,8 @@ func _wound_world_pos() -> Vector3:
 # ------------------------------------------------------------------ perception and decisions
 
 func _think(delta: float) -> void:
+	if kind == "mannequin":
+		return
 	_think_t -= delta
 	_attack_cd -= delta
 	fear = move_toward(fear, 0.0, delta * (2.0 if has_threat else 5.0))
@@ -303,6 +342,8 @@ func _pick_state(player_dist: float) -> void:
 		if state_t < 0.45:
 			return
 		_set_state(S.IDLE)
+	if _medical_state(player_dist):
+		return
 	var crawl := not health.can_stand()
 	if crawl and state != S.CRAWL:
 		_set_state(S.CRAWL)
@@ -523,6 +564,32 @@ func _move(delta: float) -> void:
 					_finish_helping()
 		S.SURRENDER, S.COWER:
 			face_target = threat_pos
+		S.SEEK:
+			if is_instance_valid(_seek_to):
+				var to4 := _seek_to.global_position - global_position
+				to4.y = 0
+				face_target = _seek_to.global_position
+				if to4.length() > 1.8:
+					desired = to4.normalized()
+					speed = 1.0 if limp else 1.5
+		S.ASSIST:
+			if is_instance_valid(assist_target):
+				var side := assist_target.global_basis.x * (0.62 if _assist_side == "r" else -0.62)
+				var goal := assist_target.global_position + side
+				var to5 := goal - global_position
+				to5.y = 0
+				var dd := to5.length()
+				if dd > 0.12:
+					desired = to5.normalized()
+					speed = clampf(dd * 2.2, 0.0, 1.35)
+				face_target = global_position + (-assist_target.global_basis.z) * 3.0
+		S.REST:
+			pass
+	# Injuries slow everyone: speed follows the patient's mobility (weight bearing, balance, pain)
+	if speed > 0.0 and state != S.FLEE:
+		speed *= clampf(0.4 + 0.6 * health.patient.mobility(), 0.3, 1.0)
+	elif speed > 0.0:
+		speed *= clampf(0.55 + 0.45 * health.patient.mobility(), 0.4, 1.0)
 	# Punch timing
 	if _punch_t >= 0.0:
 		_punch_t += delta
@@ -614,9 +681,18 @@ func _animate(delta: float) -> void:
 		delta *= every
 	var mode := "idle"
 	var limp := health.is_limping()
+	_med_t -= delta
+	if _med_t <= 0.0:
+		_med_t = 0.35
+		rig.med = _rig_med()
+	rig.posture = posture
 	match state:
 		S.CRAWL:
 			mode = "crawl"
+		S.REST:
+			mode = "kneel" if _attempt_t > 0.0 else "idle"
+		S.SEEK, S.ASSIST:
+			mode = ("limp" if limp else "walk") if move_speed > 0.15 else "idle"
 		S.SURRENDER:
 			mode = "hands_up"
 		S.COWER:
@@ -648,6 +724,7 @@ func _animate(delta: float) -> void:
 			phase += delta * 2.0
 	var inj := {"leg_l": health.fractured["leg_l"], "leg_r": health.fractured["leg_r"], "arm_l": health.fractured["arm_l"], "arm_r": health.fractured["arm_r"]}
 	var breath := 1.7 + fear * 0.035 + (move_speed * 0.4) + health.pain * 0.02
+	breath = maxf(breath, health.patient.rr / 60.0 * TAU * 0.9)
 	rig.animate(mode, phase, move_speed, inj, anim_t, breath, delta)
 	# Expression
 	var e := "neutral"
@@ -706,6 +783,7 @@ func on_hit(bone: String, point: Vector3, dir: Vector3, impulse: float, damage: 
 	if kind == "neutral" and anger > 45.0 and health.can_stand() and fear < 60.0 and randf() < 0.35:
 		kind = "hostile"
 	# Should they fall?
+	var posed := state == S.POSED or kind == "mannequin"
 	var fall := false
 	if impulse >= 9.0 or not health.is_conscious() or health.dead:
 		fall = true
@@ -715,7 +793,9 @@ func on_hit(bone: String, point: Vector3, dir: Vector3, impulse: float, damage: 
 		fall = true
 	elif kind_hit == "bullet" and randf() < 0.25:
 		fall = true
-	if state == S.RAGDOLL or state == S.DEAD:
+	if posed:
+		rig.flinch += Vector3(0.2, 0.1, 0.1)
+	elif state == S.RAGDOLL or state == S.DEAD:
 		if parts.has(bone):
 			var pb := parts[bone] as RigidBody3D
 			pb.apply_impulse(d * impulse, point - pb.global_position)
@@ -775,6 +855,11 @@ func on_ragdoll_impact(part: RagdollPart, dv: float) -> void:
 			_die()
 
 func _die() -> void:
+	if kind == "mannequin" or state == S.POSED:
+		rig.set_expression("dead")
+		_voice.stop()
+		_subtitle.visible = false
+		return
 	if state != S.RAGDOLL and state != S.DEAD:
 		go_ragdoll(Vector3.ZERO)
 	_set_state(S.DEAD)
@@ -795,7 +880,12 @@ func go_ragdoll(impulse: Vector3, at_bone: String = "spine", at_point: Vector3 =
 		return
 	if not is_inside_tree():
 		return
+	if mounted_on != null:
+		dismount(false)
 	_punch_t = -1.0
+	rig.reset_posture()
+	posture = "stand"
+	assist_target = null
 	ragdoll_root = Node3D.new()
 	ragdoll_root.name = "Ragdoll"
 	ragdoll_root.top_level = true
@@ -1011,13 +1101,22 @@ func _getup_update(delta: float) -> void:
 # ------------------------------------------------------------------ voice
 
 func say(category: String, force: bool = false) -> void:
-	if kind == "dummy" or health.dead or not LINES.has(category):
+	if kind == "dummy" or kind == "mannequin" or health.dead or not LINES.has(category):
 		return
 	if not health.is_conscious():
 		return
 	if _say_cd > 0.0 and not force:
 		return
 	if force and _voice.playing and _voice_t >= 0.0 and _voice_t < 0.35:
+		return
+	# Recorded grunts and gasps for pain and shock; spoken lines stay synthesised with subtitles
+	if (category == "pain_small" or category == "pain_big") and randf() < 0.65 and NpcVoice.pain(self, category == "pain_big"):
+		_say_cd = randf_range(1.8, 3.5)
+		_show_caption("(groans in pain)")
+		return
+	if (category == "witness" or category == "dodge") and randf() < 0.5 and NpcVoice.startle(self):
+		_say_cd = randf_range(2.0, 4.0)
+		_show_caption("(gasps)")
 		return
 	var options: Array = LINES[category]
 	var pick: Array = options[randi() % options.size()]
@@ -1037,6 +1136,13 @@ func say(category: String, force: bool = false) -> void:
 		_subtitle.visible = true
 		_sub_t = float(res["dur"]) + 1.4
 
+func _show_caption(text: String) -> void:
+	if Settings.g("subtitles", true):
+		_subtitle.text = text
+		_subtitle.modulate = Color(0.85, 0.85, 0.85)
+		_subtitle.visible = true
+		_sub_t = 1.6
+
 # ------------------------------------------------------------------ player interactions
 
 func status_text() -> String:
@@ -1044,29 +1150,58 @@ func status_text() -> String:
 	var role := str({"passive": "Passive", "neutral": "Neutral", "hostile": "Hostile", "dummy": "Dummy"}.get(kind, ""))
 	if kind == "dummy":
 		return "Test dummy"
-	return "%s  ·  %s\n%s" % [npc_name, role, ", ".join(lines)]
+	return "%s  ·  %s\n%s" % [npc_name, role if kind != "mannequin" else "Mannequin", ", ".join(lines)]
 
 ## Context action from the player (interact button).
 func interact() -> String:
 	if kind == "dummy":
 		return ""
-	if health.dead:
-		return "%s isn't responding. Try a recovery injection." % npc_name
+	var pl := Game.player
+	var has_equipment := pl != null and ItemDB.get_def(str(pl.get("item"))).has("med")
+	if kind == "mannequin" or state == S.POSED or health.dead or state == S.REST or has_equipment:
+		Game.open_patient(self)
+		return ""
+	if state == S.ASSIST:
+		end_assist()
+		return "%s walks on alone" % npc_name
 	if state == S.RAGDOLL and health.is_conscious():
 		_still_t = 99.0
 		_down_t = 99.0
 		start_getup()
 		return "Helped %s up" % npc_name
 	if state == S.RAGDOLL:
-		return "%s is unconscious" % npc_name
+		Game.open_patient(self)
+		return ""
 	if kind == "hostile":
+		return ""
+	if health.severity() > 0.12 or mind.get_v("distress") > 30.0:
+		Game.open_patient(self)
 		return ""
 	fear = maxf(0.0, fear - 45.0)
 	has_threat = false
+	mind.reassure(40.0)
 	if state in [S.FLEE, S.SURRENDER, S.COWER]:
 		_set_state(S.IDLE)
 	say("calm", true)
 	return "Reassured %s" % npc_name
+
+## Short label for the interact button when aiming at this NPC.
+func interact_hint() -> String:
+	if kind == "dummy":
+		return ""
+	if kind == "mannequin" or state == S.POSED or health.dead:
+		return "Examine"
+	if state == S.ASSIST:
+		return "Let go"
+	if state == S.RAGDOLL:
+		return "Help up" if health.is_conscious() else "Examine"
+	if state == S.REST:
+		return "Examine"
+	if kind == "hostile":
+		return ""
+	if health.severity() > 0.12 or mind.get_v("distress") > 30.0:
+		return "Examine"
+	return "Reassure"
 
 ## Medical item used on this NPC by the player. Returns a message.
 func apply_medical(id: String) -> String:
@@ -1167,7 +1302,8 @@ func serialize() -> Dictionary:
 		if a.has(k) and a[k] is Color:
 			a[k] = (a[k] as Color).to_html(false)
 	var pos := body_position() - Vector3(0, 0.95, 0) if ragdoll_root else global_position
-	return {"kind": kind, "app": a, "pos": SaveSystem.a3(pos), "yaw": rotation.y, "health": health.serialize(), "down": ragdoll_root != null}
+	return {"kind": kind, "app": a, "pos": SaveSystem.a3(pos), "yaw": rotation.y, "health": health.serialize(), "down": ragdoll_root != null,
+		"posture": posture, "posed": state == S.POSED, "mind": mind.serialize(), "pose0": start_pose}
 
 static func app_from_json(a: Dictionary) -> Dictionary:
 	var out := a.duplicate()
@@ -1180,7 +1316,373 @@ func deserialize(d: Dictionary) -> void:
 	global_position = SaveSystem.v3(d.get("pos"), global_position) + Vector3(0, 0.05, 0)
 	rotation.y = float(d.get("yaw", 0.0))
 	health.deserialize(d.get("health", {}))
+	mind.deserialize(d.get("mind", {}))
+	start_pose = str(d.get("pose0", "stand"))
+	var saved_posture := str(d.get("posture", "stand"))
+	if kind == "mannequin" or (bool(d.get("posed", false)) and saved_posture != "stand"):
+		call_deferred("_restore_posed", saved_posture)
+		return
 	if health.dead:
 		call_deferred("_die")
 	elif d.get("down", false) or not health.is_conscious():
 		call_deferred("go_ragdoll", Vector3.ZERO)
+
+# ------------------------------------------------------------------ medical behaviour
+
+func _setup_mannequin() -> void:
+	health.patient.randomise_identity(app)
+	if start_preset != "":
+		MedScenario.apply_preset(health.patient, start_preset)
+		health.sync()
+	set_pose(start_pose if start_pose != "" else "stand")
+	_set_state(S.POSED)
+
+## Smooth, distance-aware simulation rate and the emotion model. Cheap: runs a few times a second.
+func _update_mind(delta: float) -> void:
+	if kind == "dummy":
+		return
+	_seek_cd -= delta
+	_comfort_cd -= delta
+	_breath_cd -= delta
+	# Simulation level of detail: far-away or asleep patients tick slowly
+	var pl := Game.player
+	var near := float(Settings.g("npc_sim_dist", 40.0))
+	var cx := int(Settings.g("med_complexity", 1))
+	var base: float = [0.25, 0.1, 0.05][clampi(cx, 0, 2)]
+	var iv: float = base
+	if pl:
+		var d := global_position.distance_to(pl.global_position)
+		if d > near:
+			iv = maxf(base, 0.5) * 3.0
+		elif d > near * 0.5:
+			iv = maxf(base, 0.2)
+	health.tick_interval = iv
+	_mind_t -= delta
+	if _mind_t > 0.0:
+		return
+	var dt := 0.3
+	_mind_t = dt
+	mind.update(dt, fear, health.patient, _treated_t > 0.0)
+	# distress sounds are rationed: occasional breaths, coughs and groans, never continuous
+	if _breath_cd <= 0.0 and health.is_conscious() and state != S.DEAD:
+		_breath_cd = randf_range(6.0, 12.0)
+		if mind.get_v("distress") > 40.0 or health.patient.spo2 < 92.0:
+			NpcVoice.breath(self)
+	# comfort a distressed neighbour
+	if _comfort_cd <= 0.0 and kind != "hostile" and health.is_conscious() and mind.get_v("calm") > 55.0 and not has_threat:
+		_comfort_cd = randf_range(6.0, 12.0)
+		for o in Game.npcs_root.get_children():
+			if o == self or not (o is Npc):
+				continue
+			var other := o as Npc
+			if other.kind == "dummy" or other.kind == "mannequin" or other.health.dead:
+				continue
+			if global_position.distance_to(other.global_position) < 4.5 and other.mind.get_v("distress") > 40.0 and other.health.is_conscious():
+				other.mind.reassure(30.0)
+				other.fear = maxf(0.0, other.fear - 12.0)
+				say("helping", true)
+				break
+
+## Medical states: rest after exertion or injury, seek help when hurt, walk with support.
+func _medical_state(player_dist: float) -> bool:
+	match state:
+		S.ASSIST:
+			if not is_instance_valid(assist_target) or not health.can_stand() or fear > 55.0 or not health.is_conscious():
+				end_assist()
+			return true
+		S.REST:
+			return _rest_logic()
+		S.SEEK:
+			return _seek_logic(player_dist)
+	if kind == "hostile" or kind == "mannequin" or not health.is_conscious() or (has_threat and fear > 30.0):
+		return false
+	if state != S.IDLE and state != S.WANDER:
+		return false
+	if not health.can_stand():
+		return false
+	var dist_v := mind.get_v("distress")
+	var fat := mind.get_v("fatigue")
+	if _seek_cd <= 0.0 and dist_v > 42.0 and mind.get_v("recovery") < 60.0:
+		_seek_cd = 25.0
+		var tgt := _find_aid()
+		if tgt:
+			_seek_to = tgt
+			_set_state(S.SEEK)
+			say("help", true)
+			return true
+	if fat > 62.0 or (dist_v > 38.0 and health.patient.mobility() < 0.5) or (dist_v > 60.0):
+		_start_rest()
+		return true
+	return false
+
+func _find_aid() -> Node3D:
+	var best: Node3D = null
+	var bd := 22.0
+	var pl := Game.player
+	if pl:
+		var d := global_position.distance_to(pl.global_position)
+		if d < bd:
+			bd = d
+			best = pl
+	for o in Game.npcs_root.get_children():
+		if o == self or not (o is Npc):
+			continue
+		var other := o as Npc
+		if other.kind in ["dummy", "mannequin", "hostile"] or other.health.dead or not other.health.is_conscious():
+			continue
+		var d2 := global_position.distance_to(other.global_position)
+		if d2 < bd * 0.7:
+			bd = d2
+			best = other
+	return best
+
+func _seek_logic(player_dist: float) -> bool:
+	if not health.is_conscious() or not health.can_stand() or fear > 55.0 or not is_instance_valid(_seek_to):
+		_set_state(S.IDLE)
+		return true
+	var d := global_position.distance_to(_seek_to.global_position)
+	if d < 2.2 and randf() < 0.04:
+		say("help")
+	if _treated_t > 0.0 or mind.get_v("distress") < 25.0:
+		_set_state(S.IDLE)
+	elif state_t > 22.0 or mind.get_v("fatigue") > 70.0:
+		_start_rest()
+	return true
+
+func _start_rest() -> void:
+	set_pose("sit_floor")
+	_rest_t = randf_range(12.0, 24.0)
+	_attempt_t = 0.0
+	_set_state(S.REST)
+	if randf() < 0.5:
+		say("weak")
+
+func _rest_logic() -> bool:
+	_rest_t -= get_physics_process_delta_time()
+	if _attempt_t > 0.0:
+		_attempt_t -= get_physics_process_delta_time()
+		if _attempt_t <= 0.0:
+			if health.can_stand() and health.patient.mobility() > 0.3:
+				_stand_from_rest()
+			else:
+				set_pose("sit_floor")
+				_rest_t = randf_range(10.0, 18.0)
+				say("weak")
+		return true
+	if fear > 55.0 or has_threat and fear > 35.0:
+		_stand_from_rest()
+		return true
+	if not health.can_stand():
+		_stand_from_rest()
+		return true
+	var calm_enough := mind.get_v("distress") < 28.0 and mind.get_v("fatigue") < 40.0
+	if _rest_t <= 0.0 and (calm_enough or state_t > 40.0):
+		# attempt to stand: kneel up first, then either stand or sit back down
+		set_pose("stand")
+		_attempt_t = 1.4
+	return true
+
+func _stand_from_rest() -> void:
+	for b in NpcRig.BONES:
+		_blend_from[b] = (rig.bones[b] as Node3D).global_transform
+	set_pose("stand")
+	rig.reset_posture()
+	_getup_mode = "idle"
+	_set_state(S.GETUP)
+
+func start_assist(who: Node3D) -> bool:
+	if not health.can_stand() or not health.is_conscious() or kind == "hostile" or kind == "mannequin":
+		return false
+	assist_target = who
+	_assist_side = "r" if randf() < 0.5 else "l"
+	if state == S.REST:
+		_stand_from_rest()
+	_set_state(S.ASSIST)
+	return true
+
+func end_assist() -> void:
+	assist_target = null
+	if state == S.ASSIST:
+		_set_state(S.IDLE)
+
+## Pose the body: stand, sit_floor, sit_chair, sit_up or lie.
+func set_pose(p: String) -> void:
+	posture = p
+	rig.posture = p
+	var lying := p == "lie" or p == "sit_up"
+	_apply_capsule(p != "stand")
+	if lying:
+		_apply_lying_shape()
+	elif _lie_shape:
+		capsule.rotation = Vector3.ZERO
+		_lie_shape = false
+		_apply_capsule(p != "stand")
+
+func _apply_lying_shape() -> void:
+	var hs := float(app.get("height", 1.0))
+	_cap_shape.radius = 0.2
+	_cap_shape.height = 1.7 * hs
+	capsule.rotation = Vector3(PI * 0.5, 0, 0)
+	capsule.position = Vector3(0, 0.2, 0.0)
+	_lie_shape = true
+
+func _posed_update(delta: float) -> void:
+	_posed_t += delta
+	var mode := "idle"
+	if mounted_on == null:
+		if not is_on_floor():
+			velocity.y -= Game.gravity * delta
+		velocity.x = 0.0
+		velocity.z = 0.0
+		move_and_slide()
+	_med_t -= delta
+	if _med_t <= 0.0:
+		_med_t = 0.35
+		rig.med = _rig_med()
+	rig.posture = posture
+	var breath := maxf(1.2, health.patient.rr / 60.0 * TAU * 0.9)
+	if health.patient.arrest:
+		breath = 0.0
+	rig.animate(mode, phase, 0.0, {"leg_l": false, "leg_r": false, "arm_l": false, "arm_r": false}, anim_t, breath, delta)
+	var e := "neutral"
+	if health.dead or health.patient.arrest:
+		e = "dead"
+	elif not health.is_conscious():
+		e = "unconscious"
+	elif health.pain > 45.0:
+		e = "pain"
+	elif health.blood < 55.0:
+		e = "weak"
+	elif _treated_t > 0.0:
+		e = "relief"
+	rig.set_expression(e)
+	# occasional complaints from awake patients
+	if kind != "mannequin" and health.is_conscious() and _say_cd <= 0.0 and randf() < 0.01:
+		if health.pain > 40.0:
+			say("pain_small")
+		elif health.blood < 60.0:
+			say("weak")
+	# a recovered patient gets up on their own (never a mannequin, never while strapped on a bed)
+	if kind != "mannequin" and mounted_on == null and posture != "stand" and health.is_conscious() and _posed_t > 6.0:
+		if health.can_stand() and health.patient.mobility() > 0.45 and mind.get_v("distress") < 30.0:
+			_stand_from_rest()
+	if rig and _lod < 2:
+		rig.update_face(delta, _speaking_level())
+
+## Lay the NPC on, or seat them in, a bed / stretcher / wheelchair / chair. `offset` is the node
+## origin in the prop's local space (the pelvis rests there).
+func mount(prop: Node3D, offset: Vector3, new_posture: String) -> void:
+	if ragdoll_root != null:
+		return
+	if mounted_on != null:
+		dismount(false)
+	mounted_on = prop
+	assist_target = null
+	reparent(prop, false)
+	transform = Transform3D(Basis.IDENTITY, offset)
+	velocity = Vector3.ZERO
+	capsule.set_deferred("disabled", true)
+	collision_layer = 0
+	collision_mask = 0
+	set_pose(new_posture)
+	_posed_t = 0.0
+	_set_state(S.POSED)
+
+## Help the NPC off. `stand` puts them back on their feet if they can; otherwise they sit.
+func dismount(place: bool = true) -> void:
+	if mounted_on == null:
+		return
+	var prop := mounted_on
+	mounted_on = null
+	var xf := global_transform
+	reparent(Game.npcs_root, false)
+	global_transform = xf
+	collision_layer = Layers.NPC
+	collision_mask = Layers.CHAR_WORLD | Layers.PROP | Layers.NPC | Layers.PLAYER
+	capsule.set_deferred("disabled", false)
+	if place and is_instance_valid(prop):
+		var side: Vector3 = prop.global_basis.x * 0.95
+		var from := prop.global_position + side + Vector3(0, 1.5, 0)
+		var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -4.0, 0), Layers.WORLD_ALL)
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		global_position = hit["position"] + Vector3(0, 0.03, 0) if not hit.is_empty() else prop.global_position + side
+		rig.reset_posture()
+		posture = "stand"
+		rig.posture = "stand"
+		if health.can_stand() and health.is_conscious():
+			set_pose("stand")
+			_set_state(S.IDLE)
+		else:
+			set_pose("sit_floor")
+			_rest_t = 20.0
+			_set_state(S.REST)
+	else:
+		rig.reset_posture()
+		set_pose("stand")
+
+## Medical pose modifiers for the rig, derived from the Patient.
+func _rig_med() -> Dictionary:
+	var p := health.patient
+	var d := {}
+	d["func"] = {"arm_l": p.arm_function("l"), "arm_r": p.arm_function("r"), "leg_l": p.weight_bearing("l"), "leg_r": p.weight_bearing("r")}
+	d["rom"] = {"head": p.joint_rom("neck"), "spine": p.joint_rom("lumbar"), "upper_arm_l": p.joint_rom("shoulder_l"), "upper_arm_r": p.joint_rom("shoulder_r"),
+		"lower_arm_l": p.joint_rom("elbow_l"), "lower_arm_r": p.joint_rom("elbow_r"), "thigh_l": p.joint_rom("hip_l"), "thigh_r": p.joint_rom("hip_r"),
+		"shin_l": p.joint_rom("knee_l"), "shin_r": p.joint_rom("knee_r")}
+	d["splint"] = {"arm_l": p.splint.get("arm_l_u", false) or p.splint.get("arm_l_f", false), "arm_r": p.splint.get("arm_r_u", false) or p.splint.get("arm_r_f", false),
+		"leg_l": p.splint.get("leg_l_u", false) or p.splint.get("leg_l_l", false), "leg_r": p.splint.get("leg_r_u", false) or p.splint.get("leg_r_l", false)}
+	d["collar"] = p.collar
+	d["sway"] = clampf((1.0 - p.balance()) * 1.4, 0.0, 1.0)
+	var guard := 0.0
+	for r in ["thorax", "abdomen", "pelvis"]:
+		guard = maxf(guard, 1.0 - p.region_condition(r))
+	d["hunch"] = clampf(guard * 1.2 + p.pain / 200.0, 0.0, 1.0) * (1.0 - p.analgesia * 0.6)
+	d["support"] = _assist_side if state == S.ASSIST else ""
+	return d
+
+func _restore_posed(p: String) -> void:
+	set_pose(p)
+	_set_state(S.POSED)
+	mounted_on = null
+	# if a bed / stretcher / chair is right underneath, climb back on it
+	var best: Node3D = null
+	var bd := 0.8
+	for n in get_tree().get_nodes_in_group("med_seat"):
+		var d := (n as Node3D).global_position.distance_to(global_position + Vector3(0, 0.3, 0))
+		if d < bd and n.has_method("mount_patient") and n.get("occupant") == null:
+			bd = d
+			best = n
+	if best:
+		best.call("mount_patient", self)
+
+## Leave the ragdoll in place (no get-up animation) so the NPC can be laid on a bed or chair.
+func settle_from_ragdoll() -> void:
+	if ragdoll_root == null:
+		return
+	var pelvis_pos := (parts["pelvis"] as Node3D).global_position
+	for b in NpcRig.BONES:
+		var v: Node3D = rig.vis[b]
+		v.reparent(rig.bones[b], false)
+		v.transform = Transform3D.IDENTITY
+	ragdoll_root.queue_free()
+	ragdoll_root = null
+	parts.clear()
+	global_position = Vector3(pelvis_pos.x, pelvis_pos.y - 0.9, pelvis_pos.z)
+	velocity = Vector3.ZERO
+	capsule.set_deferred("disabled", false)
+	rig.reset_posture()
+	rig.snap_to_targets()
+
+## Call after a diagnostic or treatment changed the patient (revival, wake-up, relief).
+func after_med_action(result: Dictionary) -> void:
+	health.sync()
+	if not result.get("ok", false):
+		return
+	_treated_t = 4.0
+	mind.reassure(15.0)
+	fear = maxf(0.0, fear - 8.0)
+	if state == S.DEAD and not health.dead:
+		_set_state(S.POSED if (mounted_on != null or posture != "stand") else S.RAGDOLL)
+		rig.set_expression("unconscious")
+		_down_t = 0.0
+	if health.is_conscious() and randf() < 0.3:
+		say("thanks", true)

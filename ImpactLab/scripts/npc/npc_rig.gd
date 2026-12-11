@@ -41,6 +41,12 @@ var _brow_y := 0.0
 var _mouth_w := 1.0
 var _mouth_base := 0.0
 var flinch := Vector3.ZERO
+## Medical modifiers set by the NPC from its Patient: {"func": {arm_l, arm_r, leg_l, leg_r}, "rom": {bone: 0..1},
+## "splint": {arm_l, arm_r, leg_l, leg_r}, "collar": bool, "sway": 0..1, "hunch": 0..1, "support": "l"/"r"/""}
+var med: Dictionary = {}
+## stand, sit_floor, sit_chair, sit_up, lie. Smoothly blended; lie/sit_up tilt the whole rig.
+var posture := "stand"
+var _tilt := 0.0
 
 func build(app: Dictionary, owner_npc: Node = null) -> void:
 	is_dummy = app.get("dummy", false)
@@ -302,6 +308,8 @@ func animate(mode: String, phase: float, speed: float, inj: Dictionary, t: float
 			# idle with subtle weight shift
 			targets["spine"] = Vector3(0, sin(t * 0.4) * 0.04, sin(t * 0.3) * 0.02)
 			targets["head"] = Vector3(sin(t * 0.25) * 0.05, sin(t * 0.17) * 0.25, 0)
+	_apply_posture(sw, t)
+	_apply_med(mode, sw, t)
 	# Fractured arms hang and swing loosely; fractured legs stay straighter
 	for side in ["l", "r"]:
 		if inj.get("arm_" + side, false) and mode != "crawl":
@@ -323,6 +331,120 @@ func animate(mode: String, phase: float, speed: float, inj: Dictionary, t: float
 		n.rotation = n.rotation.lerp(targets[b], k)
 	pelvis_offset = pelvis_offset.lerp(_pelvis_offset_target, k)
 	(bones["pelvis"] as Node3D).position = rest["pelvis"] + pelvis_offset
+	_update_tilt(delta)
+
+## Whole-body tilt for lying and propped-up postures. The pelvis stays at the node origin
+## (raised by the body's thickness) so the body rests on whatever surface the NPC is mounted on.
+func _update_tilt(delta: float) -> void:
+	var goal := 0.0
+	match posture:
+		"lie": goal = PI * 0.5
+		"sit_up": goal = 1.08
+	_tilt = move_toward(_tilt, goal, delta * 2.2)
+	if absf(_tilt) < 0.0005:
+		rotation.x = 0.0
+		position = Vector3.ZERO
+		return
+	var p := rest["pelvis"].y as float
+	rotation.x = _tilt
+	var thick := 0.13 * sin(_tilt)
+	position = Vector3(0, thick + p, 0) - Basis(Vector3.RIGHT, _tilt) * Vector3(0, p, 0)
+
+## Immediately return to the upright frame (before a ragdoll or get-up blend).
+func reset_posture() -> void:
+	posture = "stand"
+	_tilt = 0.0
+	rotation.x = 0.0
+	position = Vector3.ZERO
+
+func _apply_posture(sw: float, t: float) -> void:
+	match posture:
+		"sit_floor":
+			_pelvis_offset_target = Vector3(0, -(rest["pelvis"].y as float) + 0.14, 0.0)
+			targets["thigh_l"] = Vector3(1.5, 0, -0.14); targets["thigh_r"] = Vector3(1.5, 0, 0.14)
+			targets["shin_l"] = Vector3(-0.12, 0, 0); targets["shin_r"] = Vector3(-0.12, 0, 0)
+			targets["spine"] = Vector3(-0.22, 0, 0)
+			targets["head"] = Vector3(0.1, sin(t * 0.3) * 0.2, 0)
+			targets["upper_arm_l"] = Vector3(0.7, 0, -0.18); targets["upper_arm_r"] = Vector3(0.7, 0, 0.18)
+			targets["lower_arm_l"] = Vector3(0.7, 0, 0); targets["lower_arm_r"] = Vector3(0.7, 0, 0)
+		"sit_chair":
+			_pelvis_offset_target = Vector3(0, -(rest["pelvis"].y as float) + 0.47 * hs, 0.0)
+			targets["thigh_l"] = Vector3(1.55, 0, -0.08); targets["thigh_r"] = Vector3(1.55, 0, 0.08)
+			targets["shin_l"] = Vector3(-1.5, 0, 0); targets["shin_r"] = Vector3(-1.5, 0, 0)
+			targets["spine"] = Vector3(-0.06, 0, 0)
+			targets["upper_arm_l"] = Vector3(0.5, 0, -0.12); targets["upper_arm_r"] = Vector3(0.5, 0, 0.12)
+			targets["lower_arm_l"] = Vector3(1.3, 0, 0); targets["lower_arm_r"] = Vector3(1.3, 0, 0)
+		"sit_up":
+			targets["thigh_l"] = Vector3(0.18, 0, -0.08); targets["thigh_r"] = Vector3(0.18, 0, 0.08)
+			targets["shin_l"] = Vector3(-0.1, 0, 0); targets["shin_r"] = Vector3(-0.1, 0, 0)
+			targets["head"] = Vector3(-0.1, 0, 0)
+			targets["upper_arm_l"] = Vector3(0.1, 0, -0.14); targets["upper_arm_r"] = Vector3(0.1, 0, 0.14)
+		"lie":
+			targets["thigh_l"] = Vector3(0.0, 0, -0.1); targets["thigh_r"] = Vector3(0.0, 0, 0.1)
+			targets["shin_l"] = Vector3(0.0, 0, 0); targets["shin_r"] = Vector3(0.0, 0, 0)
+			targets["spine"] = Vector3(0, 0, 0)
+			targets["head"] = Vector3(0, sin(t * 0.15) * 0.05, 0)
+			targets["upper_arm_l"] = Vector3(0.0, 0, -0.16); targets["upper_arm_r"] = Vector3(0.0, 0, 0.16)
+			targets["lower_arm_l"] = Vector3(0.06, 0, 0); targets["lower_arm_r"] = Vector3(0.06, 0, 0)
+
+## Patient-driven pose changes: weak or paralysed limbs hang, splinted limbs stay straight,
+## stiff joints are clamped to their remaining range, a collar stiffens the neck, poor balance
+## sways and pain makes the trunk hunch. Only active when the NPC has injuries to show.
+func _apply_med(mode: String, sw: float, t: float) -> void:
+	if med.is_empty():
+		return
+	var fn: Dictionary = med.get("func", {})
+	var moving := mode in ["walk", "run", "limp"]
+	for s in ["l", "r"]:
+		var af := float(fn.get("arm_" + s, 1.0))
+		if af < 0.97 and mode != "crawl":
+			var hang_u := Vector3(sin(t * 0.8 + (0.0 if s == "l" else 1.7)) * 0.03, 0, -0.1 if s == "l" else 0.1)
+			targets["upper_arm_" + s] = hang_u.lerp(targets["upper_arm_" + s], af)
+			targets["lower_arm_" + s] = Vector3(0.1, 0, 0).lerp(targets["lower_arm_" + s], af)
+		var lf := float(fn.get("leg_" + s, 1.0))
+		if moving and lf < 0.97:
+			var th: Vector3 = targets["thigh_" + s]
+			targets["thigh_" + s] = Vector3(th.x * lerpf(0.3, 1.0, lf), th.y, th.z)
+		var sp: Dictionary = med.get("splint", {})
+		if sp.get("arm_" + s, false) and mode != "crawl":
+			targets["upper_arm_" + s] = Vector3(0.3, 0, -0.2 if s == "l" else 0.2)
+			targets["lower_arm_" + s] = Vector3(1.35, 0, 0)          # forearm held across the body in a sling
+		if sp.get("leg_" + s, false):
+			var th2: Vector3 = targets["thigh_" + s]
+			targets["thigh_" + s] = Vector3(th2.x * 0.5, th2.y, th2.z)
+			targets["shin_" + s] = Vector3(-0.03, 0, 0)               # splinted leg stays straight
+	var support := str(med.get("support", ""))
+	if support != "":
+		# arm over the helper's shoulder
+		targets["upper_arm_" + support] = Vector3(0.2, 0, 1.45 if support == "r" else -1.45)
+		targets["lower_arm_" + support] = Vector3(0.9, 0, 0)
+	if bool(med.get("collar", false)):
+		var h: Vector3 = targets["head"]
+		targets["head"] = h * 0.15
+	var hunch := float(med.get("hunch", 0.0))
+	if hunch > 0.02 and posture == "stand":
+		targets["spine"] += Vector3(-0.38 * hunch, 0, 0)
+		targets["head"] += Vector3(0.15 * hunch, 0, 0)
+		targets["upper_arm_l"] += Vector3(0.35 * hunch, 0, 0.25 * hunch)
+		targets["upper_arm_r"] += Vector3(0.35 * hunch, 0, -0.25 * hunch)
+	var sway := float(med.get("sway", 0.0))
+	if sway > 0.03 and posture == "stand":
+		targets["spine"] += Vector3(0, 0, sin(t * 1.3) * 0.14 * sway)
+		targets["pelvis"] += Vector3(0, 0, sin(t * 1.3 + 0.8) * 0.07 * sway)
+		targets["head"] += Vector3(sin(t * 0.9) * 0.08 * sway, 0, 0)
+	# joint range of motion: only clamp joints that have lost range, so normal animation is untouched
+	var rom: Dictionary = med.get("rom", {})
+	for b in rom:
+		var f := float(rom[b])
+		if f >= 0.98 or not AnatomyDB.BONE_LIMITS.has(b):
+			continue
+		var lim: Array = AnatomyDB.BONE_LIMITS[b]
+		var tv: Vector3 = targets[b]
+		for ax in 3:
+			var l: Vector2 = lim[ax]
+			var c: float = clampf(tv[ax], l.x * f, l.y * f)
+			tv[ax] = c
+		targets[b] = tv
 
 ## Instantly apply targets (used when blending out of ragdoll).
 func snap_to_targets() -> void:

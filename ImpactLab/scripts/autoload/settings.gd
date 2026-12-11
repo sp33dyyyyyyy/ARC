@@ -16,17 +16,21 @@ const VERSION := 3
 const PRESETS := {
 	"low": {"render_scale": 0.6, "shadows": 0, "aa": 0, "max_npcs": 6, "max_decals": 120, "physics_quality": 0,
 		"target_fps": 30, "lod_bias": 0.6, "particles": 0, "occlusion": true, "texture_quality": 1,
-		"ambient_particles": false, "bloom": false, "fog": false, "max_lights": 2, "max_debris": 40},
+		"ambient_particles": false, "bloom": false, "fog": false, "max_lights": 2, "max_debris": 40,
+		"med_complexity": 0, "anat_quality": 0, "npc_sim_dist": 25.0, "injury_detail": 0.6},
 	"medium": {"render_scale": 0.8, "shadows": 1, "aa": 1, "max_npcs": 10, "max_decals": 250, "physics_quality": 1,
 		"target_fps": 60, "lod_bias": 1.0, "particles": 1, "occlusion": true, "texture_quality": 2,
-		"ambient_particles": true, "bloom": false, "fog": true, "max_lights": 4, "max_debris": 80},
+		"ambient_particles": true, "bloom": false, "fog": true, "max_lights": 4, "max_debris": 80,
+		"med_complexity": 1, "anat_quality": 1, "npc_sim_dist": 40.0, "injury_detail": 1.0},
 	"high": {"render_scale": 1.0, "shadows": 2, "aa": 2, "max_npcs": 16, "max_decals": 500, "physics_quality": 2,
 		"target_fps": 60, "lod_bias": 1.5, "particles": 2, "occlusion": true, "texture_quality": 2,
-		"ambient_particles": true, "bloom": true, "fog": true, "max_lights": 8, "max_debris": 160},
+		"ambient_particles": true, "bloom": true, "fog": true, "max_lights": 8, "max_debris": 160,
+		"med_complexity": 2, "anat_quality": 2, "npc_sim_dist": 70.0, "injury_detail": 1.0},
 }
 
 const GRAPHICS_KEYS := ["render_scale", "shadows", "aa", "max_npcs", "max_decals", "physics_quality", "target_fps",
-	"lod_bias", "particles", "occlusion", "texture_quality", "ambient_particles", "bloom", "fog", "max_lights", "max_debris"]
+	"lod_bias", "particles", "occlusion", "texture_quality", "ambient_particles", "bloom", "fog", "max_lights", "max_debris",
+	"med_complexity", "anat_quality", "npc_sim_dist", "injury_detail"]
 
 var data := {
 	"version": VERSION,
@@ -92,7 +96,17 @@ var data := {
 	"vol_voices": 1.0,
 	"vol_ambient": 0.5,
 	"vol_ui": 0.7,
+	"vol_medical": 0.9,
 	"reverb": true,
+	# --- medical simulation
+	"med_complexity": 1,     # 0 simple (slow patient ticks), 1 normal, 2 full
+	"anat_quality": 1,       # inspection mesh detail: 0 low, 1 medium, 2 high
+	"npc_sim_dist": 40.0,    # patients further than this get a slow simulation tick
+	"injury_detail": 1.0,    # visual intensity of bruising, swelling and dressings
+	"show_wounds": true,     # surface wounds; blood amount is a separate setting
+	"recovery_speed": 1.0,   # multiplier on healing time
+	"pause_progression": false,
+	"med_disclaimer": true,
 	# --- sandbox (remembered between sessions)
 	"time_of_day": 14.0,
 	"indoor_light": 1.0,
@@ -162,10 +176,12 @@ func apply() -> void:
 	Engine.physics_ticks_per_second = 30 if pq == 0 else 60
 	Engine.max_physics_steps_per_frame = 3 if pq == 0 else 4
 	apply_audio()
+	Patient.paused = bool(data.get("pause_progression", false))
+	Patient.heal_scale = 4000.0 * float(data.get("recovery_speed", 1.0))
 	changed.emit()
 
 func apply_audio() -> void:
-	var map := {"Master": "vol_master", "SFX": "vol_sfx", "Weapons": "vol_weapons", "Voices": "vol_voices", "Ambient": "vol_ambient", "UI": "vol_ui"}
+	var map := {"Master": "vol_master", "SFX": "vol_sfx", "Weapons": "vol_weapons", "Voices": "vol_voices", "Ambient": "vol_ambient", "UI": "vol_ui", "Medical": "vol_medical"}
 	for bus in map:
 		var idx := AudioServer.get_bus_index(bus)
 		if idx >= 0:

@@ -8,6 +8,7 @@ signal frozen_changed(frozen: bool)
 signal hotbar_changed
 signal ui_state_changed(blocking: bool)
 signal undo_changed
+signal reading(result: Dictionary)    # a diagnostic reading / treatment result to show on the HUD
 
 const DEFAULT_GRAVITY := 9.81
 const KILL_Y := -40.0
@@ -24,6 +25,8 @@ var fx: Fx
 var hud: Hud
 var placement: Placement
 var thumbs: Thumbs
+var med_ui: Control             # MedPanel (patient chart, imaging, equipment picker)
+var last_patient: Npc = null    # most recently examined patient (monitors and devices link to it)
 var world_shot: Image          # last gameplay frame (thumbnail source for saves), taken before a menu opens
 
 var gravity := DEFAULT_GRAVITY
@@ -141,16 +144,32 @@ func spawn(id: String, xf: Transform3D, record_undo: bool = true) -> Node3D:
 			if npc_count() >= int(Settings.g("max_npcs", 10)):
 				toast.emit("NPC limit reached (%d). Raise it in Settings > Performance." % int(Settings.g("max_npcs", 10)))
 				return null
-			node = Npc.create(def.get("npc_kind", "neutral"))
+			var nn := Npc.create(def.get("npc_kind", "neutral"))
+			nn.start_pose = str(def.get("pose", "stand"))
+			nn.start_preset = str(def.get("preset", ""))
+			node = nn
 			npcs_root.add_child(node)
 			node.global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin)
 			npc_count_changed.emit(npc_count())
+		"scenario":
+			node = MedScenario.spawn(id, xf)
+			Sfx.play3d("spawn", xf.origin, -8.0)
+			return node
 		_:
 			return null
 	if record_undo and node:
 		record_spawn(node)
 	Sfx.play3d("spawn", xf.origin, -8.0)
 	return node
+
+func show_reading(result: Dictionary) -> void:
+	reading.emit(result)
+
+## Opens the patient chart for an NPC (no-op until the UI exists, e.g. in headless tests).
+func open_patient(npc: Npc) -> void:
+	last_patient = npc
+	if med_ui and med_ui.has_method("open_patient"):
+		med_ui.call("open_patient", npc)
 
 func push_ui(owner_: Object) -> void:
 	var was := ui_blocking

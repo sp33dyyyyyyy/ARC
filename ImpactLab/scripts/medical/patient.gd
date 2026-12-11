@@ -48,6 +48,7 @@ var wounds: Array = []               # [{region,depth,rate,kind,size,dressed,hea
 var dressing: Dictionary = {}        # region -> {"type": String, "t": float}
 var splint: Dictionary = {}          # region -> true
 var collar := false
+var aid := false                      # walking aid (crutches / frame) in use
 var fragments: Array = []            # retained bullet fragments [{"region": String}]
 var internal: Dictionary = {}        # region -> internal bleeding ml/min
 var pneumo := {"l": 0.0, "r": 0.0}
@@ -900,6 +901,8 @@ func mobility() -> float:
 	if weight_bearing("l") < 0.05 and weight_bearing("r") < 0.05:
 		return 0.0
 	m = minf(1.0, m + 0.15) * lerpf(0.5, 1.0, balance())
+	if aid:
+		m = minf(1.0, m + 0.22)
 	return clampf(m, 0.0, 1.0)
 
 func can_stand() -> bool:
@@ -1252,6 +1255,7 @@ func fully_heal() -> void:
 	splint.clear()
 	dressing.clear()
 	collar = false
+	aid = false
 	oxygen_flow = 0.0
 	iv_active = false
 	iv_ml = 0.0
@@ -1300,7 +1304,7 @@ func serialize() -> Dictionary:
 		w2.append(w.duplicate())
 	return {"v": 1, "name": patient_name, "age": age, "sex": sex, "h": height_cm, "w": weight_kg,
 		"integ": integ.duplicate(), "frac": fr, "disloc": disloc.duplicate(), "bruise": bruise.duplicate(), "swell": swell.duplicate(),
-		"wounds": w2, "dressing": dressing.duplicate(true), "splint": splint.duplicate(), "collar": collar, "frag": fragments.duplicate(true),
+		"wounds": w2, "dressing": dressing.duplicate(true), "splint": splint.duplicate(), "collar": collar, "aid": aid, "frag": fragments.duplicate(true),
 		"internal": internal.duplicate(), "pneumo": pneumo.duplicate(), "tamp": tamponade, "wid": _wound_id,
 		"tone": tone.duplicate(), "fatigue": fatigue.duplicate(), "str": strength_cap.duplicate(), "stiff": stiffness.duplicate(), "numb": numb.duplicate(),
 		"blood": blood_ml, "blood0": blood_ml0, "hr": hr, "sbp": sbp, "dbp": dbp, "rr": rr, "spo2": spo2, "temp": temp, "rhythm": rhythm,
@@ -1336,6 +1340,7 @@ func deserialize(d: Dictionary) -> void:
 	dressing = (d.get("dressing", {}) as Dictionary).duplicate(true)
 	splint = (d.get("splint", {}) as Dictionary).duplicate()
 	collar = bool(d.get("collar", false))
+	aid = bool(d.get("aid", false))
 	fragments = (d.get("frag", []) as Array).duplicate(true)
 	internal = (d.get("internal", {}) as Dictionary).duplicate()
 	pneumo = (d.get("pneumo", {"l": 0.0, "r": 0.0}) as Dictionary).duplicate()

@@ -1,0 +1,103 @@
+class_name MedItems
+extends RefCounted
+## Catalogue of the medical sandbox content: deployable devices, hospital furniture, patient
+## transport, rehabilitation equipment, anatomical models, training mannequins and scenarios.
+## Handheld equipment lives in MedActions.EQUIPMENT. Both are merged into ItemDB.
+##
+## "device" selects the behaviour and procedural model in MedDevice. "box"/"cyl" is the
+## physics shape (metres, centred). Every model is built from code (no imported assets).
+
+const ITEMS := {
+	# ------------------------------------------------------------ diagnostic devices
+	"patient_monitor": {"name": "Patient monitor", "category": "diagnostics", "kind": "prop", "device": "monitor", "mass": 22.0, "surface": "metal",
+		"box": Vector3(0.55, 1.55, 0.55), "desc": "Bedside monitor on a stand. Shows ECG, SpO2, blood pressure and respiration of the nearest patient."},
+	"ecg_station": {"name": "ECG station", "category": "diagnostics", "kind": "prop", "device": "ecg", "mass": 18.0, "surface": "metal",
+		"box": Vector3(0.5, 1.2, 0.5), "desc": "Use it for a rhythm report on the nearest patient. Large live trace."},
+	"xray_machine": {"name": "X-ray machine", "category": "diagnostics", "kind": "prop", "device": "xray", "mass": 140.0, "surface": "metal",
+		"box": Vector3(1.1, 2.1, 1.1), "desc": "Mobile radiography unit. Use it to open the imaging view for the nearest patient."},
+	"ultrasound_cart": {"name": "Ultrasound cart", "category": "diagnostics", "kind": "prop", "device": "us_cart", "mass": 40.0, "surface": "metal",
+		"box": Vector3(0.6, 1.35, 0.75), "desc": "Scans chest and abdomen of the nearest patient."},
+	"defib_cart": {"name": "Defibrillator cart", "category": "diagnostics", "kind": "prop", "device": "defib", "mass": 28.0, "surface": "metal",
+		"box": Vector3(0.55, 1.0, 0.5), "desc": "Analyses the rhythm of the nearest patient and shocks ventricular fibrillation."},
+	# ------------------------------------------------------------ supplies
+	"medical_bag": {"name": "Medical bag", "category": "supplies", "kind": "prop", "device": "bag", "mass": 5.0, "surface": "plastic",
+		"box": Vector3(0.5, 0.3, 0.25), "desc": "Pick equipment for your hotbar."},
+	"supply_trolley": {"name": "Supply trolley", "category": "supplies", "kind": "prop", "device": "bag", "mass": 32.0, "surface": "metal",
+		"box": Vector3(0.8, 0.95, 0.5), "desc": "Wheeled trolley with medical supplies. Pick equipment for your hotbar."},
+	"iv_stand": {"name": "IV stand", "category": "supplies", "kind": "prop", "device": "iv", "mass": 9.0, "surface": "metal",
+		"box": Vector3(0.6, 1.95, 0.6), "desc": "Starts an IV drip on the nearest patient."},
+	"oxygen_cylinder": {"name": "Oxygen cylinder", "category": "supplies", "kind": "prop", "device": "oxygen", "mass": 14.0, "surface": "metal",
+		"cyl": [0.1, 0.95], "desc": "Fits or removes an oxygen mask on the nearest patient."},
+	# ------------------------------------------------------------ furniture
+	"hospital_bed": {"name": "Hospital bed", "category": "furniture", "kind": "prop", "device": "bed", "mass": 90.0, "surface": "metal",
+		"box": Vector3(0.95, 0.95, 2.1), "seat": "lie", "desc": "Adjustable bed. Use it to lay the nearest patient down or help them off."},
+	"exam_couch": {"name": "Examination couch", "category": "furniture", "kind": "prop", "device": "couch", "mass": 60.0, "surface": "metal",
+		"box": Vector3(0.7, 0.8, 1.95), "seat": "sit_up", "desc": "Padded couch with a raised back. Patients sit up on it."},
+	"operating_table": {"name": "Operating table", "category": "furniture", "kind": "prop", "device": "table", "mass": 110.0, "surface": "metal",
+		"box": Vector3(0.7, 1.0, 2.0), "seat": "lie", "desc": "Surgical table with a lamp."},
+	"bedside_cabinet": {"name": "Bedside cabinet", "category": "furniture", "kind": "prop", "device": "cabinet_small", "mass": 18.0, "surface": "metal",
+		"box": Vector3(0.5, 0.75, 0.45), "desc": "Small cabinet."},
+	"medical_cabinet": {"name": "Supply cabinet", "category": "furniture", "kind": "prop", "device": "bag", "mass": 70.0, "surface": "metal",
+		"box": Vector3(0.9, 1.85, 0.42), "desc": "Glass-fronted cabinet. Pick equipment for your hotbar."},
+	"privacy_screen": {"name": "Privacy screen", "category": "furniture", "kind": "prop", "device": "screen", "mass": 14.0, "surface": "metal",
+		"box": Vector3(1.8, 1.75, 0.08), "desc": "Folding curtain screen."},
+	"waiting_chair": {"name": "Waiting chair", "category": "furniture", "kind": "prop", "device": "chair", "mass": 7.0, "surface": "plastic",
+		"box": Vector3(0.5, 0.85, 0.5), "seat": "sit_chair", "desc": "Plastic chair. Patients can sit on it."},
+	# ------------------------------------------------------------ patient transport
+	"stretcher": {"name": "Stretcher", "category": "transport", "kind": "prop", "device": "stretcher", "mass": 40.0, "surface": "metal",
+		"box": Vector3(0.65, 0.85, 1.95), "seat": "lie", "desc": "Light stretcher. Use it to lay a patient on it, then carry it with the physics tool."},
+	"wheelchair": {"name": "Wheelchair", "category": "transport", "kind": "prop", "device": "wheelchair", "mass": 16.0, "surface": "metal",
+		"box": Vector3(0.62, 0.95, 0.95), "seat": "sit_chair", "desc": "Seat a patient who cannot walk."},
+	"crutches": {"name": "Crutches", "category": "transport", "kind": "prop", "device": "crutches", "mass": 2.0, "surface": "metal",
+		"box": Vector3(0.3, 1.2, 0.2), "desc": "Lets a patient with one injured leg walk with support."},
+	"walker_frame": {"name": "Walking frame", "category": "transport", "kind": "prop", "device": "walker", "mass": 6.0, "surface": "metal",
+		"box": Vector3(0.6, 0.85, 0.5), "desc": "Walking aid for rehabilitation."},
+	# ------------------------------------------------------------ rehabilitation
+	"parallel_bars": {"name": "Parallel bars", "category": "rehab", "kind": "prop", "device": "rehab", "mass": 60.0, "surface": "metal",
+		"box": Vector3(0.9, 0.95, 3.0), "desc": "Walking rehabilitation. Use it to start a leg exercise session for the nearest patient."},
+	"exercise_mat": {"name": "Exercise mat", "category": "rehab", "kind": "prop", "device": "rehab", "mass": 4.0, "surface": "plastic",
+		"box": Vector3(0.9, 0.05, 1.9), "desc": "Floor exercises. Use it to start a rehabilitation session."},
+	"balance_board": {"name": "Balance board", "category": "rehab", "kind": "prop", "device": "rehab", "mass": 5.0, "surface": "plastic",
+		"box": Vector3(0.6, 0.12, 0.6), "desc": "Balance training for the nearest patient."},
+	# ------------------------------------------------------------ anatomical models
+	"anat_skeleton": {"name": "Skeleton model", "category": "anatomy", "kind": "prop", "device": "anatomy", "view": "skeletal", "mass": 20.0, "surface": "plastic",
+		"box": Vector3(0.7, 1.9, 0.6), "desc": "Teaching skeleton on a stand. Use it for the structure list."},
+	"anat_muscle": {"name": "Muscle model", "category": "anatomy", "kind": "prop", "device": "anatomy", "view": "muscular", "mass": 20.0, "surface": "plastic",
+		"box": Vector3(0.7, 1.9, 0.6), "desc": "Muscles and tendons over the skeleton."},
+	"anat_nerve": {"name": "Nervous system model", "category": "anatomy", "kind": "prop", "device": "anatomy", "view": "nervous", "mass": 20.0, "surface": "plastic",
+		"box": Vector3(0.7, 1.9, 0.6), "desc": "Brain, spinal cord and peripheral nerves."},
+	"anat_vessel": {"name": "Circulatory model", "category": "anatomy", "kind": "prop", "device": "anatomy", "view": "circulatory", "mass": 20.0, "surface": "plastic",
+		"box": Vector3(0.7, 1.9, 0.6), "desc": "Heart, arteries and veins."},
+	"anat_organ": {"name": "Organ model", "category": "anatomy", "kind": "prop", "device": "anatomy", "view": "organs", "mass": 20.0, "surface": "plastic",
+		"box": Vector3(0.7, 1.9, 0.6), "desc": "Brain, lungs, heart, liver, kidneys and bowel."},
+	"anat_joint": {"name": "Joint and ligament model", "category": "anatomy", "kind": "prop", "device": "anatomy", "view": "joints", "mass": 20.0, "surface": "plastic",
+		"box": Vector3(0.7, 1.9, 0.6), "desc": "Joints, ligaments and bones."},
+	"anat_full": {"name": "Combined anatomy model", "category": "anatomy", "kind": "prop", "device": "anatomy", "view": "combined", "mass": 24.0, "surface": "plastic",
+		"box": Vector3(0.7, 1.9, 0.6), "desc": "All systems in one model."},
+	# ------------------------------------------------------------ mannequins (patients without AI)
+	"mannequin_standing": {"name": "Mannequin (standing)", "category": "mannequins", "kind": "npc", "npc_kind": "mannequin", "pose": "stand",
+		"desc": "Training patient. Full anatomy simulation, no AI. Configure it in the patient panel."},
+	"mannequin_seated": {"name": "Mannequin (seated)", "category": "mannequins", "kind": "npc", "npc_kind": "mannequin", "pose": "sit_floor",
+		"desc": "Training patient sitting on the floor."},
+	"mannequin_lying": {"name": "Mannequin (lying)", "category": "mannequins", "kind": "npc", "npc_kind": "mannequin", "pose": "lie",
+		"desc": "Training patient lying on its back."},
+	"mannequin_cpr": {"name": "Resuscitation mannequin", "category": "mannequins", "kind": "npc", "npc_kind": "mannequin", "pose": "lie", "preset": "arrest",
+		"desc": "In cardiac arrest. Practise CPR and defibrillation."},
+	# ------------------------------------------------------------ scenarios
+	"scn_assessment": {"name": "Medical assessment", "category": "scenarios", "kind": "scenario", "scenario": "assessment",
+		"desc": "A seated patient with chest pain, an examination couch and a monitor."},
+	"scn_fracture": {"name": "Fracture examination", "category": "scenarios", "kind": "scenario", "scenario": "fracture",
+		"desc": "A patient with a displaced forearm fracture, an X-ray machine and splint supplies."},
+	"scn_rehab": {"name": "Rehabilitation", "category": "scenarios", "kind": "scenario", "scenario": "rehab",
+		"desc": "A patient recovering from a healed leg fracture with parallel bars and a mat."},
+	"scn_emergency": {"name": "Emergency response", "category": "scenarios", "kind": "scenario", "scenario": "emergency",
+		"desc": "A trauma patient with blood loss and a chest injury on a bed, with monitor, oxygen and defibrillator."},
+	"scn_arrest": {"name": "Cardiac arrest", "category": "scenarios", "kind": "scenario", "scenario": "arrest",
+		"desc": "A patient in ventricular fibrillation on the floor, with a defibrillator cart."},
+	"scn_dislocation": {"name": "Dislocated shoulder", "category": "scenarios", "kind": "scenario", "scenario": "dislocation",
+		"desc": "A patient holding a dislocated shoulder, with an X-ray machine."},
+	"scn_head": {"name": "Head injury", "category": "scenarios", "kind": "scenario", "scenario": "head",
+		"desc": "A confused patient after a head injury. Check pupils and neurology."},
+	"scn_lung": {"name": "Collapsed lung", "category": "scenarios", "kind": "scenario", "scenario": "lung",
+		"desc": "A patient with breathing difficulty from a collapsed lung."},
+}

@@ -77,6 +77,7 @@ func _rebuild() -> void:
 	_gameplay()
 	_audio()
 	_access()
+	_medical()
 	_sandbox()
 	_saves()
 	_tabs.current_tab = clampi(keep, 0, _tabs.get_tab_count() - 1)
@@ -195,6 +196,7 @@ func _audio() -> void:
 	_slider(p, "Effects", "vol_sfx", 0.0, 1.0, 0.05)
 	_slider(p, "Weapons", "vol_weapons", 0.0, 1.0, 0.05)
 	_slider(p, "Voices", "vol_voices", 0.0, 1.0, 0.05)
+	_slider(p, "Medical sounds", "vol_medical", 0.0, 1.0, 0.05)
 	_slider(p, "Ambience", "vol_ambient", 0.0, 1.0, 0.05)
 	_slider(p, "Interface", "vol_ui", 0.0, 1.0, 0.05)
 	_check(p, "Indoor reverb", "reverb")
@@ -213,6 +215,24 @@ func _access() -> void:
 	p.add_child(UIKit.check_row("High contrast", bool(Settings.g("high_contrast", false)), func(v):
 		Settings.set_value("high_contrast", v)
 		_refresh_theme()))
+
+func _medical() -> void:
+	var p := _page("Medical")
+	var note := UIKit.label(MedActions.DISCLAIMER + " Injuries, vitals and treatments are game mechanics.", 15, UIKit.DIM)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p.add_child(note)
+	p.add_child(UIKit.section("Simulation"))
+	_opt(p, "Simulation complexity", "med_complexity", ["Simple (fast, fewer updates)", "Normal", "Full"])
+	_slider(p, "Full-detail distance (m)", "npc_sim_dist", 10.0, 100.0, 5.0, "%d")
+	_slider(p, "Recovery speed", "recovery_speed", 0.25, 4.0, 0.25, "%.2fx")
+	p.add_child(UIKit.check_row("Pause medical progression", bool(Settings.g("pause_progression", false)), func(v): _s("pause_progression", v)))
+	p.add_child(UIKit.section("Visualisation"))
+	_opt(p, "Anatomy / diagnostic render quality", "anat_quality", ["Low", "Medium", "High"])
+	_slider(p, "Injury visual intensity", "injury_detail", 0.0, 1.0, 0.05)
+	_check(p, "Show surface wounds", "show_wounds")
+	var bl := UIKit.label("Blood amount is under Accessibility (0 turns blood off).", 14, UIKit.DIM)
+	p.add_child(bl)
+	_check(p, "Show the simulation notice in the patient panel", "med_disclaimer")
 
 func _refresh_theme() -> void:
 	var r := _host()

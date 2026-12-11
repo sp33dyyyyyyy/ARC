@@ -1,0 +1,540 @@
+class_name AnatomyView
+extends RefCounted
+## Anatomy inspection for one NPC. Builds the internal structures from AnatomyDB as batched
+## meshes (one per rig bone and layer) parented to the NPC's own bone visuals, so they follow
+## animation and ragdolls. Meshes only exist while an inspection is open.
+##
+## Two rendering modes:
+##   anatomy - "enhanced anatomical visualisation": coloured tissue, optional clinical colour
+##             coding of findings, per-layer visibility and opacity.
+##   xray    - "realistic radiograph": greyscale additive density image of bone (and faint
+##             organs); fractures are drawn as dark gaps, dislocations as displaced joints and
+##             retained fragments as bright dots. Soft-tissue injury is deliberately invisible.
+##
+## Everything lives on render layer INSPECT_LAYER so an inspection camera can show only the
+## patient against a clean backdrop.
+
+const INSPECT_LAYER := 1 << 19
+const CLR_NORMAL := Color(0.74, 0.76, 0.78)
+
+var npc: Npc
+var mode := "anatomy"            # anatomy | xray
+var view := "combined"
+var layers := {"skin": true, "skeleton": true, "joint": true, "muscle": true, "nerve": true, "vessel": true, "organ": true}
+var opacity := 0.85
+var skin_opacity := 0.12
+var clinical_colours := true
+var quality := 1
+var selected := ""
+
+var _containers: Dictionary = {}        # bone -> Node3D
+var _instances: Dictionary = {}         # "bone|layer" -> MeshInstance3D
+var _marker: MeshInstance3D
+var _stamp := -1
+var _mats: Dictionary = {}
+var _body_nodes: Array = []             # [MeshInstance3D, original layers]
+var _built_mode := ""
+var _t := 0.0
+static var _unit: Dictionary = {}
+
+# ------------------------------------------------------------------ attach / detach
+
+func attach(n: Npc) -> void:
+	detach()
+	npc = n
+	quality = clampi(int(Settings.g("anat_quality", 1)), 0, 2)
+	for b in NpcRig.BONES:
+		var c := Node3D.new()
+		c.name = "anatomy"
+		(npc.rig.vis[b] as Node3D).add_child(c)
+		_containers[b] = c
+	# body meshes join the inspection layer so a camera that only sees INSPECT_LAYER still shows them
+	_collect_body(npc.rig)
+	for e in _body_nodes:
+		(e[0] as GeometryInstance3D).layers |= INSPECT_LAYER
+	_marker = MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.5
+	sm.height = 1.0
+	sm.radial_segments = 12
+	sm.rings = 6
+	_marker.mesh = sm
+	var mm := StandardMaterial3D.new()
+	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mm.albedo_color = Color(1, 1, 1, 0.35)
+	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mm.no_depth_test = true
+	_marker.material_override = mm
+	_marker.layers = INSPECT_LAYER
+	_marker.visible = false
+	_marker.top_level = true
+	npc.add_child(_marker)
+	_stamp = -1
+	rebuild()
+
+func detach() -> void:
+	for b in _containers:
+		var c: Node3D = _containers[b]
+		if is_instance_valid(c):
+			c.queue_free()
+	_containers.clear()
+	_instances.clear()
+	for e in _body_nodes:
+		if is_instance_valid(e[0]):
+			(e[0] as GeometryInstance3D).layers = int(e[1])
+			(e[0] as GeometryInstance3D).transparency = 0.0
+			(e[0] as GeometryInstance3D).visible = true
+	_body_nodes.clear()
+	if is_instance_valid(_marker):
+		_marker.queue_free()
+	_marker = null
+	npc = null
+
+func _collect_body(rig: NpcRig) -> void:
+	_body_nodes.clear()
+	for b in NpcRig.BONES:
+		_collect_meshes(rig.vis[b], _body_nodes)
+
+func _collect_meshes(n: Node, out: Array) -> void:
+	for c in n.get_children():
+		if c is Hitbox or c.name == "anatomy" or c.is_in_group("inj_vis"):
+			continue
+		if c is GeometryInstance3D:
+			out.append([c, (c as GeometryInstance3D).layers])
+		_collect_meshes(c, out)
+
+# ------------------------------------------------------------------ settings
+
+func set_view(v: String) -> void:
+	view = v
+	var on := AnatomyDB.layers_for_view(v)
+	for l in AnatomyDB.LAYERS:
+		if l != "skin":
+			layers[l] = l in on
+	layers["skin"] = true
+	if v == "external":
+		skin_opacity = 1.0
+	elif skin_opacity > 0.5:
+		skin_opacity = 0.12
+	_refresh_visibility()
+
+func set_mode(m: String) -> void:
+	mode = m
+	_stamp = -1
+	rebuild()
+
+func set_layer(l: String, on: bool) -> void:
+	layers[l] = on
+	_refresh_visibility()
+
+func set_opacity(v: float) -> void:
+	opacity = v
+	_stamp = -1
+	_mats.clear()
+	rebuild()
+
+func set_skin_opacity(v: float) -> void:
+	skin_opacity = v
+	_refresh_visibility()
+
+# ------------------------------------------------------------------ build
+
+## Rebuilds meshes when the patient or settings changed (cheap check, throttled by the caller).
+func update(delta: float) -> void:
+	if npc == null or not is_instance_valid(npc):
+		return
+	_t += delta
+	if _t < 0.4:
+		return
+	_t = 0.0
+	var st := _patient_stamp()
+	if st != _stamp:
+		rebuild()
+
+func _patient_stamp() -> int:
+	var p := npc.health.patient
+	var h := hash([p.frac.size(), p.disloc.values(), p.integ.size(), p.fragments.size(), snappedf(p.pneumo["l"], 0.1), snappedf(p.pneumo["r"], 0.1),
+		selected, mode, clinical_colours, snappedf(opacity, 0.05), view, quality])
+	var tot := 0.0
+	for k in p.integ:
+		tot += float(p.integ[k])
+	for k in p.frac_progress:
+		tot += float(p.frac_progress[k]) * 3.0
+	return h ^ int(tot * 50.0)
+
+func rebuild() -> void:
+	if npc == null:
+		return
+	_stamp = _patient_stamp()
+	for k in _instances:
+		if is_instance_valid(_instances[k]):
+			(_instances[k] as Node).queue_free()
+	_instances.clear()
+	var p := npc.health.patient
+	var hs := npc.rig.hs
+	var bw := npc.rig.bw
+	var sc := Vector3(bw, hs, bw)
+	var buckets: Dictionary = {}       # key -> {"v","n","c","i"} accumulators
+	for d in AnatomyDB.all():
+		var layer := AnatomyDB.layer_of(d)
+		if layer == "skin":
+			continue
+		if mode == "xray" and not _xray_visible(d):
+			continue
+		var key := "%s|%s" % [d["bone"], layer]
+		if not buckets.has(key):
+			buckets[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "i": PackedInt32Array()}
+		_add_structure(buckets[key], d, p, sc)
+	if mode == "xray":
+		for f in p.fragments:
+			var reg := str(f["region"])
+			var bone := str(AnatomyDB.REGION_BONE.get(reg, "spine"))
+			var key2 := "%s|skeleton" % bone
+			if not buckets.has(key2):
+				buckets[key2] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "i": PackedInt32Array()}
+			var rp := f.get("pos", Vector3(0.0, 0.0, 0.0)) as Vector3
+			_append(buckets[key2], _prim("sph"), Transform3D(Basis.from_scale(Vector3(0.006, 0.006, 0.006)), rp), Color(1, 1, 1))
+	for key in buckets:
+		var parts := (key as String).split("|")
+		var acc: Dictionary = buckets[key]
+		if (acc["v"] as PackedVector3Array).is_empty():
+			continue
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = acc["v"]
+		arrays[Mesh.ARRAY_NORMAL] = acc["n"]
+		arrays[Mesh.ARRAY_COLOR] = acc["c"]
+		arrays[Mesh.ARRAY_INDEX] = acc["i"]
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var mi := MeshInstance3D.new()
+		mi.mesh = am
+		mi.material_override = _material(parts[1])
+		mi.layers = INSPECT_LAYER
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(_containers[parts[0]] as Node3D).add_child(mi)
+		_instances[key] = mi
+	_built_mode = mode
+	_refresh_visibility()
+
+func _xray_visible(d: Dictionary) -> bool:
+	return d["system"] == "skeleton" or d["id"] in ["heart", "lung_l", "lung_r"]
+
+func _material(layer: String) -> Material:
+	var key := "%s|%s|%.2f" % [mode, layer, opacity]
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if mode == "xray":
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = Color(0.7, 0.85, 1.0, clampf(opacity, 0.15, 1.0) * 0.55)
+	else:
+		m.roughness = 0.55
+		m.metallic = 0.0
+		if layer in ["skeleton", "joint"] and opacity >= 0.99:
+			m.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+		else:
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.albedo_color = Color(1, 1, 1, opacity)
+	_mats[key] = m
+	return m
+
+func _refresh_visibility() -> void:
+	if npc == null:
+		return
+	for key in _instances:
+		var layer: String = (key as String).split("|")[1]
+		var mi: MeshInstance3D = _instances[key]
+		if mode == "xray":
+			mi.visible = true
+		else:
+			mi.visible = bool(layers.get(layer, false))
+	var xray := mode == "xray"
+	var so := 1.0 if xray else skin_opacity
+	for e in _body_nodes:
+		var g: GeometryInstance3D = e[0]
+		if not is_instance_valid(g):
+			continue
+		if xray or (not layers.get("skin", true)) or so <= 0.02:
+			g.visible = false
+		else:
+			g.visible = true
+			g.transparency = clampf(1.0 - so, 0.0, 0.98) if so < 0.99 else 0.0
+
+# ------------------------------------------------------------------ geometry
+
+func _prim(shape: String) -> Dictionary:
+	var key := "%s%d" % [shape, quality]
+	if _unit.has(key):
+		return _unit[key]
+	var mesh: Mesh
+	var seg: int = [6, 8, 12][quality]
+	var rings: int = [3, 4, 6][quality]
+	match shape:
+		"cap":
+			var cm := CapsuleMesh.new()
+			cm.radius = 0.5
+			cm.height = 2.0
+			cm.radial_segments = seg
+			cm.rings = rings
+			mesh = cm
+		"sph":
+			var sm := SphereMesh.new()
+			sm.radius = 1.0
+			sm.height = 2.0
+			sm.radial_segments = seg
+			sm.rings = rings
+			mesh = sm
+		_:
+			var bm := BoxMesh.new()
+			bm.size = Vector3.ONE
+			mesh = bm
+	var arr := mesh.surface_get_arrays(0)
+	var out := {"v": arr[Mesh.ARRAY_VERTEX], "n": arr[Mesh.ARRAY_NORMAL], "i": arr[Mesh.ARRAY_INDEX]}
+	_unit[key] = out
+	return out
+
+func _append(acc: Dictionary, prim: Dictionary, xf: Transform3D, col: Color) -> void:
+	var v: PackedVector3Array = prim["v"]
+	var n: PackedVector3Array = prim["n"]
+	var idx: PackedInt32Array = prim["i"]
+	var base := (acc["v"] as PackedVector3Array).size()
+	var nb := xf.basis.inverse().transposed()
+	for i in v.size():
+		(acc["v"] as PackedVector3Array).append(xf * v[i])
+		(acc["n"] as PackedVector3Array).append((nb * n[i]).normalized())
+		(acc["c"] as PackedColorArray).append(col)
+	for i in idx:
+		(acc["i"] as PackedInt32Array).append(base + i)
+
+func _xf_for(d: Dictionary, sc: Vector3, offset: Vector3 = Vector3.ZERO, length_scale: float = 1.0) -> Transform3D:
+	var pos := (d["pos"] as Vector3) + offset
+	pos = Vector3(pos.x * sc.x, pos.y * sc.y, pos.z * sc.z)
+	var r := d["rot"] as Vector3
+	var b := Basis.from_euler(Vector3(deg_to_rad(r.x), deg_to_rad(r.y), deg_to_rad(r.z)))
+	var sz := d["size"] as Vector3
+	var s: Vector3
+	match str(d["shape"]):
+		"cap": s = Vector3(sz.x * 2.0 * sc.x, sz.y * 0.5 * sc.y * length_scale, sz.x * 2.0 * sc.x)
+		"sph": s = Vector3(sz.x * sc.x, sz.y * sc.y, sz.z * sc.x)
+		_: s = Vector3(sz.x * sc.x, sz.y * sc.y, sz.z * sc.x)
+	return Transform3D(b * Basis.from_scale(s), pos)
+
+func _add_structure(acc: Dictionary, d: Dictionary, p: Patient, sc: Vector3) -> void:
+	var id: String = d["id"]
+	var st := p.structure_state(id)
+	var shape: String = d["shape"]
+	var col := _colour(d, st)
+	if id == selected:
+		col = col.lightened(0.45)
+	var prim := _prim(shape)
+	var is_frac := mode == "xray" or true
+	if str(d["system"]) == "skeleton" and int(p.frac.get(id, 0)) > 0 and shape == "cap":
+		# a broken long bone: two fragments with a gap, shifted sideways when displaced
+		var shift := 0.014 if p.displaced.get(id, false) else 0.003
+		var gap := 0.012
+		var halfl := (d["size"] as Vector3).y * 0.25
+		var cx := _xf_for(d, sc, Vector3(shift, halfl + gap * 0.5, 0.0), 0.5)
+		var cy := _xf_for(d, sc, Vector3(-shift, -halfl - gap * 0.5, 0.0), 0.5)
+		_append(acc, prim, cx, col)
+		_append(acc, prim, cy, col)
+		return
+	var xf := _xf_for(d, sc)
+	if str(d["system"]) == "joint" and d.has("joint") and p.disloc.get(str(d["joint"]), false):
+		xf.origin += Vector3(0.02 * sc.x, -0.015 * sc.y, -0.02 * sc.x)
+	if mode == "xray" and shape == "sph" and (id == "lung_l" or id == "lung_r"):
+		var pn := float(p.pneumo[id.substr(5, 1)])
+		xf = xf.scaled_local(Vector3(1, 1 - 0.45 * pn, 1))
+	_append(acc, prim, xf, col)
+	if int(p.frac.get(id, 0)) > 0:
+		# crack line for non-long bones (ribs, skull...): a thin dark slab across the structure
+		var crack := Color(0.02, 0.02, 0.02) if mode == "xray" else Color(0.15, 0.0, 0.0)
+		_append(acc, _prim("box"), Transform3D(xf.basis.orthonormalized() * Basis.from_scale(Vector3(0.05, 0.003, 0.05)), xf.origin), crack)
+
+func _colour(d: Dictionary, st: Dictionary) -> Color:
+	var sev := int(st.get("severity", 0))
+	var kind := str(st.get("kind", "normal"))
+	if mode == "xray":
+		var dens := 0.9
+		var sysid: String = d["system"]
+		if sysid != "skeleton":
+			dens = 0.16 if d["id"] == "heart" else 0.05
+		elif str(d["id"]).begins_with("ribs") or str(d["id"]) == "skull":
+			dens = 0.55
+		return Color(dens, dens, dens)
+	if clinical_colours:
+		if sev == 0:
+			return CLR_NORMAL
+		match kind:
+			"fracture": return Color(1.0, 0.18, 0.32)
+			"dislocation": return Color(0.75, 0.25, 1.0)
+		return [CLR_NORMAL, Color(1.0, 0.82, 0.2), Color(1.0, 0.5, 0.1), Color(0.95, 0.12, 0.1)][clampi(sev, 0, 3)]
+	var base := _tissue_colour(d)
+	if sev > 0:
+		base = base.lerp(Color(0.8, 0.05, 0.05), 0.25 * sev)
+	return base
+
+func _tissue_colour(d: Dictionary) -> Color:
+	var id: String = d["id"]
+	match str(d["system"]):
+		"skeleton": return Color(0.93, 0.9, 0.8)
+		"muscle": return Color(0.62, 0.17, 0.15)
+		"tendon": return Color(0.9, 0.86, 0.72)
+		"nerve": return Color(0.96, 0.86, 0.25)
+		"ligament": return Color(0.86, 0.86, 0.8)
+		"joint": return Color(0.7, 0.78, 0.88)
+		"vessel": return Color(0.82, 0.1, 0.1) if d.get("artery", false) or id == "aorta" else Color(0.2, 0.3, 0.78)
+		"organ":
+			if id.begins_with("lung"): return Color(0.92, 0.62, 0.64)
+			if id == "heart": return Color(0.72, 0.1, 0.16)
+			if id == "liver": return Color(0.42, 0.13, 0.09)
+			if id.begins_with("kidney"): return Color(0.55, 0.2, 0.18)
+			if id == "spleen": return Color(0.5, 0.18, 0.35)
+			if id.begins_with("brain"): return Color(0.88, 0.72, 0.74)
+			return Color(0.82, 0.55, 0.5)
+	return Color(0.8, 0.6, 0.55)
+
+# ------------------------------------------------------------------ selection
+
+## World position of a structure (follows animation and ragdoll).
+func world_pos(id: String) -> Vector3:
+	var d := AnatomyDB.get_def(id)
+	if d.is_empty() or npc == null:
+		return Vector3.ZERO
+	var sc := Vector3(npc.rig.bw, npc.rig.hs, npc.rig.bw)
+	var pos := d["pos"] as Vector3
+	return (npc.rig.vis[d["bone"]] as Node3D).to_global(Vector3(pos.x * sc.x, pos.y * sc.y, pos.z * sc.z))
+
+## Structure under the ray (origin, direction), among the visible layers. Returns "" if none.
+func pick(origin: Vector3, dir: Vector3) -> String:
+	if npc == null:
+		return ""
+	var best := ""
+	var best_score := 1e9
+	var sc := Vector3(npc.rig.bw, npc.rig.hs, npc.rig.bw)
+	for d in AnatomyDB.all():
+		var layer := AnatomyDB.layer_of(d)
+		if layer == "skin":
+			continue
+		if mode == "xray":
+			if not _xray_visible(d):
+				continue
+		elif not bool(layers.get(layer, false)):
+			continue
+		var vis: Node3D = npc.rig.vis[d["bone"]]
+		var pos := d["pos"] as Vector3
+		var c := vis.to_global(Vector3(pos.x * sc.x, pos.y * sc.y, pos.z * sc.z))
+		var radius := float(d["radius"]) * sc.y
+		var dist := 0.0
+		if str(d["shape"]) == "cap":
+			var r := d["rot"] as Vector3
+			var axis := vis.global_basis * (Basis.from_euler(Vector3(deg_to_rad(r.x), deg_to_rad(r.y), deg_to_rad(r.z))) * Vector3.UP)
+			var half := (d["size"] as Vector3).y * 0.5 * sc.y
+			dist = _ray_segment_dist(origin, dir, c - axis.normalized() * half, c + axis.normalized() * half)
+			radius = maxf((d["size"] as Vector3).x * sc.x * 1.6, 0.012)
+		else:
+			var to := c - origin
+			var t := maxf(to.dot(dir), 0.0)
+			dist = (to - dir * t).length()
+		if dist > radius * 1.25 + 0.01:
+			continue
+		var score := dist / maxf(radius, 0.01) + (c - origin).length() * 0.05
+		if score < best_score:
+			best_score = score
+			best = d["id"]
+	return best
+
+static func _ray_segment_dist(o: Vector3, dir: Vector3, a: Vector3, b: Vector3) -> float:
+	var u := dir
+	var v := b - a
+	var w := o - a
+	var uu := u.dot(u)
+	var uv := u.dot(v)
+	var vv := v.dot(v)
+	var uw := u.dot(w)
+	var vw := v.dot(w)
+	var den := uu * vv - uv * uv
+	var s := 0.0
+	var t := 0.0
+	if den > 1e-8:
+		s = (uv * vw - vv * uw) / den
+		t = (uu * vw - uv * uw) / den
+	else:
+		t = vw / maxf(vv, 1e-8)
+	s = maxf(s, 0.0)
+	t = clampf(t, 0.0, 1.0)
+	return ((o + u * s) - (a + v * t)).length()
+
+func select(id: String) -> void:
+	selected = id
+	if is_instance_valid(_marker):
+		if id == "":
+			_marker.visible = false
+		else:
+			var d := AnatomyDB.get_def(id)
+			_marker.visible = true
+			_marker.global_position = world_pos(id)
+			var r := maxf(float(d["radius"]) * npc.rig.hs, 0.03) * 1.4
+			_marker.scale = Vector3.ONE * r * 2.0
+	_stamp = -1
+
+## Full-body static model for display props. `size` is the prop's physics box (centred).
+static func static_figure(view_id: String, size: Vector3) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Model"
+	var f := Node3D.new()
+	f.position = Vector3(0, -size.y * 0.5 + 0.1, 0)
+	root.add_child(f)
+	# base plate and stand
+	MeshKit.add(f, MeshKit.cyl(0.32, 0.34, 0.05, 20), Mats.paint(Color(0.12, 0.13, 0.15), 0.5, 0.3), Vector3(0, -0.075, 0))
+	MeshKit.add(f, MeshKit.cyl(0.012, 0.012, 1.65, 8), Mats.m("steel"), Vector3(0, 0.82, 0.14))
+	var hs := 1.0
+	var rest := {
+		"pelvis": Vector3(0, 0.98, 0), "spine": Vector3(0, 0.1, 0), "head": Vector3(0, 0.5, 0),
+		"upper_arm_l": Vector3(-0.215, 0.44, 0), "lower_arm_l": Vector3(0, -0.29, 0),
+		"upper_arm_r": Vector3(0.215, 0.44, 0), "lower_arm_r": Vector3(0, -0.29, 0),
+		"thigh_l": Vector3(-0.1, -0.03, 0), "shin_l": Vector3(0, -0.44, 0),
+		"thigh_r": Vector3(0.1, -0.03, 0), "shin_r": Vector3(0, -0.44, 0)}
+	var world: Dictionary = {}
+	for b in NpcRig.BONES:
+		var par: String = NpcRig.PARENT[b]
+		world[b] = (world[par] if par != "" else Vector3.ZERO) + rest[b] * hs
+	var layers_on := AnatomyDB.layers_for_view(view_id)
+	var tmp := AnatomyView.new()
+	tmp.quality = 0
+	var acc: Dictionary = {}
+	var any := false
+	for d in AnatomyDB.all():
+		var layer := AnatomyDB.layer_of(d)
+		if layer == "skin" or not (layer in layers_on):
+			continue
+		if not acc.has("v"):
+			acc = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "i": PackedInt32Array()}
+		var xf := tmp._xf_for(d, Vector3.ONE)
+		xf.origin += world[d["bone"]]
+		tmp.mode = "anatomy"
+		tmp.clinical_colours = false
+		tmp._append(acc, tmp._prim(str(d["shape"])), xf, tmp._tissue_colour(d))
+		any = true
+	if any:
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = acc["v"]
+		arrays[Mesh.ARRAY_NORMAL] = acc["n"]
+		arrays[Mesh.ARRAY_COLOR] = acc["c"]
+		arrays[Mesh.ARRAY_INDEX] = acc["i"]
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var mi := MeshInstance3D.new()
+		mi.mesh = am
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.roughness = 0.6
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mi.material_override = m
+		f.add_child(mi)
+	return root

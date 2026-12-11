@@ -812,7 +812,7 @@ func _interactable() -> Node:
 	for i in 3:
 		if cur == null:
 			break
-		if cur.has_method("interact_label") and cur.has_method("interact") and not cur is Npc:
+		if cur.has_method("interact_label") and cur.has_method("interact") and not cur is Npc and str(cur.call("interact_label")) != "":
 			return cur
 		cur = cur.get_parent()
 	return null
@@ -827,13 +827,7 @@ func interact_label() -> String:
 		return ""
 	var npc := aimed_npc(3.0)
 	if npc:
-		if npc.kind == "dummy":
-			return ""
-		if npc.health.dead:
-			return "Check"
-		if npc.is_ragdoll():
-			return "Help up" if npc.health.is_conscious() else "Check"
-		return "Reassure" if npc.kind != "hostile" else ""
+		return npc.interact_hint()
 	if aim_target is Prop and (aim_target as Prop).mass <= 60.0:
 		return "Carry"
 	return ""

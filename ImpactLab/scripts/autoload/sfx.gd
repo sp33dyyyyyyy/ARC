@@ -18,7 +18,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.seed = 1234
-	for bus in ["SFX", "Weapons", "Voices", "Ambient", "UI"]:
+	for bus in ["SFX", "Weapons", "Voices", "Ambient", "UI", "Medical"]:
 		if AudioServer.get_bus_index(bus) == -1:
 			AudioServer.add_bus()
 			var idx := AudioServer.bus_count - 1
@@ -339,6 +339,76 @@ func _generate(name: String) -> Array:
 				_noise(b, 0.0, 0.05, 0.6, 80.0, 1.0, 0.6)
 				_noise(b, 0.08, 0.45, 0.4, 4.0, 0.9, 0.7)
 				return _norm(b, 0.5))
+		"monitor_beep":
+			return _variants(1, func(_i):
+				var b := _buf(0.14)
+				_tone(b, 0.0, [1000.0, 2000.0], [18.0, 30.0], [0.8, 0.12])
+				return _norm(b, 0.5))
+		"monitor_alarm":
+			return _variants(1, func(_i):
+				var b := _buf(0.7)
+				for k in 3:
+					_tone(b, k * 0.2, [880.0, 1760.0], [12.0, 20.0], [0.8, 0.15])
+				return _norm(b, 0.55))
+		"flatline":
+			return _variants(1, func(_i):
+				var b := _buf(1.6)
+				_tone(b, 0.0, [1000.0], [0.4], [0.8])
+				return _norm(b, 0.45))
+		"defib_charge":
+			return _variants(1, func(_i):
+				var b := _buf(1.4)
+				var ph := 0.0
+				for i in b.size():
+					var t := float(i) / RATE
+					ph += TAU * (300.0 + 1300.0 * t / 1.4) / RATE
+					b[i] = sin(ph) * 0.5 * minf(t * 20.0, 1.0)
+				return _norm(b, 0.5))
+		"defib_shock":
+			return _variants(1, func(_i):
+				var b := _buf(0.5)
+				_noise(b, 0.0, 0.08, 1.0, 40.0, 1.0, 0.5)
+				_tone(b, 0.0, [70.0, 140.0], [14.0, 20.0], [1.0, 0.5], 1.2)
+				_noise(b, 0.04, 0.3, 0.3, 12.0, 0.3, 0.0)
+				return _norm(b, 0.8))
+		"xray_click":
+			return _variants(1, func(_i):
+				var b := _buf(0.7)
+				_tone(b, 0.0, [120.0, 2400.0], [20.0, 80.0], [0.6, 0.3])
+				_tone(b, 0.15, [3200.0], [8.0], [0.12])
+				_noise(b, 0.1, 0.45, 0.25, 6.0, 0.5, 0.2)
+				return _norm(b, 0.55))
+		"velcro":
+			return _variants(2, func(_i):
+				var b := _buf(0.5)
+				_noise(b, 0.0, 0.45, 0.8, 4.0, 0.6, 0.6)
+				for k in 14:
+					_noise(b, k * 0.03, 0.012, 0.8, 90.0, 0.9, 0.7)
+				return _norm(b, 0.5))
+		"cuff_pump":
+			return _variants(1, func(_i):
+				var b := _buf(1.8)
+				for k in 6:
+					_noise(b, k * 0.18, 0.1, 0.6, 20.0, 0.25, 0.0)
+				_noise(b, 1.1, 0.7, 0.4, 3.0, 0.5, 0.4)
+				return _norm(b, 0.5))
+		"cloth":
+			return _variants(3, func(_i):
+				var b := _buf(0.35)
+				_noise(b, 0.0, 0.3, 0.5, 9.0, 0.18, 0.0)
+				return _norm(b, 0.28))
+		"stethoscope":
+			return _variants(1, func(_i):
+				var b := _buf(1.2)
+				for k in 2:
+					_tone(b, k * 0.6, [55.0, 80.0], [14.0, 18.0], [0.7, 0.4])
+					_tone(b, k * 0.6 + 0.22, [45.0, 70.0], [18.0, 22.0], [0.5, 0.25])
+				return _norm(b, 0.5))
+		"spray_hiss":
+			return _variants(1, func(_i):
+				var b := _buf(0.6)
+				_noise(b, 0.0, 0.55, 0.5, 4.0, 0.7, 0.6)
+				return _norm(b, 0.4))
 		"bandage":
 			return _variants(2, func(_i):
 				var b := _buf(0.7)
