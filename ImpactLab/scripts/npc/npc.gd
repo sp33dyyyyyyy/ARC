@@ -256,11 +256,19 @@ func _update_voice(delta: float) -> void:
 		if not _voice.playing:
 			_voice_t = -1.0
 
+var _deform_t := 0.0
+
 func _update_health(delta: float) -> void:
 	if kind == "dummy":
 		return
 	if inj != null and (_lod < 2 or exam_hold):
 		inj.update(delta, health.patient)
+	if state in [S.WANDER, S.FLEE, S.ASSIST, S.SEEK, S.ATTACK, S.CRAWL]:
+		health.patient.activity = maxf(health.patient.activity, clampf(velocity.length() / 4.5, 0.0, 1.0))
+	_deform_t -= delta
+	if _deform_t <= 0.0 and (_lod < 2 or exam_hold):
+		_deform_t = 0.25
+		rig.set_deform(health.patient, state == S.RAGDOLL or state == S.DEAD)
 	var was_dead := health.dead
 	health.update(delta)
 	if health.dead and not was_dead:

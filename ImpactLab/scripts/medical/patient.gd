@@ -41,6 +41,9 @@ var integ: Dictionary = {}           # structure id -> integrity 0..1
 var frac: Dictionary = {}            # bone id -> fracture grade 0 none, 1 hairline, 2 displaced, 3 open/comminuted
 var frac_progress: Dictionary = {}   # bone id -> healing 0..1
 var displaced: Dictionary = {}       # bone id -> bool (needs reduction)
+var fx: Dictionary = {}              # bone id -> fracture record (see BoneMech)
+var cast: Dictionary = {}            # region -> true (plaster cast; stronger than a splint)
+var bone_quality := 1.0              # 1 normal; below 1 = fragile bones (older patients, scenarios)
 var disloc: Dictionary = {}          # joint id -> bool
 var bruise: Dictionary = {}          # region -> 0..1
 var swell: Dictionary = {}           # region -> 0..1
@@ -129,6 +132,10 @@ func set_i(id: String, v: float) -> void:
 	integ[id] = clampf(v, 0.0, 1.0)
 	_dirty_visual = true
 
+## True when a splint or cast holds this region still.
+func immob(region: String) -> bool:
+	return bool(splint.get(region, false)) or bool(cast.get(region, false))
+
 func log_event(text: String) -> void:
 	history.append({"t": sim_t, "text": text})
 	if history.size() > 60:
@@ -213,22 +220,15 @@ func hit_region(region: String, dmg: float, kind: String) -> Dictionary:
 
 func _limb_injuries(region: String, dmg: float, kind: String, res: Dictionary) -> void:
 	var pen := kind == "bullet" or kind == "slash"
-	# bone
+	# bone: every bone in the region has its own breaking threshold (BoneMech)
 	var bones := _ids(region, "skeleton")
 	if not bones.is_empty():
-		var chance := 0.0
-		if kind == "blunt" or kind == "impact":
-			chance = clampf((dmg - 14.0) / 28.0, 0.0, 0.9)
-		elif kind == "bullet":
-			chance = 0.18 if dmg > 25.0 else 0.0
-		if rng.randf() < chance:
-			var bid: String = bones[rng.randi() % bones.size()]
-			var grade := 1
-			if dmg >= 22.0:
-				grade = 2
-			if kind == "bullet" or dmg >= 42.0 and rng.randf() < 0.35:
-				grade = 3
-			_fracture(bid, grade)
+		# the bone under the impact is chosen at random; long bones are far more likely than the hand or foot
+		var bid: String = bones[rng.randi() % bones.size()]
+		var ftype := BoneMech.roll(self, bid, dmg, kind)
+		if ftype != "":
+			var inten := dmg / float(BoneMech.props(bid)["strength"])
+			_fracture(bid, BoneMech.GRADE[ftype], ftype, inten, kind)
 			res["fracture"] = true
 	# vessels (arterial bleed)
 	var vp := 0.30 if kind == "bullet" else (0.14 if kind == "slash" else (0.04 if dmg > 30.0 else 0.0))
@@ -367,25 +367,68 @@ func _add_wound(region: String, depth: int, rate: float, kind: String, size: flo
 func _internal_bleed(region: String, ml_per_min: float) -> void:
 	internal[region] = float(internal.get(region, 0.0)) + ml_per_min
 
-func _fracture(bone_id: String, grade: int) -> void:
-	if grade <= int(frac.get(bone_id, 0)):
+func _fracture(bone_id: String, grade: int, ftype: String = "", intensity: float = 1.0, kind: String = "blunt") -> void:
+	if ftype == "":
+		ftype = BoneMech.type_for_grade(bone_id, grade)
+	grade = int(BoneMech.GRADE[ftype])
+	if grade <= int(frac.get(bone_id, 0)) and fx.has(bone_id):
 		return
+	var rec := BoneMech.make(self, bone_id, ftype, intensity, kind)
+	fx[bone_id] = rec
 	frac[bone_id] = grade
 	frac_progress[bone_id] = 0.0
-	displaced[bone_id] = grade >= 2
+	displaced[bone_id] = false
 	set_i(bone_id, minf(i(bone_id), 1.0 - 0.25 * grade))
-	log_event("Fracture: %s (grade %d)" % [AnatomyDB.get_def(bone_id).get("name", bone_id), grade])
+	var nm := str(AnatomyDB.get_def(bone_id).get("name", bone_id))
+	log_event("Fracture: %s, %s%s" % [nm, BoneMech.TYPE_NAMES[ftype].to_lower(), " (open)" if bool(rec["open"]) else ""])
+	if bool(rec["open"]):
+		_add_wound(str(AnatomyDB.get_def(bone_id).get("region", "thorax")), 3, 40.0, "open_fracture", 0.5)
+	# fragments start where the injury put them, scaled by how violent it was
+	if ftype != "partial":
+		rec["disp"] = (rec["nat_disp"] as Vector3) * 0.6
+		rec["ang"] = (rec["nat_ang"] as Vector2) * 0.6
+		rec["twist"] = float(rec["nat_twist"]) * 0.6
+		rec["collapse"] = float(rec["nat_collapse"]) * 0.8
+		displaced[bone_id] = BoneMech.is_displaced(bone_id, rec)
+	_dirty_visual = true
+
+## A partial fracture that was loaded too hard becomes a complete one.
+func complete_fracture(bone_id: String) -> void:
+	if not fx.has(bone_id) or str(fx[bone_id]["type"]) != "partial":
+		return
+	var inten := 1.0
+	var rec := BoneMech.make(self, bone_id, "complete", inten, "blunt")
+	fx[bone_id] = rec
+	frac[bone_id] = 2
+	set_i(bone_id, minf(i(bone_id), 0.5))
+	rec["disp"] = (rec["nat_disp"] as Vector3) * 0.5
+	rec["ang"] = (rec["nat_ang"] as Vector2) * 0.5
+	displaced[bone_id] = BoneMech.is_displaced(bone_id, rec)
+	log_event("The partial fracture of the %s has become complete" % str(AnatomyDB.get_def(bone_id).get("name", bone_id)).to_lower())
+	pain_spike = minf(100.0, pain_spike + 30.0)
+	_dirty_visual = true
 
 # ---- direct injury API (scenarios, tests, editor)
 
 func set_fracture(bone_id: String, grade: int) -> void:
 	if grade <= 0:
 		frac.erase(bone_id)
+		fx.erase(bone_id)
+		frac_progress.erase(bone_id)
 		displaced.erase(bone_id)
 		set_i(bone_id, 1.0)
 		return
 	frac[bone_id] = 0
+	fx.erase(bone_id)
 	_fracture(bone_id, grade)
+
+## Direct API for scenarios, tests and the editor: a fracture of a given type.
+func set_fracture_type(bone_id: String, ftype: String, intensity: float = 1.2) -> void:
+	if not BoneMech.TYPES.has(ftype):
+		return
+	frac[bone_id] = 0
+	fx.erase(bone_id)
+	_fracture(bone_id, int(BoneMech.GRADE[ftype]), ftype, intensity)
 
 func dislocate(joint_id: String) -> void:
 	if not AnatomyDB.JOINTS.has(joint_id):
@@ -433,6 +476,7 @@ func tick(dt: float) -> void:
 	_neuro(s)
 	_pain(s)
 	_tissue(s)
+	_fracture_mech(s)
 	_healing(h, s)
 	_arrest_check(s)
 
@@ -574,6 +618,24 @@ func _neuro(s: float) -> void:
 	for r in REGIONS:
 		numb[r] = maxf(0.0, float(numb[r]) - 0.0016 * s)
 
+## Fragments of every fractured bone move inside their envelope (BoneMech.step). `activity` is how hard the
+## character is using the limbs (set by the NPC from its speed).
+var activity := 0.0
+func _fracture_mech(s: float) -> void:
+	if fx.is_empty():
+		return
+	for bid in fx.keys():
+		var reg := str(AnatomyDB.get_def(bid).get("region", ""))
+		var rec: Dictionary = fx[bid]
+		var load_f := 0.1
+		if reg.begins_with("leg"):
+			load_f = clampf(activity, 0.0, 1.0)
+		else:
+			load_f = clampf(activity * 0.4 + 0.1, 0.0, 1.0)
+		var protected: bool = immob(reg) or bool(rec.get("fixed", false)) or (bid.begins_with("cervical") and collar) or bid.begins_with("ribs") or bid == "skull"
+		BoneMech.step(self, bid, rec, minf(s, 5.0), load_f, protected)
+	activity = maxf(0.0, activity - 0.5 * s)
+
 func _pain(s: float) -> void:
 	var raw := 0.0
 	for bid in frac:
@@ -581,8 +643,10 @@ func _pain(s: float) -> void:
 		if g > 0:
 			var reg := str(AnatomyDB.get_def(bid).get("region", "thorax"))
 			var f := 18.0 * g
-			if splint.get(reg, false) and displaced.get(bid, false) == false:
+			if immob(reg) and displaced.get(bid, false) == false:
 				f *= 0.5
+			if bool(fx.get(bid, {}).get("open", false)):
+				f *= 1.25
 			raw += f * (1.0 - float(numb.get(reg, 0.0)))
 	for j in disloc:
 		if disloc[j]:
@@ -616,7 +680,7 @@ func _healing(h: float, s: float) -> void:
 	var perfusion := clampf(volume_fraction() * 1.2, 0.2, 1.0)
 	for r in REGIONS:
 		bruise[r] = float(bruise[r]) * exp(-h / 374000.0)
-		swell[r] = float(swell[r]) * exp(-h / (250000.0 if not splint.get(r, false) else 170000.0))
+		swell[r] = float(swell[r]) * exp(-h / (250000.0 if not immob(r) else 170000.0))
 	for d in AnatomyDB.all():
 		var id: String = d["id"]
 		var v := i(id)
@@ -638,13 +702,14 @@ func _healing(h: float, s: float) -> void:
 	for bid in frac.keys():
 		var g := int(frac[bid])
 		var reg := str(AnatomyDB.get_def(bid).get("region", ""))
-		var stable: bool = bool(splint.get(reg, false)) or bid.begins_with("ribs") or bid == "skull" or bid == "mandible" or (bid.begins_with("cervical") and collar)
+		var stable: bool = immob(reg) or bool(fx.get(bid, {}).get("fixed", false)) or bid.begins_with("ribs") or bid == "skull" or bid == "mandible" or (bid.begins_with("cervical") and collar)
 		var sp := 3.6e6 * (1.0 if stable else 2.8) * (1.5 if g == 3 else 1.0) * (1.0 if not displaced.get(bid, false) else 2.0)
 		frac_progress[bid] = float(frac_progress.get(bid, 0.0)) + h / sp * perfusion
 		if float(frac_progress[bid]) >= 1.0:
 			frac.erase(bid)
 			frac_progress.erase(bid)
 			displaced.erase(bid)
+			fx.erase(bid)
 			integ[bid] = 1.0
 			log_event("Fracture healed: " + str(AnatomyDB.get_def(bid).get("name", bid)))
 			_dirty_visual = true
@@ -656,12 +721,12 @@ func _healing(h: float, s: float) -> void:
 	# stiffness grows when immobilised and shrinks otherwise
 	for j in AnatomyDB.JOINTS:
 		var reg := str(AnatomyDB.JOINTS[j]["region"])
-		if splint.get(reg, false) or collar and j == "neck":
+		if immob(reg) or collar and j == "neck":
 			stiffness[j] = minf(0.8, float(stiffness[j]) + h / 6.0e6)
 		else:
 			stiffness[j] = maxf(0.0, float(stiffness[j]) - h / 4.0e6)
 	for r in LIMB_REGIONS:
-		if splint.get(r, false):
+		if immob(r):
 			strength_cap[r] = maxf(0.45, float(strength_cap[r]) - h / 16.0e6)
 		else:
 			strength_cap[r] = minf(1.0, float(strength_cap[r]) + h / 24.0e6)
@@ -786,8 +851,8 @@ func joint_rom(joint: String) -> float:
 	f *= 1.0 - clampf(pain / 100.0, 0.0, 1.0) * 0.25 * (1.0 - analgesia)
 	if disloc.get(joint, false):
 		f *= 0.25
-	if splint.get(reg, false):
-		f *= 0.2
+	if immob(reg):
+		f *= 0.2 if not cast.get(reg, false) else 0.12
 	if joint == "neck" and collar:
 		f *= 0.25
 	var g := fracture_grade(reg)
@@ -847,6 +912,14 @@ func circulation(region: String) -> float:
 	f *= clampf(volume_fraction() * 1.25, 0.0, 1.0)
 	return clampf(f, 0.0, 1.0)
 
+func _any_displaced(ra: String, rb: String) -> bool:
+	for bid in displaced:
+		if displaced[bid]:
+			var r := str(AnatomyDB.get_def(bid).get("region", ""))
+			if r == ra or r == rb:
+				return true
+	return false
+
 ## 0..1 ability to bear weight on a leg.
 func weight_bearing(side: String) -> float:
 	var ru := "leg_%s_u" % side
@@ -859,10 +932,11 @@ func weight_bearing(side: String) -> float:
 			var reg := str(AnatomyDB.get_def(bid).get("region", ""))
 			if reg == ru or reg == rl:
 				healed = maxf(healed, float(frac_progress.get(bid, 0.0)))
-		if g >= 2 and not splint.get(ru, false) and not splint.get(rl, false):
+		if g >= 2 and not immob(ru) and not immob(rl):
 			f = 0.0 if healed < 0.5 else 0.4
 		elif g >= 2:
-			f = 0.35 if healed < 0.6 else 0.7
+			f = (0.35 if healed < 0.6 else 0.7) * (1.15 if cast.get(ru, false) or cast.get(rl, false) else 1.0)
+			f = minf(f, 0.5 if _any_displaced(ru, rl) else 1.0)
 		else:
 			f = 0.55
 	for jn in ["hip_" + side, "knee_" + side, "ankle_" + side]:
@@ -992,7 +1066,11 @@ func structure_state(id: String) -> Dictionary:
 		var g := int(frac[id])
 		sev = g
 		kind = "fracture"
-		st = ["", "Hairline fracture", "Displaced fracture" if displaced.get(id, false) else "Closed fracture, aligned", "Open comminuted fracture"][g]
+		if fx.has(id):
+			var cl := BoneMech.classify(self, id)
+			st = "%s fracture (%s)" % [BoneMech.TYPE_NAMES[str(fx[id]["type"])], ("open, " if bool(fx[id]["open"]) else "") + ("displaced" if displaced.get(id, false) else "aligned")]
+		else:
+			st = ["", "Hairline fracture", "Displaced fracture" if displaced.get(id, false) else "Closed fracture, aligned", "Open comminuted fracture"][g]
 		var prog := float(frac_progress.get(id, 0.0))
 		if prog > 0.02:
 			st += " (healing %d%%)" % int(prog * 100.0)
@@ -1084,6 +1162,28 @@ func apply_splint(region: String) -> Dictionary:
 	_dirty_visual = true
 	return {"ok": true, "msg": "Splint fitted to the %s." % region_name(region).to_lower()}
 
+## Plaster cast: heavier than a splint, holds a reduced fracture much better, stiffens the limb.
+func apply_cast(region: String) -> Dictionary:
+	if not LIMB_REGIONS.has(region):
+		return {"ok": false, "msg": "A cast cannot be fitted there."}
+	if fracture_grade(region) <= 0:
+		return {"ok": false, "msg": "No fracture found there."}
+	if cast.get(region, false):
+		return {"ok": false, "msg": "A cast is already fitted."}
+	for bid in displaced:
+		if displaced[bid] and AnatomyDB.get_def(bid).get("region", "") == region:
+			return {"ok": false, "msg": "Align the displaced fracture first, then cast it."}
+	cast[region] = true
+	splint.erase(region)
+	_treat_log("Cast fitted: " + region_name(region))
+	_dirty_visual = true
+	return {"ok": true, "msg": "Cast fitted to the %s." % region_name(region).to_lower()}
+
+func remove_cast(region: String) -> void:
+	if cast.erase(region):
+		_dirty_visual = true
+		_treat_log("Cast removed: " + region_name(region))
+
 func remove_splint(region: String) -> void:
 	if splint.erase(region):
 		_dirty_visual = true
@@ -1145,6 +1245,8 @@ func reduce_fracture(region: String) -> Dictionary:
 	var any := false
 	for bid in frac.keys():
 		if AnatomyDB.get_def(bid).get("region", "") == region and displaced.get(bid, false):
+			if fx.has(bid):
+				BoneMech.reduce(fx[bid])
 			displaced[bid] = false
 			frac[bid] = mini(int(frac[bid]), 2) if int(frac[bid]) < 3 else 3
 			any = true
@@ -1188,6 +1290,9 @@ func surgery(region: String) -> Dictionary:
 	for bid in frac.keys():
 		if AnatomyDB.get_def(bid).get("region", "") == region and int(frac[bid]) >= 2:
 			displaced[bid] = false
+			if fx.has(bid):
+				BoneMech.reduce(fx[bid])
+				fx[bid]["fixed"] = true
 			frac[bid] = 2
 			frac_progress[bid] = maxf(float(frac_progress.get(bid, 0.0)), 0.25)
 			fixed.append("fracture fixated")
@@ -1247,6 +1352,8 @@ func exert(level: float, dt: float) -> void:
 func fully_heal() -> void:
 	integ.clear()
 	frac.clear()
+	fx.clear()
+	cast.clear()
 	frac_progress.clear()
 	displaced.clear()
 	wounds.clear()
@@ -1310,7 +1417,33 @@ func serialize() -> Dictionary:
 		"blood": blood_ml, "blood0": blood_ml0, "hr": hr, "sbp": sbp, "dbp": dbp, "rr": rr, "spo2": spo2, "temp": temp, "rhythm": rhythm,
 		"arrest": arrest, "arrest_t": arrest_t, "bd": brain_dead, "cons": consciousness, "conc": concussion, "sed": sedation, "ana": analgesia,
 		"pain": pain, "stress": stress, "o2": oxygen_flow, "iv": iv_active, "iv_ml": iv_ml, "sim_t": sim_t, "heal_t": heal_t,
-		"hist": history.slice(maxi(0, history.size() - 30)), "rehab": rehab_total}
+		"hist": history.slice(maxi(0, history.size() - 30)), "rehab": rehab_total,
+		"fx": _fx_to_json(), "cast": cast.duplicate(), "bq": bone_quality}
+
+func _fx_to_json() -> Dictionary:
+	var out := {}
+	for bid in fx:
+		var r: Dictionary = (fx[bid] as Dictionary).duplicate(true)
+		for k in ["disp", "nat_disp", "held_disp"]:
+			var v: Vector3 = r[k]
+			r[k] = [v.x, v.y, v.z]
+		for k in ["ang", "nat_ang"]:
+			var v2: Vector2 = r[k]
+			r[k] = [v2.x, v2.y]
+		out[bid] = r
+	return out
+
+func _fx_from_json(d: Dictionary) -> void:
+	fx.clear()
+	for bid in d:
+		var r: Dictionary = (d[bid] as Dictionary).duplicate(true)
+		for k in ["disp", "nat_disp", "held_disp"]:
+			var a = r.get(k, [0, 0, 0])
+			r[k] = Vector3(float(a[0]), float(a[1]), float(a[2]))
+		for k in ["ang", "nat_ang"]:
+			var a2 = r.get(k, [0, 0])
+			r[k] = Vector2(float(a2[0]), float(a2[1]))
+		fx[bid] = r
 
 func deserialize(d: Dictionary) -> void:
 	patient_name = str(d.get("name", patient_name))
@@ -1328,6 +1461,21 @@ func deserialize(d: Dictionary) -> void:
 		frac[k] = int(a[0])
 		frac_progress[k] = float(a[1])
 		displaced[k] = bool(a[2])
+	cast = (d.get("cast", {}) as Dictionary).duplicate()
+	bone_quality = float(d.get("bq", 1.0))
+	if d.has("fx"):
+		_fx_from_json(d["fx"])
+	else:
+		# saves from before the fracture update only know a grade per bone: give them a typical record
+		fx.clear()
+		for bid in frac:
+			var rec := BoneMech.make(self, bid, BoneMech.type_for_grade(bid, int(frac[bid])), 1.0, "blunt")
+			var k2 := 1.0 if displaced.get(bid, false) else 0.1
+			rec["disp"] = (rec["nat_disp"] as Vector3) * k2
+			rec["ang"] = (rec["nat_ang"] as Vector2) * k2
+			rec["twist"] = float(rec["nat_twist"]) * k2
+			rec["collapse"] = float(rec["nat_collapse"]) * k2
+			fx[bid] = rec
 	for k in (d.get("disloc", {}) as Dictionary):
 		disloc[k] = bool(d["disloc"][k])
 	for k in (d.get("bruise", {}) as Dictionary):

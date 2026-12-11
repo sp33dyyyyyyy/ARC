@@ -88,6 +88,8 @@ const ITEMS := {
 		"desc": "A seated patient with chest pain, an examination couch and a monitor."},
 	"scn_fracture": {"name": "Fracture examination", "category": "scenarios", "kind": "scenario", "scenario": "fracture",
 		"desc": "A patient with a displaced forearm fracture, an X-ray machine and splint supplies."},
+	"scn_fracture_types": {"name": "Fracture types", "category": "scenarios", "kind": "scenario", "scenario": "fracture_types",
+		"desc": "A patient with partial, complete, spiral, comminuted and compression fractures, an X-ray machine, casting and splint supplies."},
 	"scn_rehab": {"name": "Rehabilitation", "category": "scenarios", "kind": "scenario", "scenario": "rehab",
 		"desc": "A patient recovering from a healed leg fracture with parallel bars and a mat."},
 	"scn_emergency": {"name": "Emergency response", "category": "scenarios", "kind": "scenario", "scenario": "emergency",

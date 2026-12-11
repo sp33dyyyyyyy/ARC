@@ -26,6 +26,7 @@ var skin_opacity := 0.12
 var clinical_colours := true
 var quality := 1
 var selected := ""
+var highlight := true            # X-ray: highlight fractures with a coloured glow
 
 var _containers: Dictionary = {}        # bone -> Node3D
 var _instances: Dictionary = {}         # "bone|layer" -> MeshInstance3D
@@ -35,6 +36,8 @@ var _mats: Dictionary = {}
 var _body_nodes: Array = []             # [MeshInstance3D, original layers]
 var _built_mode := ""
 var _t := 0.0
+var _frag_left := 0
+var _split_seen := 0
 static var _unit: Dictionary = {}
 
 # ------------------------------------------------------------------ attach / detach
@@ -43,6 +46,7 @@ func attach(n: Npc) -> void:
 	detach()
 	npc = n
 	quality = clampi(int(Settings.g("anat_quality", 1)), 0, 2)
+	highlight = bool(Settings.g("xray_highlight", true))
 	for b in NpcRig.BONES:
 		var c := Node3D.new()
 		c.name = "anatomy"
@@ -105,7 +109,7 @@ func _collect_body(rig: NpcRig) -> void:
 
 func _collect_meshes(n: Node, out: Array) -> void:
 	for c in n.get_children():
-		if c is Hitbox or c.name == "anatomy" or c.is_in_group("inj_vis"):
+		if c is Hitbox or c.name == "anatomy" or c.is_in_group("inj_vis") or c.is_queued_for_deletion():
 			continue
 		if c is GeometryInstance3D:
 			out.append([c, (c as GeometryInstance3D).layers])
@@ -155,9 +159,28 @@ func update(delta: float) -> void:
 	if _t < 0.4:
 		return
 	_t = 0.0
+	if npc.rig.split_count != _split_seen:
+		_split_seen = npc.rig.split_count
+		_adopt_new_body()
 	var st := _patient_stamp()
 	if st != _stamp:
 		rebuild()
+
+## Limbs split lazily when a fracture first bends them: give the new meshes the inspection skin too.
+func _adopt_new_body() -> void:
+	var fresh: Array = []
+	_collect_body(npc.rig)    # rebuilds _body_nodes with raw layers; re-apply skin below
+	fresh = _body_nodes.duplicate()
+	_body_nodes.clear()
+	for e in fresh:
+		var g := e[0] as GeometryInstance3D
+		if g.material_override == _skin_mat:
+			continue
+		g.layers |= INSPECT_LAYER
+		e.append(g.material_override)
+		g.material_override = _skin_mat
+		_body_nodes.append(e)
+	_refresh_visibility()
 
 func _patient_stamp() -> int:
 	var p := npc.health.patient
@@ -168,7 +191,11 @@ func _patient_stamp() -> int:
 		tot += float(p.integ[k])
 	for k in p.frac_progress:
 		tot += float(p.frac_progress[k]) * 3.0
-	return h ^ int(tot * 50.0)
+	for k in p.fx:
+		var r: Dictionary = p.fx[k]
+		tot += (r["disp"] as Vector3).length() * 600.0 + (r["ang"] as Vector2).length() * 2.0 + absf(float(r["twist"])) * 0.5 + float(r["collapse"]) * 30.0
+		tot += (7.0 if bool(r["fixed"]) else 0.0) + (3.0 if str(r["type"]) == "comminuted" else 0.0)
+	return h ^ int(tot * 50.0) ^ int(Settings.g("max_fragments", 24)) ^ (1 if highlight else 0)
 
 func rebuild() -> void:
 	if npc == null:
@@ -183,6 +210,7 @@ func rebuild() -> void:
 	var bw := npc.rig.bw
 	var sc := Vector3(bw, hs, bw)
 	var buckets: Dictionary = {}       # key -> {"v","n","c","i"} accumulators
+	_frag_left = int(Settings.g("max_fragments", 24))
 	for d in AnatomyDB.all():
 		var layer := AnatomyDB.layer_of(d)
 		if layer == "skin":
@@ -192,7 +220,7 @@ func rebuild() -> void:
 		var key := "%s|%s" % [d["bone"], layer]
 		if not buckets.has(key):
 			buckets[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "i": PackedInt32Array()}
-		_add_structure(buckets[key], d, p, sc)
+		_add_structure(buckets, buckets[key], d, p, sc)
 	if mode == "xray":
 		for f in p.fragments:
 			var reg := str(f["region"])
@@ -261,13 +289,24 @@ void fragment() {
 	ALPHA = clamp(alpha * (0.35 + 1.4 * f * f), 0.0, 1.0);
 }
 """
+const SHADER_HL := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, blend_add, depth_draw_never;
+void fragment() {
+	float f = pow(1.0 - clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0), 1.6);
+	ALBEDO = COLOR.rgb * (0.12 + 0.7 * f);
+	ALPHA = 1.0;
+}
+"""
 const SHADER_XRAY := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_add, depth_draw_never;
 uniform float gain = 0.5;
 void fragment() {
 	float t = pow(1.0 - clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0), 0.6) * 0.75 + 0.25;
-	ALBEDO = vec3(0.78, 0.9, 1.0) * COLOR.r * t * gain;
+	float sat = abs(COLOR.r - COLOR.g) + abs(COLOR.g - COLOR.b);
+	vec3 base = mix(vec3(0.78, 0.9, 1.0) * COLOR.r, COLOR.rgb, step(0.05, sat));
+	ALBEDO = base * t * gain;
 	ALPHA = 1.0;
 }
 """
@@ -275,6 +314,7 @@ static var _shader_a: Shader
 static var _shader_aa: Shader
 static var _shader_x: Shader
 static var _shader_s: Shader
+static var _shader_h: Shader
 var _skin_mat: ShaderMaterial
 
 func _material(layer: String) -> Material:
@@ -290,8 +330,12 @@ func _material(layer: String) -> Material:
 		_shader_s.code = SHADER_SKIN
 		_shader_x = Shader.new()
 		_shader_x.code = SHADER_XRAY
+		_shader_h = Shader.new()
+		_shader_h.code = SHADER_HL
 	var m := ShaderMaterial.new()
-	if mode == "xray":
+	if layer == "hl":
+		m.shader = _shader_h
+	elif mode == "xray":
 		m.shader = _shader_x
 		m.set_shader_parameter("gain", 0.35 + opacity * 0.5)
 	else:
@@ -309,7 +353,9 @@ func _refresh_visibility() -> void:
 	for key in _instances:
 		var layer: String = (key as String).split("|")[1]
 		var mi: MeshInstance3D = _instances[key]
-		if mode == "xray":
+		if layer == "hl":
+			mi.visible = mode == "xray" and highlight
+		elif mode == "xray":
 			mi.visible = true
 		else:
 			mi.visible = bool(layers.get(layer, false))
@@ -317,6 +363,8 @@ func _refresh_visibility() -> void:
 	if _skin_mat:
 		_skin_mat.set_shader_parameter("alpha", skin_opacity)
 	for e in _body_nodes:
+		if not is_instance_valid(e[0]):
+			continue
 		var g: GeometryInstance3D = e[0]
 		if is_instance_valid(g):
 			g.visible = not xray and bool(layers.get("skin", true)) and skin_opacity > 0.02
@@ -388,7 +436,7 @@ func _xf_for(d: Dictionary, sc: Vector3, offset: Vector3 = Vector3.ZERO, length_
 		_: s = Vector3(sz.x * sc.x, sz.y * sc.y, sz.z * sc.x)
 	return Transform3D(b * Basis.from_scale(s), pos)
 
-func _add_structure(acc: Dictionary, d: Dictionary, p: Patient, sc: Vector3) -> void:
+func _add_structure(buckets: Dictionary, acc: Dictionary, d: Dictionary, p: Patient, sc: Vector3) -> void:
 	var id: String = d["id"]
 	var st := p.structure_state(id)
 	var shape: String = d["shape"]
@@ -396,17 +444,11 @@ func _add_structure(acc: Dictionary, d: Dictionary, p: Patient, sc: Vector3) -> 
 	if id == selected:
 		col = col.lightened(0.45)
 	var prim := _prim(shape)
-	var is_frac := mode == "xray" or true
-	if str(d["system"]) == "skeleton" and int(p.frac.get(id, 0)) > 0 and shape == "cap":
-		# a broken long bone: two fragments with a gap, shifted sideways when displaced
-		var shift := 0.014 if p.displaced.get(id, false) else 0.003
-		var gap := 0.012
-		var halfl := (d["size"] as Vector3).y * 0.25
-		var cx := _xf_for(d, sc, Vector3(shift, halfl + gap * 0.5, 0.0), 0.5)
-		var cy := _xf_for(d, sc, Vector3(-shift, -halfl - gap * 0.5, 0.0), 0.5)
-		_append(acc, prim, cx, col)
-		_append(acc, prim, cy, col)
-		return
+	var fxr: Dictionary = p.fx.get(id, {}) if str(d["system"]) == "skeleton" else {}
+	if not fxr.is_empty() and int(p.frac.get(id, 0)) > 0:
+		_add_fracture_visual(buckets, acc, d, p, sc, col, fxr)
+		if shape == "cap":
+			return
 	var xf := _xf_for(d, sc)
 	if str(d["system"]) == "joint" and d.has("joint") and p.disloc.get(str(d["joint"]), false):
 		xf.origin += Vector3(0.02 * sc.x, -0.015 * sc.y, -0.02 * sc.x)
@@ -414,10 +456,47 @@ func _add_structure(acc: Dictionary, d: Dictionary, p: Patient, sc: Vector3) -> 
 		var pn := float(p.pneumo[id.substr(5, 1)])
 		xf = xf.scaled_local(Vector3(1, 1 - 0.45 * pn, 1))
 	_append(acc, prim, xf, col)
-	if int(p.frac.get(id, 0)) > 0:
-		# crack line for non-long bones (ribs, skull...): a thin dark slab across the structure
+	if not fxr.is_empty() and int(p.frac.get(id, 0)) > 0:
+		# crack across a flat, short or curved bone (ribs, skull, hand...): a thin dark slab
 		var crack := Color(0.02, 0.02, 0.02) if mode == "xray" else Color(0.15, 0.0, 0.0)
-		_append(acc, _prim("box"), Transform3D(xf.basis.orthonormalized() * Basis.from_scale(Vector3(0.05, 0.003, 0.05)), xf.origin), crack)
+		var cb := xf.basis.orthonormalized() * Basis(Vector3.BACK, deg_to_rad(float(fxr["tilt"])))
+		_append(acc, _prim("box"), Transform3D(cb * Basis.from_scale(Vector3(0.05, 0.003, 0.05)), xf.origin), crack)
+
+## A fractured bone is drawn as real pieces (BoneGeo) at their simulated displacement, plus
+## a plate and screws when it has been surgically fixed and a coloured glow in X-ray highlight mode.
+func _add_fracture_visual(buckets: Dictionary, acc: Dictionary, d: Dictionary, p: Patient, sc: Vector3, col: Color, fxr: Dictionary) -> void:
+	var id: String = d["id"]
+	var type := str(fxr["type"])
+	var tcol: Color = BoneMech.TYPE_COLOURS[type]
+	var pcol := col
+	if mode == "anatomy" and clinical_colours:
+		pcol = tcol if id != selected else tcol.lightened(0.4)
+	var rr := d["rot"] as Vector3
+	var sz := d["size"] as Vector3
+	var pos := d["pos"] as Vector3
+	var base := Transform3D(Basis.from_euler(Vector3(deg_to_rad(rr.x), deg_to_rad(rr.y), deg_to_rad(rr.z))), Vector3(pos.x * sc.x, pos.y * sc.y, pos.z * sc.z))
+	var L := sz.y * sc.y
+	var R := sz.x * sc.x
+	var py := L * 0.5 - L * float(fxr["pos"])
+	var site := base * Vector3(0.0, py, 0.0)
+	if str(d["shape"]) == "cap":
+		var segs: int = [6, 8, 12][quality]
+		var want: int = (fxr["shards"] as Array).size()
+		var use := clampi(_frag_left - 2, 0, want)
+		_frag_left -= 2 + use
+		for pc in BoneGeo.fractured(L, R, fxr, segs, use):
+			var c := pcol if pc["key"] == "bone" else pcol.darkened(0.12)
+			_append(acc, pc["prim"], base, c)
+		if bool(fxr["fixed"]):
+			var steel := Color(1.0, 1.0, 1.0) if mode == "xray" else Color(0.72, 0.78, 0.86)
+			for pl in BoneGeo.plate(L, R, fxr):
+				_append(acc, _prim("box") if pl.has("box") else _prim("sph"), base * (pl["box"] if pl.has("box") else pl["sph"]), steel)
+	if mode == "xray" and highlight:
+		var hkey := "%s|hl" % d["bone"]
+		if not buckets.has(hkey):
+			buckets[hkey] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "i": PackedInt32Array()}
+		var hr := maxf(R * 2.8, 0.025)
+		_append(buckets[hkey], _prim("sph"), Transform3D(Basis.from_scale(Vector3(hr, hr, hr)), site), tcol)
 
 func _colour(d: Dictionary, st: Dictionary) -> Color:
 	var sev := int(st.get("severity", 0))

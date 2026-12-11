@@ -46,6 +46,17 @@ var flinch := Vector3.ZERO
 var med: Dictionary = {}
 ## stand, sit_floor, sit_chair, sit_up, lie. Smoothly blended; lie/sit_up tilt the whole rig.
 var posture := "stand"
+## Skeletal deformity of fractured limbs. A limb is split in two halves the first time it needs to
+## bend (so uninjured characters keep the cheaper single-mesh limbs).
+const DEFORM_MAP := {"upper_arm_l": ["humerus_l"], "lower_arm_l": ["radius_l", "ulna_l"], "upper_arm_r": ["humerus_r"], "lower_arm_r": ["radius_r", "ulna_r"],
+	"thigh_l": ["femur_l"], "shin_l": ["tibia_l", "fibula_l"], "thigh_r": ["femur_r"], "shin_r": ["tibia_r", "fibula_r"]}
+const CHILD_OF := {"upper_arm_l": "lower_arm_l", "upper_arm_r": "lower_arm_r", "thigh_l": "shin_l", "thigh_r": "shin_r"}
+var split_count := 0
+var _limb: Dictionary = {}       # bone -> {mesh, mat, cy, H, r, seg, extras}
+var _dist: Dictionary = {}       # bone -> distal half container
+var _def_goal: Dictionary = {}   # bone -> Vector4(bend_x, bend_z, twist, shortening)
+var _def_cur: Dictionary = {}
+var _chain_r: Dictionary = {}    # child bone -> Basis currently applied on top of its animated rotation
 var _tilt := 0.0
 
 func build(app: Dictionary, owner_npc: Node = null) -> void:
@@ -106,10 +117,11 @@ func build(app: Dictionary, owner_npc: Node = null) -> void:
 		var ua: String = "upper_arm_" + side
 		var la: String = "lower_arm_" + side
 		_shape(ua, _capsule_shape(0.055, 0.32 * hs), Vector3(0, -0.145 * hs, 0))
-		MeshKit.add(vis[ua], MeshKit.capsule(0.056, 0.32 * hs, 10), shirt, Vector3(0, -0.14 * hs, 0))
+		_reg_limb(ua, MeshKit.add(vis[ua], MeshKit.capsule(0.056, 0.32 * hs, 10), shirt, Vector3(0, -0.14 * hs, 0)), shirt, -0.14 * hs, 0.32 * hs, 0.056, 10, [])
 		_shape(la, _capsule_shape(0.045, 0.37 * hs), Vector3(0, -0.165 * hs, 0))
-		MeshKit.add(vis[la], MeshKit.capsule(0.043, 0.29 * hs, 10), skin, Vector3(0, -0.13 * hs, 0))
+		var forearm := MeshKit.add(vis[la], MeshKit.capsule(0.043, 0.29 * hs, 10), skin, Vector3(0, -0.13 * hs, 0))
 		var hand := MeshKit.add(vis[la], MeshKit.box(Vector3(0.055, 0.085, 0.03)), skin, Vector3(0, -0.31 * hs, -0.005))
+		_reg_limb(la, forearm, skin, -0.13 * hs, 0.29 * hs, 0.043, 10, [hand])
 		MeshKit.add(hand, MeshKit.capsule(0.012, 0.07, 6), skin, Vector3(0.0 if side == "l" else 0.0, 0.0, -0.025), Vector3(0, 0, 0))
 		if is_dummy:
 			MeshKit.add(vis[ua], MeshKit.sphere(0.05, 10, 6), Mats.m("dummy_joint"))
@@ -119,13 +131,15 @@ func build(app: Dictionary, owner_npc: Node = null) -> void:
 		var th: String = "thigh_" + side
 		var sh: String = "shin_" + side
 		_shape(th, _capsule_shape(0.075, 0.46 * hs), Vector3(0, -0.22 * hs, 0))
-		MeshKit.add(vis[th], MeshKit.capsule(0.078, 0.48 * hs, 12), pants, Vector3(0, -0.21 * hs, 0))
+		_reg_limb(th, MeshKit.add(vis[th], MeshKit.capsule(0.078, 0.48 * hs, 12), pants, Vector3(0, -0.21 * hs, 0)), pants, -0.21 * hs, 0.48 * hs, 0.078, 12, [])
 		_shape(sh, _capsule_shape(0.062, 0.44 * hs), Vector3(0, -0.2 * hs, 0))
-		MeshKit.add(vis[sh], MeshKit.capsule(0.062, 0.44 * hs, 12), pants, Vector3(0, -0.2 * hs, 0))
-		MeshKit.add(vis[sh], MeshKit.box(Vector3(0.1, 0.085, 0.26)), shoes, Vector3(0, -0.405 * hs, -0.05))
+		var shin_mesh := MeshKit.add(vis[sh], MeshKit.capsule(0.062, 0.44 * hs, 12), pants, Vector3(0, -0.2 * hs, 0))
+		var shoe := MeshKit.add(vis[sh], MeshKit.box(Vector3(0.1, 0.085, 0.26)), shoes, Vector3(0, -0.405 * hs, -0.05))
+		var extras: Array = [shoe]
 		if not is_dummy:
-			MeshKit.add(vis[sh], MeshKit.box(Vector3(0.104, 0.02, 0.264)), Mats.paint(Color(0.85, 0.85, 0.82), 0.8, 0.0), Vector3(0, -0.44 * hs, -0.05))
-		else:
+			extras.append(MeshKit.add(vis[sh], MeshKit.box(Vector3(0.104, 0.02, 0.264)), Mats.paint(Color(0.85, 0.85, 0.82), 0.8, 0.0), Vector3(0, -0.44 * hs, -0.05)))
+		_reg_limb(sh, shin_mesh, pants, -0.2 * hs, 0.44 * hs, 0.062, 12, extras)
+		if is_dummy:
 			MeshKit.add(vis[sh], MeshKit.sphere(0.062, 10, 6), Mats.m("dummy_joint"))
 	# hitboxes
 	if owner_npc != null:
@@ -150,6 +164,98 @@ func build(app: Dictionary, owner_npc: Node = null) -> void:
 		for c in _face_root.get_children():
 			if c is GeometryInstance3D:
 				c.visibility_range_end = 14.0 * lod
+
+func _reg_limb(b: String, mesh: MeshInstance3D, mat: Material, cy: float, H: float, r: float, seg: int, extras: Array) -> void:
+	_limb[b] = {"mesh": mesh, "mat": mat, "cy": cy, "H": H, "r": r, "seg": seg, "extras": extras}
+
+## Splits a limb into a proximal and a distal half (once) so the distal half can bend about the fracture.
+func _ensure_split(b: String) -> bool:
+	if _dist.has(b):
+		return true
+	if not _limb.has(b):
+		return false
+	var info: Dictionary = _limb[b]
+	var v: Node3D = vis[b]
+	var old: MeshInstance3D = info["mesh"]
+	if is_instance_valid(old):
+		old.queue_free()
+	var cy: float = info["cy"]
+	var H: float = info["H"]
+	var r: float = info["r"]
+	var q := (H * 0.5 - r) * 0.5
+	var pr := Node3D.new()
+	pr.name = "prox"
+	v.add_child(pr)
+	var ds := Node3D.new()
+	ds.name = "dist"
+	v.add_child(ds)
+	MeshKit.add(pr, MeshKit.capsule(r, H * 0.5 + r, int(info["seg"])), info["mat"], Vector3(0, cy + q, 0))
+	MeshKit.add(ds, MeshKit.capsule(r, H * 0.5 + r, int(info["seg"])), info["mat"], Vector3(0, cy - q, 0))
+	for e in info["extras"]:
+		if is_instance_valid(e):
+			var keep: Transform3D = (e as Node3D).transform
+			(e as Node3D).get_parent().remove_child(e)
+			ds.add_child(e)
+			(e as Node3D).transform = keep
+	_dist[b] = ds
+	split_count += 1
+	return true
+
+## Reads the patient's fractures and sets the bend of each limb. Smoothed in animate().
+func set_deform(p: Patient, ragdolled: bool) -> void:
+	var enabled := bool(Settings.g("fx_deform", true)) and not is_dummy
+	for b in DEFORM_MAP:
+		var goal := Vector4.ZERO
+		if enabled and not p.fx.is_empty():
+			var best := 0.0
+			for bid in DEFORM_MAP[b]:
+				if p.fx.has(bid) and int(p.frac.get(bid, 0)) > 0:
+					var dfm := BoneMech.deformity(p.fx[bid])
+					var bend: Vector2 = dfm["bend"]
+					var mag := bend.length() + absf(float(dfm["twist"])) * 0.5 + float(dfm["short"]) * 200.0
+					if mag > best:
+						best = mag
+						goal = Vector4(clampf(bend.x, -26.0, 26.0), clampf(bend.y, -26.0, 26.0), clampf(float(dfm["twist"]), -30.0, 30.0), clampf(float(dfm["short"]), 0.0, 0.05))
+		# an upper-arm or thigh bend moves the rest of the limb; in a ragdoll the limb bodies are separate, so it is shown only on the shaft
+		if ragdolled and CHILD_OF.has(b):
+			goal = Vector4.ZERO
+		_def_goal[b] = goal
+		if ragdolled:
+			_def_cur[b] = goal
+			_apply_deform(b, goal)
+
+func _step_deform(delta: float) -> void:
+	var k := clampf(delta * 6.0, 0.0, 1.0)
+	for b in _def_goal:
+		var g: Vector4 = _def_goal[b]
+		var c: Vector4 = _def_cur.get(b, Vector4.ZERO)
+		if g == Vector4.ZERO and c == Vector4.ZERO:
+			continue
+		c = c.lerp(g, k)
+		if c.length() < 0.01:
+			c = Vector4.ZERO
+		_def_cur[b] = c
+		_apply_deform(b, c)
+
+func _apply_deform(b: String, c: Vector4) -> void:
+	if c == Vector4.ZERO and not _dist.has(b):
+		return
+	if not _ensure_split(b):
+		return
+	var ds: Node3D = _dist[b]
+	var R := Basis(Vector3.RIGHT, deg_to_rad(c.x)) * Basis(Vector3.BACK, deg_to_rad(c.y)) * Basis(Vector3.UP, deg_to_rad(c.z))
+	var piv := Vector3(0, float((_limb[b] as Dictionary)["cy"]), 0)
+	ds.basis = R
+	ds.position = piv - R * piv + Vector3(0, c.w, 0)
+	if CHILD_OF.has(b):
+		var ch: String = CHILD_OF[b]
+		var cn: Node3D = bones[ch]
+		var old: Basis = _chain_r.get(ch, Basis.IDENTITY)
+		cn.basis = old.inverse() * cn.basis
+		cn.position = rest[ch]
+		cn.position = piv + R * (rest[ch] - piv) + Vector3(0, c.w, 0)
+		cn.basis = R * cn.basis
+		_chain_r[ch] = R
 
 func _build_face(skin: Material, hair: Material, female: bool) -> void:
 	var h: Node3D = vis["head"]
@@ -327,11 +433,16 @@ func animate(mode: String, phase: float, speed: float, inj: Dictionary, t: float
 	var k := clampf(delta * (16.0 if mode == "punch" else 10.0), 0.0, 1.0)
 	for b in BONES:
 		var n: Node3D = bones[b]
+		if _chain_r.has(b):
+			n.basis = (_chain_r[b] as Basis).inverse() * n.basis
+			_chain_r.erase(b)
 		n.position = rest[b]
 		n.rotation = n.rotation.lerp(targets[b], k)
 	pelvis_offset = pelvis_offset.lerp(_pelvis_offset_target, k)
 	(bones["pelvis"] as Node3D).position = rest["pelvis"] + pelvis_offset
 	_update_tilt(delta)
+	if not _def_goal.is_empty():
+		_step_deform(delta)
 
 ## Whole-body tilt for lying and propped-up postures. The pelvis stays at the node origin
 ## (raised by the body's thickness) so the body rests on whatever surface the NPC is mounted on.
@@ -450,6 +561,7 @@ func _apply_med(mode: String, sw: float, t: float) -> void:
 func snap_to_targets() -> void:
 	for b in BONES:
 		var n: Node3D = bones[b]
+		_chain_r.erase(b)
 		n.position = rest[b]
 		n.rotation = targets[b]
 	pelvis_offset = _pelvis_offset_target

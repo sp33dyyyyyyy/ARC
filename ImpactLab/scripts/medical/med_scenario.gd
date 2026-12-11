@@ -15,6 +15,11 @@ const PRESETS := {
 	"healed_leg": "Healed leg fracture (rehabilitation)",
 	"arrest": "Cardiac arrest",
 	"trauma": "Multiple trauma",
+	"partial_forearm": "Partial (hairline) forearm fracture",
+	"spiral_tibia": "Spiral tibial fracture",
+	"comminuted_femur": "Comminuted femoral fracture",
+	"compression_spine": "Vertebral compression fracture",
+	"fracture_set": "All five fracture types",
 }
 
 static func apply_preset(p: Patient, id: String) -> void:
@@ -25,13 +30,50 @@ static func apply_preset(p: Patient, id: String) -> void:
 			p.stress = 0.6
 			p.log_event("Presented with chest pain")
 		"forearm_fracture":
-			p.set_fracture("radius_r", 2)
-			p.set_fracture("ulna_r", 2)
-			p.displaced["radius_r"] = true
+			p.set_fracture_type("radius_r", "complete", 1.7)
+			p.set_fracture_type("ulna_r", "complete", 1.5)
+			for bb in ["radius_r", "ulna_r"]:
+				p.fx[bb]["disp"] = p.fx[bb]["nat_disp"]
+				p.fx[bb]["ang"] = p.fx[bb]["nat_ang"]
+				p.displaced[bb] = true
 			p.set_bruise("arm_r_f", 0.5)
 			p.swell["arm_r_f"] = 0.45
 			p.pain_spike = 55.0
 			p.log_event("Right forearm fracture")
+		"partial_forearm":
+			p.set_fracture_type("radius_l", "partial", 1.0)
+			p.set_bruise("arm_l_f", 0.3)
+			p.pain_spike = 30.0
+		"spiral_tibia":
+			p.set_fracture_type("tibia_l", "spiral", 1.6)
+			p.fx["tibia_l"]["disp"] = p.fx["tibia_l"]["nat_disp"]
+			p.fx["tibia_l"]["ang"] = p.fx["tibia_l"]["nat_ang"]
+			p.fx["tibia_l"]["twist"] = p.fx["tibia_l"]["nat_twist"]
+			p.displaced["tibia_l"] = true
+			p.set_bruise("leg_l_l", 0.6)
+			p.pain_spike = 70.0
+		"comminuted_femur":
+			p.set_fracture_type("femur_r", "comminuted", 2.0)
+			p.fx["femur_r"]["disp"] = p.fx["femur_r"]["nat_disp"]
+			p.fx["femur_r"]["ang"] = p.fx["femur_r"]["nat_ang"]
+			p.displaced["femur_r"] = true
+			p.set_bruise("leg_r_u", 0.7)
+			p.add_internal_bleed("leg_r_u", 40.0)
+			p.pain_spike = 85.0
+		"compression_spine":
+			p.set_fracture_type("lumbar_spine", "compression", 1.6)
+			p.pain_spike = 60.0
+		"fracture_set":
+			p.set_fracture_type("radius_l", "partial", 1.0)
+			p.set_fracture_type("humerus_r", "complete", 1.6)
+			p.set_fracture_type("tibia_l", "spiral", 1.6)
+			p.set_fracture_type("femur_r", "comminuted", 2.0)
+			p.set_fracture_type("thoracic_spine", "compression", 1.5)
+			for bb2 in ["humerus_r", "tibia_l", "femur_r"]:
+				p.fx[bb2]["disp"] = p.fx[bb2]["nat_disp"]
+				p.fx[bb2]["ang"] = p.fx[bb2]["nat_ang"]
+				p.fx[bb2]["twist"] = p.fx[bb2]["nat_twist"]
+				p.displaced[bb2] = BoneMech.is_displaced(bb2, p.fx[bb2])
 		"dislocated_shoulder":
 			p.dislocate("shoulder_l")
 			p.swell["arm_l_u"] = 0.3
@@ -114,6 +156,14 @@ static func spawn(id: String, xf: Transform3D) -> Node3D:
 			var xr := _prop("xray_machine", xf, Vector3(1.4, 0, 0.0), 90.0)
 			var tr := _prop("supply_trolley", xf, Vector3(-1.1, 0, 0.3))
 			nodes = [couch2, p2, xr, tr]
+		"fracture_types":
+			var couch5 := _prop("exam_couch", xf, Vector3(0, 0, 0))
+			var pft := spawn_patient(xf, "lie", "fracture_set")
+			if pft and couch5 and couch5.has_method("mount_patient"):
+				couch5.call_deferred("mount_patient", pft)
+			var xr5 := _prop("xray_machine", xf, Vector3(1.5, 0, 0.0), 90.0)
+			var tr5 := _prop("supply_trolley", xf, Vector3(-1.2, 0, 0.3))
+			nodes = [couch5, pft, xr5, tr5]
 		"rehab":
 			var bars := _prop("parallel_bars", xf, Vector3(0, 0, 0))
 			var p3 := spawn_patient(xf.translated_local(Vector3(0, 0, -1.3)), "stand", "healed_leg")

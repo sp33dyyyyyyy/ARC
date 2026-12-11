@@ -107,6 +107,15 @@ var data := {
 	"recovery_speed": 1.0,   # multiplier on healing time
 	"pause_progression": false,
 	"med_disclaimer": true,
+	# --- fracture simulation
+	"fx_enabled": true,      # hits can break bones
+	"fx_sensitivity": 1.0,   # 0.3 sturdy .. 2.0 fragile
+	"fx_displacement": 1.0,  # how far fragments move (0 = aligned fractures only)
+	"fx_fragments": 5,       # most loose fragments of a comminuted fracture
+	"fx_open": true,         # open (compound) fractures allowed
+	"fx_deform": true,       # visible limb deformity on the character
+	"max_fragments": 24,     # budget of fragments drawn at once across patients
+	"xray_highlight": true,  # highlight fractures in the X-ray view
 	# --- sandbox (remembered between sessions)
 	"time_of_day": 14.0,
 	"indoor_light": 1.0,
