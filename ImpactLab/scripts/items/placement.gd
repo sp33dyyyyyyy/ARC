@@ -117,7 +117,7 @@ func _build_ghost(id: String) -> void:
 			_ghost = t
 			_half = Vector3(0.45, 0.8, 0.25)
 			_origin_at_feet = true
-		"npc":
+		"npc", "scenario":
 			var n := Node3D.new()
 			MeshKit.add(n, MeshKit.capsule(0.27, 1.74), _mat, Vector3(0, 0.87, 0))
 			_ghost = n
@@ -208,16 +208,16 @@ func _validate() -> void:
 		return
 	var def := ItemDB.get_def(item_id)
 	var kind: String = def.get("kind", "")
-	if kind == "npc" and Game.npc_count() >= int(Settings.g("max_npcs", 10)):
+	if kind in ["npc", "scenario"] and Game.npc_count() >= int(Settings.g("max_npcs", 10)):
 		valid = false
 		reason = "NPC limit reached"
-	elif kind != "npc" and Game.props_root.get_child_count() >= int(Settings.g("max_props", 160)):
+	elif not (kind in ["npc", "scenario"]) and Game.props_root.get_child_count() >= int(Settings.g("max_props", 160)):
 		valid = false
 		reason = "prop limit reached"
 	else:
 		var centre := _xf.origin + (Vector3(0, _half.y, 0) if _origin_at_feet else Vector3.ZERO)
 		var shape: Shape3D
-		if kind == "npc":
+		if kind in ["npc", "scenario"]:
 			var cap := CapsuleShape3D.new()
 			cap.radius = 0.25
 			cap.height = 1.6
@@ -228,7 +228,7 @@ func _validate() -> void:
 			shape = b
 		var q := PhysicsShapeQueryParameters3D.new()
 		q.shape = shape
-		q.transform = Transform3D(_xf.basis, centre + Vector3(0, 0.04 if kind == "npc" else 0.0, 0))
+		q.transform = Transform3D(_xf.basis, centre + Vector3(0, 0.04 if kind in ["npc", "scenario"] else 0.0, 0))
 		q.collision_mask = Layers.WORLD_ALL | Layers.PROP | Layers.NPC | Layers.PLAYER
 		q.collide_with_areas = false
 		q.margin = 0.0

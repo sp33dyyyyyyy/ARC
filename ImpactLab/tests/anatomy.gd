@@ -170,5 +170,41 @@ func _go() -> void:
 	for id in MedActions.EQUIPMENT:
 		all_models = all_models and Models.build(id) != null
 	check("handheld models build for every equipment item", all_models)
+	# ----- save / load round trip of patients, mannequins and devices
+	Game.remove_all_npcs()
+	Game.remove_all_props()
+	await frames(5)
+	var sp := _spawn_npc("npc_neutral", Vector3(0, 0.2, 22))
+	await frames(30)
+	sp.health.patient.set_fracture("radius_l", 2)
+	sp.health.patient.apply_splint("arm_l_f")
+	var mq := _spawn_npc("mannequin_seated", Vector3(4, 0.2, 22))
+	mq.health.patient.set_fracture("femur_r", 2)
+	Game.spawn("patient_monitor", Transform3D(Basis.IDENTITY, Vector3(-4, 0.5, 22)), false)
+	Game.spawn("hospital_bed", Transform3D(Basis.IDENTITY, Vector3(-6, 0.5, 22)), false)
+	await frames(30)
+	check("save with medical content", SaveSystem.save_slot(6, "Med test"))
+	Game.remove_all_props()
+	Game.remove_all_npcs()
+	await frames(5)
+	await SaveSystem.load_slot(6)
+	await frames(90)
+	var fr_ok := false
+	var mq_ok := false
+	var dev_ok := 0
+	for c in Game.npcs_root.get_children():
+		if c is Npc:
+			var pt = (c as Npc).health.patient
+			if int(pt.frac.get("radius_l", 0)) == 2:
+				fr_ok = true
+			if (c as Npc).kind == "mannequin" and int(pt.frac.get("femur_r", 0)) == 2:
+				mq_ok = true
+	for c in Game.props_root.get_children():
+		if c is Prop and str(c.item_id) in ["patient_monitor", "hospital_bed"]:
+			dev_ok += 1
+	check("load restores patient fracture", fr_ok)
+	check("load restores mannequin and its injury", mq_ok)
+	check("load restores medical devices and furniture", dev_ok == 2, str(dev_ok))
+	SaveSystem.delete_slot(6)
 	print("TEST SUMMARY anatomy %d checks, %d failed" % [total, fails])
 	get_tree().quit(1 if fails > 0 else 0)

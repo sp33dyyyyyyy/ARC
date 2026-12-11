@@ -8,6 +8,8 @@ const STARTS := {
 	"block_a_ground": Vector3(0, 0.15, -40), "block_a_L2": Vector3(0, 4.65, -46), "block_a_roof": Vector3(0, 13.65, -42),
 	"hall_b": Vector3(0, 0.15, 45), "hall_b_catwalk": Vector3(28, 4.65, 45), "range": Vector3(36, 0.15, 0),
 	"canopy": Vector3(34, 4.65, 0), "sublevel_R1": Vector3(-50, -5.85, 0), "tunnel_T1": Vector3(-30, -5.85, -14.5),
+	"med_ed": Vector3(56, 0.15, 38), "med_corridor": Vector3(50, 0.15, 43.5), "med_ward": Vector3(55, 0.15, 61.5),
+	"med_lab": Vector3(74, 0.15, 63), "med_rehab": Vector3(40, 0.15, 63), "med_bay": Vector3(38, 0.15, 36.75),
 }
 const SECONDS := 25.0
 

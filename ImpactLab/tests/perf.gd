@@ -24,6 +24,7 @@ func _go() -> void:
 	await get_tree().physics_frame
 	var base: Array = await _frame_stats(120)
 	print("TEST baseline        avg %.2f ms  worst %.2f ms (script+physics cpu)" % [base[0], base[1]])
+	print("TEST baseline detail: process %.2f ms, physics %.2f ms, nodes %d, active 3D bodies %d, lights visible %d" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), int(Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS)), get_tree().get_nodes_in_group("lights_on").size()])
 	Settings.data["max_npcs"] = 30
 	Settings.data["max_props"] = 400
 	var ids := ["crate", "barrel", "chair", "table", "plastic_crate", "slab", "jersey", "ball", "cinder", "pallet"]

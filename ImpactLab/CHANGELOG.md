@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.3.0 — Update 02: Anatomy & Medical Simulation
+
+Continues 0.2.0: map, movement, weapons, touch controls, sandbox tools and menus are kept. Saves from 0.2.0 still load (NPC health migrates to the patient model).
+
+### Simulation
+- New `AnatomyDB`: 153 structures (skeleton, muscles, tendons, ligaments, joints, nerves, vessels, organs, skin/soft tissue) over 13 regions and 14 joints, with a condition/function value per structure.
+- New `Patient`: structure damage, fractures (hairline/displaced/open), dislocations, bleeding, pneumothorax, nerve damage, pain, shock; derived heart rate, blood pressure, respiratory rate, SpO2, temperature, consciousness, mobility, circulation, severity and recovery progress, developing over simulated time. Cross-system effects (a rib fracture can collapse a lung, blood loss lowers pressure and consciousness, leg injuries reduce mobility).
+- Treatments: gauze, dressing, bandage, splint, fracture/dislocation reduction, cervical collar, oxygen, IV fluids, analgesia, sedation, defibrillation, CPR, surgery, rehabilitation. Treatment history is logged.
+- Simulation time can be paused or sped up (Settings → Medical, chart → Setup). `NpcHealth` is now a facade over `Patient`, so existing weapons, falls and ragdoll damage still work.
+- The simulation is labelled as a fictional game simulation (setting can hide the notice).
+
+### Inspection and medical chart
+- Medical chart panel: 13-region body diagram coloured by condition, vitals, recovery bar, structure info, and tabs Findings, Diagnose, View, Treat, Monitor, Gear, Log, Setup.
+- Inspection views: external, skeletal, muscular, nervous, circulatory, organ, joint & ligament, combined. Anatomical mode (clinical colours) and X-ray mode (bone density, fracture gaps, collapsed-lung outline) with a banner stating which one is shown. Orbit, zoom, per-layer toggles, opacity, tap to pick and name a structure. Internal anatomy meshes are built only while the chart is open and only for the inspected patient.
+- Standalone anatomy atlas for the anatomical models in the lab.
+
+### Equipment and scenarios
+- 19 hand-held items (stethoscope, BP monitor, pulse oximeter, thermometer, ECG, ultrasound, exam torch, portable X-ray, gauze, dressing, bandage, splint, cervical collar, oxygen mask, reflex hammer and others): aim at a patient, use animation and sound, a reading card from the patient's real state.
+- 42 new sandbox entries in eight categories: diagnostic equipment, medical supplies, anatomical models, training mannequins, hospital furniture, patient transport, rehabilitation, medical scenarios. Ten scenario presets. Devices (monitor, ECG, X-ray, ultrasound, defibrillator, IV stand, oxygen) act on the nearest patient.
+- All equipment models are procedural.
+
+### NPCs
+- `NpcMind`: calmness, awareness, surprise, fear, panic, confusion, fatigue, distress and recovery with smooth transitions; NPCs seek help, move away from danger, sit, rest, can be reassured, helped up or walked (assisted walking).
+- New postures: limp, crawl, sit, sit-up, lie; mobility follows the patient's injuries.
+- Persistent injury visuals on the NPC: bruising, swelling, wounds (pink with blood off), gauze, dressings, bandages, splints, collar, oxygen mask, IV tape. Intensity adjustable.
+- 21 CC0 voice clips (pain, startle, cough, laboured breathing) with spatialisation, volume and pitch variation, cooldowns and no continuous distress loop. New *Medical* audio bus and sliders for NPC voices and medical sounds.
+
+### Map
+- **Medical Wing** south of the range and east of Hall B: ambulance bay with ambulance, emergency department, two exam rooms, radiology, operating theatre, equipment storage, rehabilitation room, recovery ward, anatomical research lab, two observation rooms, sliding doors, lighting, signs, wayfinding lines, furniture and devices; up to four patients seated, lying or standing, subject to the NPC limit.
+- Range south wall and Hall B east wall gained doorways; a window in Hall B moved to stop it blocking one.
+
+### Settings
+- *Medical* page: simulation complexity, full-detail distance, recovery speed, pause progression, anatomy render quality, injury visual intensity, wound visibility, simulation notice. Presets Low/Medium/High set these.
+
+### Tests
+- New `medical`, `anatomy` and `loadall` suites; `walk` gained 20 medical-wing legs (41 total). See `docs/TEST_RESULTS.md`.
+
+### Not done / limits
+- No premade anatomy, character, rig or animation libraries were bundled (see `ASSET_LICENCES.md`); everything anatomical is procedural and blocky.
+- No hand/foot IK, no partial-ragdoll limb physics, no external fracture deformity, no held visual for crutches or walkers.
+- Not run on a device; frame rates unmeasured.
+
 ## 0.2.0 — Concrete Sandbox & Gameplay Overhaul
 
 Major update. Item IDs, NPC, medical, rope and ragdoll systems carry over; v1 saves migrate.

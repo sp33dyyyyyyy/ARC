@@ -176,7 +176,8 @@ func half_height() -> float:
 	return _size.y * 0.5
 
 func _physics_process(delta: float) -> void:
-	if freeze:
+	if freeze or sleeping:
+		# nothing to detect while asleep or frozen (many hospital props sit still all session)
 		_last_vel = Vector3.ZERO
 		return
 	_impact_cd -= delta

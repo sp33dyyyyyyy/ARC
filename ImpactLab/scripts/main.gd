@@ -12,6 +12,9 @@ var pause_menu: PauseMenu
 var ui: CanvasLayer
 var _warning: Control
 var _hum: AudioStreamPlayer3D
+var _ward_hum: AudioStreamPlayer3D
+var _ward_beep: AudioStreamPlayer3D
+var _beep_t := 0.0
 var _wind: AudioStreamPlayer
 
 func _ready() -> void:
@@ -164,6 +167,25 @@ func _ambience() -> void:
 	add_child(_hum)
 	_hum.global_position = Vector3(0, 6, 0)
 	_hum.play()
+	# Medical Wing: higher, quieter ventilation hum and a slow monitor beep in the ward
+	_ward_hum = AudioStreamPlayer3D.new()
+	_ward_hum.stream = Sfx.get_stream("ambient_hum")
+	_ward_hum.bus = "Ambient"
+	_ward_hum.pitch_scale = 1.35
+	_ward_hum.unit_size = 12.0
+	_ward_hum.max_distance = 40.0
+	_ward_hum.volume_db = -11.0
+	add_child(_ward_hum)
+	_ward_hum.global_position = Vector3(55, 3.0, 50)
+	_ward_hum.play()
+	_ward_beep = AudioStreamPlayer3D.new()
+	_ward_beep.stream = Sfx.get_stream("monitor_beep")
+	_ward_beep.bus = "Medical"
+	_ward_beep.unit_size = 4.0
+	_ward_beep.max_distance = 22.0
+	_ward_beep.volume_db = -10.0
+	add_child(_ward_beep)
+	_ward_beep.global_position = Vector3(55, 1.4, 63)
 	_wind = AudioStreamPlayer.new()
 	_wind.stream = Sfx.get_stream("ambient_wind")
 	_wind.bus = "Ambient"
@@ -179,6 +201,11 @@ func _process(delta: float) -> void:
 	var outside := 1.0 if (absf(p.x) > 15.5 or absf(p.z) > 15.5 or p.y > 9.0) else 0.0
 	var target := lerpf(-26.0, -9.0, outside)
 	_wind.volume_db = lerpf(_wind.volume_db, target, clampf(Game.real_delta(delta) * 1.5, 0.0, 1.0))
+	_beep_t -= Game.real_delta(delta)
+	if _beep_t <= 0.0 and _ward_beep and p.x > 30.0 and p.z > 30.0:
+		_beep_t = 1.6
+		_ward_beep.pitch_scale = 1.0
+		_ward_beep.play()
 
 # ------------------------------------------------------------------ content warning
 
@@ -204,7 +231,7 @@ func show_content_warning() -> void:
 	var box := VBoxContainer.new()
 	panel.add_child(box)
 	box.add_child(UIKit.label("CONTENT WARNING", 26))
-	var t := UIKit.label("Impact Lab is a physics sandbox for adults. It contains weapons, simulated injuries, blood effects, ragdoll physics and people reacting with fear and pain.\n\nInjuries are shown without graphic anatomy. You can lower or turn off blood, reduce flashing effects and turn off screen shake below or at any time in Settings.", 18, Color(1, 1, 1, 0.85))
+	var t := UIKit.label("Impact Lab is a physics sandbox for adults. It contains weapons, simulated injuries, blood effects, ragdoll physics and people reacting with fear and pain.\n\nInjuries are simulated. An optional anatomy and X-ray view shows bones and organs in schematic form; surface wounds are stylised. You can lower or turn off blood, reduce flashing effects and turn off screen shake below or at any time in Settings.", 18, Color(1, 1, 1, 0.85))
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size = Vector2(660, 0)
 	box.add_child(t)

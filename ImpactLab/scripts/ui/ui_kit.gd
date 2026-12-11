@@ -459,3 +459,16 @@ static func item_icon(ci: CanvasItem, id: String, c: Vector2, r: float, col: Col
 			ci.draw_line(c + Vector2(r * 0.5, 0), c + Vector2(r * 0.5, r * 0.7), col, w, true)
 		_:
 			ci.draw_rect(Rect2(c - Vector2(r * 0.5, r * 0.5), Vector2(r, r)), col, false, w)
+			# medical and hospital items: a cross plus the initials of the name, so hotbar slots stay distinguishable
+			var def: Dictionary = ItemDB.get_def(id)
+			if def.has("med") or str(def.get("category", "")) in ["diagnostics", "supplies", "anatomy", "mannequins", "furniture", "transport", "rehab", "scenarios"]:
+				var ini := ""
+				for word in str(def.get("name", "")).split(" ", false):
+					if ini.length() < 2:
+						ini += word.substr(0, 1).to_upper()
+				var f := ThemeDB.fallback_font
+				var fs := int(maxf(8.0, r * 0.5))
+				var ts := f.get_string_size(ini, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+				ci.draw_string(f, c + Vector2(-ts.x * 0.5, ts.y * 0.28), ini, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+				ci.draw_line(c + Vector2(0, -r * 0.5), c + Vector2(0, -r * 0.82), col, w, true)
+				ci.draw_line(c + Vector2(-r * 0.16, -r * 0.66), c + Vector2(r * 0.16, -r * 0.66), col, w, true)
