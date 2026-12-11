@@ -24,6 +24,8 @@ static func build(id: String) -> Node3D:
 		"physgun": return device(Color(0.3, 0.75, 1.0))
 		"remover": return device(Color(1.0, 0.25, 0.2))
 		"ropetool", "rope": return rope_coil()
+	if MedActions.EQUIPMENT.has(id):
+		return MedModels.handheld(id)
 	var n := Node3D.new()
 	MeshKit.add(n, MeshKit.box(Vector3(0.05, 0.05, 0.05)), Mats.m("polymer"))
 	return n

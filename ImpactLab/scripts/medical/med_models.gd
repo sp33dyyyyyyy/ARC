@@ -281,3 +281,98 @@ static func _rehab(f: Node3D, s: Vector3, nm: String) -> void:
 	else:                                  # balance board
 		_c(f, 0.3, 0.05, Vector3(0, 0.08, 0), _mat(Color(0.8, 0.6, 0.2), 0.7), Vector3.ZERO, 24)
 		MeshKit.add(f, MeshKit.sphere(0.08, 12, 6), Mats.m("rubber"), Vector3(0, 0.04, 0), Vector3.ZERO, Vector3(1, 0.6, 1))
+
+
+# ------------------------------------------------------------------ handheld equipment
+## Items held in the hand: pointing down -Z, grip at the origin, tip marker named "tip".
+
+static func handheld(id: String) -> Node3D:
+	var r := Node3D.new()
+	r.name = id
+	var white := _white()
+	var dark := _mat(Color(0.1, 0.11, 0.12), 0.5, 0.2)
+	var blue := _mat(Color(0.16, 0.38, 0.62), 0.5, 0.1)
+	var steel := _steel()
+	match id:
+		"stethoscope":
+			_c(r, 0.022, 0.008, Vector3(0, 0, -0.06), steel, Vector3(90, 0, 0), 18)
+			_c(r, 0.014, 0.014, Vector3(0, 0, -0.052), dark, Vector3(90, 0, 0), 14)
+			MeshKit.add(r, MeshKit.torus(0.07, 0.077, 20), dark, Vector3(0, 0.0, 0.02), Vector3(90, 0, 0))
+			_c(r, 0.004, 0.09, Vector3(0, 0, -0.01), dark, Vector3(90, 0, 0), 6)
+		"bp_cuff":
+			_b(r, Vector3(0.09, 0.05, 0.22), Vector3(0, 0, -0.04), blue)
+			_b(r, Vector3(0.092, 0.012, 0.06), Vector3(0, 0.03, -0.1), _mat(Color(0.8, 0.8, 0.82), 0.7))
+			MeshKit.add(r, MeshKit.sphere(0.03), dark, Vector3(0.0, -0.04, 0.09))
+			_c(r, 0.026, 0.012, Vector3(0.04, 0.0, 0.07), white, Vector3(90, 0, 0), 20)
+		"oximeter":
+			_b(r, Vector3(0.036, 0.03, 0.065), Vector3(0, 0, -0.04), white)
+			_b(r, Vector3(0.036, 0.012, 0.065), Vector3(0, 0.02, -0.04), blue)
+			_b(r, Vector3(0.02, 0.002, 0.025), Vector3(0, 0.0275, -0.03), _mat(Color(0.1, 0.9, 0.35), 0.3))
+		"thermometer":
+			_c(r, 0.007, 0.15, Vector3(0, 0, -0.03), white, Vector3(90, 0, 0), 10)
+			_c(r, 0.005, 0.03, Vector3(0, 0, -0.12), steel, Vector3(90, 0, 0), 8)
+			_b(r, Vector3(0.012, 0.002, 0.026), Vector3(0, 0.0072, -0.02), _mat(Color(0.2, 0.8, 0.4), 0.3))
+		"ecg_kit":
+			_b(r, Vector3(0.1, 0.035, 0.14), Vector3(0, 0, -0.03), dark)
+			_b(r, Vector3(0.085, 0.002, 0.07), Vector3(0, 0.019, -0.045), _mat(Color(0.1, 0.5, 0.25), 0.3))
+			for i in 4:
+				_c(r, 0.003, 0.14, Vector3(-0.03 + i * 0.02, -0.02, 0.07), _mat([Color(0.8, 0.1, 0.1), Color(0.9, 0.8, 0.1), Color(0.1, 0.6, 0.2), Color(0.1, 0.1, 0.1)][i]), Vector3(90, 0, 0), 6)
+		"ultrasound":
+			_c(r, 0.016, 0.12, Vector3(0, 0, -0.01), white, Vector3(90, 0, 0), 12)
+			_b(r, Vector3(0.05, 0.022, 0.03), Vector3(0, 0, -0.085), _mat(Color(0.2, 0.55, 0.75), 0.4))
+			_c(r, 0.004, 0.2, Vector3(0, -0.01, 0.15), dark, Vector3(90, 0, 0), 6)
+		"torch":
+			_c(r, 0.014, 0.12, Vector3(0, 0, -0.02), dark, Vector3(90, 0, 0), 14)
+			_c(r, 0.02, 0.02, Vector3(0, 0, -0.09), steel, Vector3(90, 0, 0), 16)
+			var lens := _mat(Color(1.0, 0.97, 0.8), 0.2)
+			_c(r, 0.016, 0.004, Vector3(0, 0, -0.101), lens, Vector3(90, 0, 0), 14)
+		"reflex_hammer":
+			_c(r, 0.009, 0.16, Vector3(0, 0, -0.02), dark, Vector3(90, 0, 0), 10)
+			_b(r, Vector3(0.025, 0.045, 0.03), Vector3(0, 0, -0.11), _mat(Color(0.75, 0.15, 0.12), 0.9))
+		"xray_portable":
+			_b(r, Vector3(0.14, 0.2, 0.025), Vector3(0, 0.0, -0.1), _mat(Color(0.2, 0.22, 0.26), 0.4, 0.5))
+			_b(r, Vector3(0.1, 0.16, 0.004), Vector3(0, 0, -0.114), _mat(Color(0.5, 0.65, 0.75), 0.3))
+			_b(r, Vector3(0.03, 0.09, 0.04), Vector3(0, -0.09, 0.0), dark)
+		"gauze":
+			_b(r, Vector3(0.07, 0.015, 0.07), Vector3(0, 0, -0.03), white)
+			_b(r, Vector3(0.072, 0.003, 0.025), Vector3(0, 0.0085, -0.03), blue)
+		"dressing":
+			_b(r, Vector3(0.08, 0.012, 0.1), Vector3(0, 0, -0.04), white)
+			_b(r, Vector3(0.05, 0.003, 0.07), Vector3(0, 0.0075, -0.04), _mat(Color(0.93, 0.88, 0.78), 0.9))
+		"splint":
+			_b(r, Vector3(0.06, 0.012, 0.3), Vector3(0, 0, -0.1), _mat(Color(0.25, 0.4, 0.6), 0.7))
+			for z in [-0.02, -0.12, -0.2]:
+				_b(r, Vector3(0.066, 0.016, 0.03), Vector3(0, 0, z), _mat(Color(0.12, 0.12, 0.13), 0.8))
+		"collar":
+			MeshKit.add(r, MeshKit.torus(0.065, 0.1, 22), _mat(Color(0.82, 0.83, 0.84), 0.6), Vector3(0, 0, -0.06), Vector3(90, 0, 0), Vector3(1, 1, 1.0))
+			_b(r, Vector3(0.05, 0.05, 0.02), Vector3(0, 0, -0.158), blue)
+		"oxygen_mask":
+			MeshKit.add(r, MeshKit.sphere(0.055, 14, 8), _mat(Color(0.7, 0.9, 0.95), 0.25), Vector3(0, 0, -0.06), Vector3.ZERO, Vector3(1.0, 0.8, 0.9))
+			_c(r, 0.01, 0.04, Vector3(0, 0, -0.11), _mat(Color(0.2, 0.7, 0.3), 0.5), Vector3(90, 0, 0), 10)
+			_c(r, 0.004, 0.22, Vector3(0, -0.04, 0.08), _mat(Color(0.2, 0.7, 0.3), 0.5), Vector3(90, 0, 0), 6)
+		"iv_kit":
+			_b(r, Vector3(0.1, 0.16, 0.025), Vector3(0, 0, -0.06), _mat(Color(0.82, 0.9, 0.95), 0.2))
+			_b(r, Vector3(0.1, 0.07, 0.02), Vector3(0, -0.04, -0.06), _mat(Color(0.5, 0.75, 0.9), 0.2))
+			_c(r, 0.003, 0.14, Vector3(0, -0.12, -0.06), white, Vector3(0, 0, 0), 6)
+		"analgesic":
+			_c(r, 0.011, 0.075, Vector3(0, 0, -0.03), _mat(Color(0.88, 0.9, 0.95), 0.2), Vector3(90, 0, 0), 14)
+			_c(r, 0.0094, 0.05, Vector3(0, 0, -0.03), Mats.liquid(Color(0.9, 0.75, 0.25)), Vector3(90, 0, 0), 12)
+			_c(r, 0.0008, 0.034, Vector3(0, 0, -0.085), steel, Vector3(90, 0, 0), 6)
+		"aed":
+			_b(r, Vector3(0.12, 0.05, 0.16), Vector3(0, 0, -0.04), _mat(Color(0.85, 0.12, 0.1), 0.5))
+			_b(r, Vector3(0.07, 0.003, 0.05), Vector3(0, 0.026, -0.07), _mat(Color(0.1, 0.12, 0.1), 0.3))
+			_c(r, 0.018, 0.006, Vector3(0, 0.026, 0.0), _mat(Color(1.0, 0.8, 0.1), 0.4), Vector3.ZERO, 16)
+		"splint_kit":
+			_b(r, Vector3(0.09, 0.05, 0.14), Vector3(0, 0, -0.04), blue)
+			_c(r, 0.004, 0.2, Vector3(0.0, 0.0, -0.17), steel, Vector3(90, 0, 0), 6)
+			_b(r, Vector3(0.05, 0.012, 0.012), Vector3(0, 0, -0.26), dark)
+		"rehab_band":
+			MeshKit.add(r, MeshKit.torus(0.05, 0.065, 18), _mat(Color(0.85, 0.5, 0.1), 0.8), Vector3(0, 0, -0.05), Vector3(90, 0, 0))
+			pass
+		_:
+			_b(r, Vector3(0.05, 0.05, 0.05), Vector3.ZERO, white)
+	var mk := Marker3D.new()
+	mk.name = "tip"
+	mk.position = Vector3(0, 0, -0.12)
+	r.add_child(mk)
+	return r

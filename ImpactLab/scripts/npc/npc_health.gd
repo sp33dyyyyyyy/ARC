@@ -41,6 +41,9 @@ func _init() -> void:
 func is_conscious() -> bool:
 	return patient.is_conscious()
 
+func severity() -> float:
+	return patient.severity()
+
 func can_stand() -> bool:
 	return patient.can_stand()
 

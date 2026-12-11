@@ -31,6 +31,7 @@ var kind := "neutral"
 var rig: NpcRig
 var health := NpcHealth.new()
 var mind := NpcMind.new()
+var inj: InjuryVisuals
 var exam_hold := false              # frozen in place while the medical chart is open
 var posture := "stand"             # stand, sit_floor, sit_chair, sit_up, lie
 var start_pose := "stand"          # pose a mannequin / scenario patient starts in
@@ -128,6 +129,8 @@ func _ready() -> void:
 	rig.name = "Rig"
 	add_child(rig)
 	rig.build(app, self)
+	inj = InjuryVisuals.new()
+	inj.setup(self, rig)
 	_voice = AudioStreamPlayer3D.new()
 	_voice.bus = "Voices"
 	_voice.unit_size = 5.0
@@ -256,6 +259,8 @@ func _update_voice(delta: float) -> void:
 func _update_health(delta: float) -> void:
 	if kind == "dummy":
 		return
+	if inj != null and (_lod < 2 or exam_hold):
+		inj.update(delta, health.patient)
 	var was_dead := health.dead
 	health.update(delta)
 	if health.dead and not was_dead:

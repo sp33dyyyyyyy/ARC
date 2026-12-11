@@ -54,6 +54,8 @@ var _joy_center := Vector2.ZERO
 var _joy_vec := Vector2.ZERO
 var _joy_finger := -1
 var _toasts: Array = []
+var _reading: Dictionary = {}
+var _reading_t := 0.0
 var _font: Font
 var _fps := 0.0
 var _slot_rects: Array[Rect2] = []
@@ -69,6 +71,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_font = UIKit.font()
+	Game.reading.connect(func(r):
+		_reading = r
+		_reading_t = 9.0)
 	Game.toast.connect(func(t):
 		_toasts.append([t, 3.0])
 		if _toasts.size() > 3:
@@ -365,6 +370,7 @@ func _edit_scale(f: float) -> void:
 
 func _process(delta: float) -> void:
 	var rd := Game.real_delta(delta)
+	_reading_t -= rd
 	for t in _toasts:
 		t[1] -= rd
 	_toasts = _toasts.filter(func(t): return t[1] > 0.0)
@@ -402,6 +408,7 @@ func _draw() -> void:
 	_draw_status(white)
 	_draw_context_text(white)
 	_draw_toasts()
+	_draw_reading()
 	if bool(Settings.g("show_fps", false)):
 		_text(Vector2(size.x - 100, size.y - 12), "%d FPS" % int(_fps), 14, Color(1, 1, 1, 0.7))
 	if editing:
@@ -546,6 +553,22 @@ func _draw_context_text(white: Color) -> void:
 	if _placing() and Game.placement:
 		var info: String = Game.placement.info_text()
 		_text_center(info, Vector2(size.x * 0.5, size.y * 0.5 + 68), 16, Color(1, 1, 1, 0.9) if Game.placement.valid else Color(1, 0.45, 0.4, 0.95))
+
+func _draw_reading() -> void:
+	if _reading_t <= 0.0 or _reading.is_empty():
+		return
+	var a := clampf(_reading_t, 0.0, 1.0)
+	var lines: Array = _reading.get("lines", [])
+	var w := 330.0
+	var h := 40.0 + 21.0 * lines.size()
+	var r := Rect2(Vector2(size.x * 0.5 - w * 0.5, size.y * 0.5 + 90.0), Vector2(w, h))
+	draw_style_box(UIKit.flat(Color(0.03, 0.04, 0.045, 0.82 * a), 3, Color(0.6, 1.0, 0.7, 0.45 * a), 1, 0), r)
+	var ok := bool(_reading.get("ok", true))
+	_text(r.position + Vector2(12, 22), str(_reading.get("title", "Reading")).to_upper(), 14, Color(0.6, 1.0, 0.7, a) if ok else Color(1.0, 0.65, 0.5, a))
+	var y := 44.0
+	for l in lines:
+		_text(r.position + Vector2(12, y), str(l), 14, Color(1, 1, 1, a))
+		y += 21.0
 
 func _draw_toasts() -> void:
 	var ty := 74.0

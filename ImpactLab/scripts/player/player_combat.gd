@@ -62,6 +62,8 @@ func attack_pressed() -> void:
 			if def.get("kind", "") == "medical":
 				use_medical()
 
+var _pending: Dictionary = {}
+
 func attack_released() -> void:
 	if p.item in ["physgun", "remover", "ropetool", "rope"]:
 		p.tools.attack_released()
@@ -104,6 +106,8 @@ func update(rd: float) -> void:
 		"use":
 			if _t >= _len:
 				state = "idle"
+				if not _pending.is_empty():
+					_finish_equipment()
 
 # ------------------------------------------------------------------ pistol
 
@@ -263,6 +267,10 @@ func apply_hit(hit: Dictionary, dir: Vector3, impulse: float, damage: float, kin
 func use_medical() -> void:
 	if _cool > 0.0 or state != "idle":
 		return
+	var def := ItemDB.get_def(p.item)
+	if def.has("med"):
+		_use_equipment(def)
+		return
 	_cool = 0.8
 	state = "use"
 	_t = 0.0
@@ -279,3 +287,40 @@ func use_medical() -> void:
 		"medkit": p.hp = 100.0; Sfx.play2d("medkit", -6.0, 1.0, "SFX")
 		"bandage": p.hp = minf(100.0, p.hp + 12.0); Sfx.play2d("bandage", -6.0, 1.0, "SFX")
 	Game.say("Used %s on yourself (health %d)" % [ItemDB.get_def(p.item)["name"], int(p.hp)])
+
+const MED_SOUND := {"stethoscope": "stethoscope", "bp": "cuff_pump", "xray": "xray_click", "gauze": "cloth", "dressing": "cloth", "bandage": "bandage",
+	"splint": "velcro", "collar": "velcro", "oxygen": "spray_hiss", "analgesic": "inject", "iv": "inject", "reduce": "cloth",
+	"oximeter": "monitor_beep", "thermometer": "monitor_beep", "ecg": "monitor_beep", "ultrasound": "xray_click", "torch": "ui_click", "neuro": "cloth",
+	"aed": "defib_charge", "rehab": "cloth"}
+
+## Medical equipment: the action runs when the use animation finishes, on the region under the crosshair.
+func _use_equipment(def: Dictionary) -> void:
+	var npc := p.aimed_npc(2.8)
+	if npc == null or npc.kind == "dummy":
+		Game.say("Aim at a patient to use the %s" % str(def["name"]).to_lower())
+		_cool = 0.3
+		return
+	var action := str(def["med"])
+	var region := MedActions.region_at(npc, p.aim_target, p.aim_point)
+	_pending = {"npc": npc, "action": action, "region": region}
+	_len = maxf(0.6, float(def.get("time", 1.5)))
+	_cool = _len + 0.1
+	state = "use"
+	_t = 0.0
+	p.viewmodel.play("use", _len)
+	Sfx.play3d(str(MED_SOUND.get(action, "cloth")), p.cam_origin() + p.cam_forward() * 0.5, -4.0, 1.0, "Medical")
+
+func _finish_equipment() -> void:
+	var d := _pending
+	_pending = {}
+	var npc = d.get("npc")
+	if npc == null or not is_instance_valid(npc):
+		return
+	if p.global_position.distance_to((npc as Node3D).global_position) > 4.0:
+		Game.say("Patient moved away")
+		return
+	var res := MedActions.perform(str(d["action"]), (npc as Npc).health.patient, str(d["region"]), {"dt": 3.0})
+	(npc as Npc).after_med_action(res)
+	Game.show_reading(res)
+	if bool(res.get("open_xray", false)) and Game.med_ui and Game.med_ui.has_method("open_patient"):
+		Game.med_ui.call("open_patient", npc, "xray")

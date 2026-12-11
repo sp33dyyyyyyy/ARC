@@ -137,5 +137,38 @@ func _go() -> void:
 	check("all scenarios spawn", scn_fail == "", scn_fail)
 	var mm := _spawn_npc("mannequin_lying", Vector3(5, 0.2, 24))
 	check("mannequin spawns", mm != null)
+	# ----- handheld equipment used on an aimed patient
+	var pl: PlayerController = Game.player
+	pl.global_position = Vector3(-12, 0.15, 22)
+	pl.velocity = Vector3.ZERO
+	pl.set_look(0, 0)
+	var tgt := _spawn_npc("npc_neutral", Vector3(-12, 0.2, 19.6))
+	tgt.exam_hold = true
+	await frames(40)
+	Game.hotbar = ["stethoscope", "oximeter", "gauze", "xray_portable"] as Array[String]
+	Game.select_slot(0)
+	await frames(60)
+	var got: Array = []
+	var cb := func(r): got.append(r)
+	Game.reading.connect(cb)
+	check("equipment aimed at patient", pl.aimed_npc(2.8) == tgt, str(pl.aimed_npc(2.8)))
+	pl.press("attack", true)
+	await frames(3)
+	pl.press("attack", false)
+	await frames(240)
+	check("stethoscope produced a reading", got.size() == 1 and got[0].get("ok", false), str(got))
+	for hand in ["oximeter", "gauze"]:
+		got.clear()
+		Game.select_slot(Game.hotbar.find(hand))
+		await frames(90)
+		pl.press("attack", true)
+		await frames(3)
+		pl.press("attack", false)
+		await frames(240)
+		check("%s used" % hand, got.size() == 1, str(got.size()))
+	var all_models := true
+	for id in MedActions.EQUIPMENT:
+		all_models = all_models and Models.build(id) != null
+	check("handheld models build for every equipment item", all_models)
 	print("TEST SUMMARY anatomy %d checks, %d failed" % [total, fails])
 	get_tree().quit(1 if fails > 0 else 0)
