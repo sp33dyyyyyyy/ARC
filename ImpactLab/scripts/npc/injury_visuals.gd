@@ -86,7 +86,9 @@ func rebuild(p: Patient) -> void:
 			var t := str(p.dressing[region].get("type", "gauze"))
 			_dressing(region, g, t)
 		# splint
-		if p.splint.get(region, false):
+		if p.cast.get(region, false):
+			_cast(region, g)
+		elif p.splint.get(region, false):
 			_splint(region, g)
 	# wounds
 	if show_wounds and detail > 0.02:
@@ -212,6 +214,26 @@ func _dressing(region: String, g: Array, kind: String) -> void:
 		_:
 			var bm2 := BoxMesh.new()
 			_attach(bone, bm2, _mat(white), c + Vector3(0, 0, -r.y * 1.0), Vector3.ZERO, Vector3(minf(r.x * 0.9, 0.07), 0.06 * rig.hs, 0.01))
+
+## Plaster cast: a thick off-white sleeve around the limb segment.
+func _cast(region: String, g: Array) -> void:
+	var bone: String = g[0]
+	var c: Vector3 = g[1]
+	var r: Vector2 = g[2]
+	var h: float = g[3]
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.0
+	cm.bottom_radius = 1.0
+	cm.height = 1.0
+	cm.radial_segments = 14
+	_attach(bone, cm, _mat(Color(0.93, 0.91, 0.85)), c, Vector3.ZERO, Vector3(r.x * 1.3, h * 2.1 * rig.hs, r.y * 1.3))
+	for f in [-0.95, 0.95]:
+		var rm := CylinderMesh.new()
+		rm.top_radius = 1.0
+		rm.bottom_radius = 1.0
+		rm.height = 1.0
+		rm.radial_segments = 14
+		_attach(bone, rm, _mat(Color(0.86, 0.84, 0.78)), c + Vector3(0, f * h, 0), Vector3.ZERO, Vector3(r.x * 1.36, 0.035 * rig.hs, r.y * 1.36))
 
 func _splint(region: String, g: Array) -> void:
 	var bone: String = g[0]

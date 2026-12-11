@@ -364,7 +364,7 @@ func _diagnose_page(p: VBoxContainer) -> void:
 	p.add_child(UIKit.label("Applies to the selected body region (tap the diagram or the model).", 14, UIKit.DIM))
 	var g := _grid(p)
 	for a in [["Stethoscope", "stethoscope"], ["Blood pressure", "bp"], ["Pulse oximeter", "oximeter"], ["Temperature", "thermometer"],
-			["ECG", "ecg"], ["Ultrasound", "ultrasound"], ["Exam torch", "torch"], ["Neuro exam", "neuro"], ["X-ray", "xray"]]:
+			["ECG", "ecg"], ["Ultrasound", "ultrasound"], ["Exam torch", "torch"], ["Neuro exam", "neuro"], ["X-ray", "xray"], ["Examine fracture", "examine"]]:
 		g.add_child(UIKit.button(a[0], func(): _act(a[1])))
 
 func _view_page(p: VBoxContainer) -> void:
@@ -391,7 +391,7 @@ func _view_page(p: VBoxContainer) -> void:
 func _treat_page(p: VBoxContainer) -> void:
 	p.add_child(UIKit.label("Applies to the selected body region unless noted.", 14, UIKit.DIM))
 	var g := _grid(p)
-	for a in [["Gauze", "gauze"], ["Dressing", "dressing"], ["Bandage", "bandage"], ["Splint", "splint"], ["Reduce / align", "reduce"],
+	for a in [["Gauze", "gauze"], ["Dressing", "dressing"], ["Bandage", "bandage"], ["Splint", "splint"], ["Cast", "cast"], ["Reduce / align", "reduce"],
 			["Cervical collar", "collar"], ["Oxygen on/off", "oxygen"], ["IV fluids", "iv"], ["Analgesic", "analgesic"], ["Sedation", "sedation"],
 			["Defibrillator", "aed"], ["CPR (2 s)", "cpr"], ["Surgery", "surgery"], ["Rehab session", "rehab"]]:
 		g.add_child(UIKit.button(a[0], func(): _act(a[1])))
@@ -400,6 +400,10 @@ func _treat_page(p: VBoxContainer) -> void:
 		if patient and sel_region != "":
 			patient.remove_splint(sel_region)
 			_say_result({"ok": true, "title": "Splint", "lines": ["Splint removed from %s." % MedActions.region_label(sel_region)]})))
+	g2.add_child(UIKit.button("Remove cast", func():
+		if patient and sel_region != "":
+			patient.remove_cast(sel_region)
+			_say_result({"ok": true, "title": "Cast", "lines": ["Cast removed from %s." % MedActions.region_label(sel_region)]})))
 	g2.add_child(UIKit.button("Remove collar", func():
 		if patient:
 			patient.remove_collar()
@@ -786,6 +790,8 @@ func _fill_findings() -> void:
 		_find_box.add_child(l2)
 	if p.splint.get(sel_region, false):
 		_find_box.add_child(UIKit.label("Splinted", 14, Color(0.6, 0.85, 1.0)))
+	if p.cast.get(sel_region, false):
+		_find_box.add_child(UIKit.label("In a cast", 14, Color(0.6, 0.85, 1.0)))
 	if p.dressing.has(sel_region):
 		_find_box.add_child(UIKit.label("Dressing: %s" % str(p.dressing[sel_region].get("type", "")), 14, Color(0.6, 0.85, 1.0)))
 	_extra_findings(_find_box)
@@ -798,9 +804,28 @@ func _extra_findings(box: Control) -> void:
 		box.add_child(UIKit.label("Oxygen mask: %d L/min" % int(p.oxygen_flow), 14, Color(0.6, 0.85, 1.0)))
 	if p.iv_active:
 		box.add_child(UIKit.label("IV drip running", 14, Color(0.6, 0.85, 1.0)))
-	for b in p.frac:
-		if int(p.frac[b]) > 0:
-			box.add_child(UIKit.label("Fracture %s healing %d%%" % [AnatomyDB.get_def(b).get("name", b), int(float(p.frac_progress.get(b, 0.0)) * 100.0)], 13, UIKit.DIM))
+	_fracture_cards(box)
+
+## Fracture classification: type, location, displacement, fixation and healing stage per fractured bone.
+func _fracture_cards(box: Control) -> void:
+	var p := patient
+	var shown := false
+	for b in p.fx:
+		var bd := AnatomyDB.get_def(b)
+		if sel_region != "" and str(bd.get("region", "")) != sel_region:
+			continue
+		var c := BoneMech.classify(p, b)
+		if c.is_empty():
+			continue
+		if not shown:
+			shown = true
+			box.add_child(UIKit.section("Fracture classification"))
+		var tl := UIKit.label(str(c["title"]), 15, c["colour"])
+		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(tl)
+		var dl := UIKit.label("   " + "\n   ".join(PackedStringArray(c["lines"].map(func(x): return str(x)))), 13, UIKit.DIM)
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(dl)
 
 func _sev_colour(sev: int) -> Color:
 	return [UIKit.TEXT, Color(1.0, 0.85, 0.3), Color(1.0, 0.6, 0.25), Color(1.0, 0.35, 0.3)][clampi(sev, 0, 3)]

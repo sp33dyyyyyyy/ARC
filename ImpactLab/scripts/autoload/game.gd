@@ -53,10 +53,16 @@ func register_world(m: Node3D, w: Node3D) -> void:
 	debris_root = Node3D.new(); debris_root.name = "Debris"; w.add_child(debris_root)
 
 func _physics_process(delta: float) -> void:
+	if _step_left > 0:
+		_step_left -= 1
+		if _step_left == 0:
+			_set_bodies_frozen(true)
+			frozen = true
 	_kill_timer += delta
 	if _kill_timer < 0.5 or world == null:
 		return
 	_kill_timer = 0.0
+	enforce_ragdoll_limit()
 	# Safety net: anything that ever falls through the map is recovered.
 	for root in [props_root, debris_root]:
 		for c in root.get_children():
@@ -95,6 +101,28 @@ func set_frozen(f: bool) -> void:
 	if f == frozen:
 		return
 	frozen = f
+	_step_left = 0
+	_set_bodies_frozen(f)
+	frozen_changed.emit(frozen)
+	toast.emit("Simulation frozen" if frozen else "Simulation resumed")
+
+var _step_left := 0
+var steps_taken := 0
+
+## Frame-by-frame: freezes the simulation if it is running, otherwise advances exactly one physics tick.
+func step_frame() -> void:
+	if not frozen:
+		set_frozen(true)
+		toast.emit("Simulation paused: press the step key to advance one frame")
+		return
+	if _step_left > 0:
+		return
+	frozen = false
+	_set_bodies_frozen(false)
+	_step_left = 2
+	steps_taken += 1
+
+func _set_bodies_frozen(f: bool) -> void:
 	for b in get_tree().get_nodes_in_group("sim_body"):
 		if not (b is RigidBody3D) or not is_instance_valid(b):
 			continue
@@ -111,8 +139,6 @@ func set_frozen(f: bool) -> void:
 			b.freeze = false
 			b.linear_velocity = b.get_meta("fz_lv", Vector3.ZERO)
 			b.angular_velocity = b.get_meta("fz_av", Vector3.ZERO)
-	frozen_changed.emit(frozen)
-	toast.emit("Simulation frozen" if frozen else "Simulation resumed")
 
 # ------------------------------------------------------------------ spawning
 
@@ -157,10 +183,53 @@ func spawn(id: String, xf: Transform3D, record_undo: bool = true) -> Node3D:
 			return node
 		_:
 			return null
+	if node:
+		node.set_meta("spawn_xf", node.global_transform)
 	if record_undo and node:
 		record_spawn(node)
 	Sfx.play3d("spawn", xf.origin, -8.0)
 	return node
+
+## R: puts the held / selected / aimed object back where it was spawned (characters are healed and stood up).
+func reset_aimed_object() -> void:
+	var t: Node = null
+	if player and player.tools and player.tools.held and is_instance_valid(player.tools.held):
+		t = owner_root(player.tools.held)
+	elif selected and is_instance_valid(selected):
+		t = selected
+	elif player and player.aim_target and is_instance_valid(player.aim_target):
+		t = owner_root(player.aim_target)
+	if t == null or t.is_in_group("map_fixture"):
+		toast.emit("Aim at an object (or grab it) to reset it")
+		return
+	selected = t as Node3D
+	reset_node(t)
+
+func reset_node(t: Node) -> void:
+	if player and player.tools and player.tools.held and owner_root(player.tools.held) == t:
+		player.tools.release(false)
+	if t is Npc:
+		(t as Npc).reset_character()
+		toast.emit("Character reset")
+		return
+	if t is RigidBody3D:
+		var rb := t as RigidBody3D
+		var xf: Transform3D = rb.get_meta("spawn_xf", Transform3D(Basis.IDENTITY, rb.global_position + Vector3(0, 0.5, 0)))
+		rb.freeze = false
+		rb.remove_meta("fz")
+		rb.global_transform = xf
+		rb.linear_velocity = Vector3.ZERO
+		rb.angular_velocity = Vector3.ZERO
+		rb.sleeping = false
+		if frozen:
+			rb.set_meta("fz", true)
+			rb.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+			rb.freeze = true
+		toast.emit("Object reset")
+	elif t is Node3D:
+		if t.has_meta("spawn_xf"):
+			(t as Node3D).global_transform = t.get_meta("spawn_xf")
+		toast.emit("Object reset")
 
 func show_reading(result: Dictionary) -> void:
 	reading.emit(result)
@@ -225,6 +294,41 @@ func undo() -> void:
 				_emit_npc_count.call_deferred()
 				return
 	toast.emit("Nothing to undo")
+
+## Ragdolls that have come to rest as casualties sleep (cost nothing) once more than
+## `max_ragdolls` are on the floor; the oldest go first. Any hit or grab wakes them.
+func enforce_ragdoll_limit(newest: Npc = null) -> void:
+	if npcs_root == null:
+		return
+	var limit := int(Settings.g("max_ragdolls", 8))
+	var live: Array = []
+	for n in npcs_root.get_children():
+		var npc := n as Npc
+		if npc and npc.guard != null and not npc.guard.asleep and not npc.is_queued_for_deletion():
+			live.append(npc)
+	if live.size() <= limit:
+		return
+	live.sort_custom(func(a, b): return a.ragdoll_since < b.ragdoll_since)
+	var excess := live.size() - limit
+	for npc2 in live:
+		if excess <= 0:
+			break
+		if npc2 == newest or (npc2.health.is_conscious() and npc2.kind != "dummy"):
+			continue
+		npc2.guard.sleep()
+		excess -= 1
+
+func ragdoll_counts() -> Vector2i:
+	var total := 0
+	var awake := 0
+	if npcs_root:
+		for n in npcs_root.get_children():
+			var npc := n as Npc
+			if npc and npc.guard != null:
+				total += 1
+				if not npc.guard.asleep:
+					awake += 1
+	return Vector2i(total, awake)
 
 func undo_spawn() -> void:
 	undo()

@@ -360,5 +360,45 @@ func _go() -> void:
 	var cp := n.body_position()
 	check("fractured character ragdolls without exploding", cp.is_finite() and cp.y > -0.5 and cp.y < 3.0 and absf(cp.x) < 20.0, str(cp))
 
+	# ---- medical tool actions
+	var ap := _p(21)
+	ap.set_fracture_type("radius_r", "complete", 1.6)
+	ap.fx["radius_r"]["disp"] = ap.fx["radius_r"]["nat_disp"]
+	ap.displaced["radius_r"] = true
+	var ex := MedActions.perform("examine", ap, "arm_r_f")
+	check("examine action classifies the fracture", bool(ex["ok"]) and "fracture" in str(ex["lines"]).to_lower() and "displaced" in str(ex["lines"]).to_lower(), str(ex["lines"]))
+	var ex0 := MedActions.perform("examine", _p(22), "arm_r_f")
+	check("examine reports nothing on an intact limb", "no tenderness" in str(ex0["lines"]))
+	var xr := MedActions.perform("xray", ap, "arm_r_f")
+	check("x-ray report uses the fracture classification", "Complete" in str(xr["lines"]) or "complete" in str(xr["lines"]), str(xr["lines"]))
+	var c1 := MedActions.perform("cast", ap, "arm_r_f")
+	check("a displaced fracture cannot be cast", not bool(c1["ok"]))
+	var rd := MedActions.perform("reduce", ap, "arm_r_f")
+	var c2 := MedActions.perform("cast", ap, "arm_r_f")
+	check("cast fits after reduction", bool(rd["ok"]) and bool(c2["ok"]), str(rd["msg"]) + " / " + str(c2["msg"]))
+	check("cast counts as immobilisation", ap.immob("arm_r_f") and ap.cast.get("arm_r_f", false))
+	var c3 := MedActions.perform("cast", _p(23), "arm_r_f")
+	check("cast needs a fracture", not bool(c3["ok"]))
+	ap.remove_cast("arm_r_f")
+	check("cast can be removed", not ap.cast.get("arm_r_f", false))
+	check("equipment catalogue has cast kit and fracture exam", MedActions.EQUIPMENT.has("cast_kit") and MedActions.EQUIPMENT.has("fracture_exam") and ItemDB.get_def("cast_kit").has("name"))
+	check("equipment models build", MedModels.handheld("cast_kit").get_child_count() > 0 and MedModels.handheld("fracture_exam").get_child_count() > 0)
+	for pid in ["partial_forearm", "spiral_tibia", "comminuted_femur", "compression_spine", "fracture_set", "forearm_fracture"]:
+		var pp := _p(30)
+		MedScenario.apply_preset(pp, pid)
+		check("preset %s creates fractures" % pid, pp.fx.size() > 0 and pp.frac.size() > 0)
+	var ft := _p(31)
+	MedScenario.apply_preset(ft, "fracture_set")
+	var kinds := {}
+	for b in ft.fx:
+		kinds[ft.fx[b]["type"]] = true
+	check("fracture_set contains all five types", kinds.size() == 5, str(kinds.keys()))
+
+	# ---- chart panel lists the classification
+	var hud := get_tree().root.find_child("MedPanel", true, false)
+	if hud == null:
+		for nd in get_tree().get_nodes_in_group("med_panel"):
+			hud = nd
+
 	print("TEST SUMMARY fracture %d checks, %d failed" % [total, fails])
 	get_tree().quit(1 if fails > 0 else 0)

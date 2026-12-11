@@ -343,6 +343,14 @@ static func handheld(id: String) -> Node3D:
 			_b(r, Vector3(0.06, 0.012, 0.3), Vector3(0, 0, -0.1), _mat(Color(0.25, 0.4, 0.6), 0.7))
 			for z in [-0.02, -0.12, -0.2]:
 				_b(r, Vector3(0.066, 0.016, 0.03), Vector3(0, 0, z), _mat(Color(0.12, 0.12, 0.13), 0.8))
+		"cast_kit":
+			MeshKit.add(r, MeshKit.torus(0.05, 0.075, 18), _mat(Color(0.92, 0.9, 0.84), 0.9), Vector3(0, 0, -0.06), Vector3(90, 0, 0))
+			MeshKit.add(r, MeshKit.torus(0.05, 0.075, 18), _mat(Color(0.92, 0.9, 0.84), 0.9), Vector3(0, 0.03, -0.06), Vector3(90, 0, 0))
+			_b(r, Vector3(0.05, 0.012, 0.012), Vector3(0, 0, -0.14), blue)
+		"fracture_exam":
+			_b(r, Vector3(0.07, 0.02, 0.1), Vector3(0, 0, -0.05), _mat(Color(0.45, 0.65, 0.85), 0.7))
+			for fx_i in 4:
+				_b(r, Vector3(0.012, 0.014, 0.05), Vector3(-0.026 + fx_i * 0.0175, 0.002, -0.125), _mat(Color(0.45, 0.65, 0.85), 0.7))
 		"collar":
 			MeshKit.add(r, MeshKit.torus(0.065, 0.1, 22), _mat(Color(0.82, 0.83, 0.84), 0.6), Vector3(0, 0, -0.06), Vector3(90, 0, 0), Vector3(1, 1, 1.0))
 			_b(r, Vector3(0.05, 0.05, 0.02), Vector3(0, 0, -0.158), blue)

@@ -25,6 +25,8 @@ const EQUIPMENT := {
 	"gauze": {"name": "Gauze", "category": "supplies", "kind": "medical", "med": "gauze", "time": 1.6, "desc": "Pack and cover a wound. Reduces bleeding."},
 	"dressing": {"name": "Sterile dressing", "category": "supplies", "kind": "medical", "med": "dressing", "time": 1.8, "desc": "Pressure dressing. Best bleeding control for a wound."},
 	"splint": {"name": "Splint", "category": "supplies", "kind": "medical", "med": "splint", "time": 2.4, "desc": "Immobilise a fractured or unstable limb."},
+	"cast_kit": {"name": "Casting kit", "category": "supplies", "kind": "medical", "med": "cast", "time": 3.4, "desc": "Plaster cast for a fractured limb. Fit only after the fracture is aligned: it holds alignment and bears load."},
+	"fracture_exam": {"name": "Fracture examination", "category": "diagnostics", "kind": "medical", "med": "examine", "time": 2.4, "desc": "Examine a region by hand: classifies each fracture, checks alignment, deformity and stability."},
 	"collar": {"name": "Cervical collar", "category": "supplies", "kind": "medical", "med": "collar", "time": 2.0, "desc": "Supports the neck."},
 	"oxygen_mask": {"name": "Oxygen mask", "category": "supplies", "kind": "medical", "med": "oxygen", "time": 1.6, "desc": "Tap to fit or remove. Raises oxygen saturation."},
 	"iv_kit": {"name": "IV fluids", "category": "supplies", "kind": "medical", "med": "iv", "time": 2.4, "desc": "Starts an IV drip to restore blood volume."},
@@ -66,6 +68,8 @@ static func perform(action: String, p: Patient, region: String, opts: Dictionary
 		"gauze", "dressing": res = _dress(p, region, action)
 		"bandage": res = _dress(p, region, "bandage")
 		"splint": res = _wrap(p.apply_splint(region), "Splint")
+		"cast": res = _wrap(p.apply_cast(region), "Cast")
+		"examine": res = examine(p, region)
 		"collar": res = _wrap(p.apply_collar(), "Cervical collar")
 		"oxygen": res = oxygen_toggle(p)
 		"iv": res = _wrap(p.start_iv(500.0), "IV fluids")
@@ -281,14 +285,39 @@ static func neuro(p: Patient) -> Dictionary:
 
 ## Radiograph. Shows bone and dense structures only: soft tissue injury is NOT visible,
 ## which is what separates this from the enhanced anatomical view.
+## Hands-on examination of the fractures in a region.
+static func examine(p: Patient, region: String) -> Dictionary:
+	var lines: Array = []
+	for d in AnatomyDB.in_region(region, "skeleton"):
+		var c := BoneMech.classify(p, str(d["id"]))
+		if c.is_empty():
+			continue
+		lines.append(str(c["title"]))
+		for l in c["lines"]:
+			lines.append("   " + str(l))
+		var fx: Dictionary = p.fx[d["id"]]
+		var def := BoneMech.deformity(fx)
+		if (def["bend"] as Vector2).length() > 4.0 or float(def["short"]) > 0.004:
+			lines.append("   Visible deformity: the limb is bent and shortened.")
+		if bool(p.displaced.get(d["id"], false)):
+			lines.append("   Crepitus and abnormal movement at the fracture site.")
+	if lines.is_empty():
+		lines.append("%s: no tenderness or deformity suggesting a fracture." % region_label(region))
+	return _ok("Fracture exam: " + region_label(region), lines)
+
 static func xray(p: Patient, region: String) -> Dictionary:
 	var lines: Array = []
 	var any := false
 	for d in AnatomyDB.in_region(region, "skeleton"):
-		var g := int(p.frac.get(d["id"], 0))
-		if g > 0:
+		var c := BoneMech.classify(p, str(d["id"]))
+		if not c.is_empty():
 			any = true
-			lines.append("%s: %s%s." % [d["name"], ["", "hairline fracture", "fracture", "comminuted fracture"][g], " (displaced)" if p.displaced.get(d["id"], false) else ""])
+			lines.append(str(c["title"]))
+			for l in c["lines"]:
+				lines.append("   " + str(l))
+		elif int(p.frac.get(d["id"], 0)) > 0:
+			any = true
+			lines.append("%s: %s%s." % [d["name"], ["", "hairline fracture", "fracture", "comminuted fracture"][int(p.frac.get(d["id"], 0))], " (displaced)" if p.displaced.get(d["id"], false) else ""])
 	for jn in AnatomyDB.JOINTS:
 		if AnatomyDB.JOINTS[jn]["region"] == region and p.disloc.get(jn, false):
 			any = true

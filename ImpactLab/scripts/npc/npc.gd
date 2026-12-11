@@ -61,6 +61,8 @@ var has_threat := false
 
 var parts: Dictionary = {}          # bone -> RagdollPart
 var ragdoll_root: Node3D = null
+var guard: RagdollGuard = null     # joint limits, repair and sleeping of the current ragdoll
+var ragdoll_since := 0              # Game tick when the ragdoll started (oldest sleeps first)
 var capsule: CollisionShape3D
 var _cap_shape: CapsuleShape3D
 
@@ -212,6 +214,8 @@ func _physics_process(delta: float) -> void:
 	anim_t += delta
 	_say_cd -= delta
 	_treated_t -= delta
+	if guard != null:
+		guard.tick(delta)
 	_update_health(delta)
 	_update_mind(delta)
 	_update_voice(delta)
@@ -762,6 +766,7 @@ func _animate(delta: float) -> void:
 
 ## Weapon hit on a limb (from a Hitbox or RagdollPart).
 func on_hit(bone: String, point: Vector3, dir: Vector3, impulse: float, damage: float, kind_hit: String) -> void:
+	wake_ragdoll()
 	var region: String = NpcRig.REGION.get(bone, "torso")
 	var d := dir.normalized()
 	if kind == "dummy":
@@ -843,6 +848,7 @@ func prop_hit(prop: Node, vel: Vector3, energy: float) -> void:
 	on_hit(bone, (prop as Node3D).global_position, vel, vel.length() * mass * 0.12, dmg, "blunt")
 
 func on_external_hit(bone: String, vel: Vector3, energy: float, _from: Vector3) -> void:
+	wake_ragdoll()
 	if kind == "dummy":
 		return
 	var dmg := clampf(energy * 0.02, 0.0, 60.0)
@@ -893,6 +899,7 @@ func is_ragdoll() -> bool:
 
 func go_ragdoll(impulse: Vector3, at_bone: String = "spine", at_point: Vector3 = Vector3.INF) -> void:
 	if ragdoll_root != null:
+		wake_ragdoll()
 		if parts.has(at_bone) and impulse != Vector3.ZERO:
 			(parts[at_bone] as RigidBody3D).apply_central_impulse(impulse)
 		return
@@ -917,12 +924,13 @@ func go_ragdoll(impulse: Vector3, at_bone: String = "spine", at_point: Vector3 =
 		part.npc = self
 		part.bone = b
 		part.region = NpcRig.REGION[b]
-		part.mass = NpcRig.MASS[b]
+		part.mass = NpcRig.MASS[b] * _mass_scale()
+		part.can_sleep = true
 		part.collision_layer = Layers.RAGDOLL
 		part.collision_mask = Layers.WORLD_ALL | Layers.PROP | Layers.RAGDOLL | Layers.DEBRIS
 		part.linear_damp = 0.05
 		part.angular_damp = 1.5
-		part.continuous_cd = b == "head" or b.begins_with("lower") or b.begins_with("shin")
+		part.continuous_cd = b == "head" or b.begins_with("lower") or b.begins_with("shin") or int(Settings.g("physics_quality", 1)) >= 2
 		var pm := PhysicsMaterial.new()
 		pm.friction = 0.85
 		pm.bounce = 0.0
@@ -962,6 +970,20 @@ func go_ragdoll(impulse: Vector3, at_bone: String = "spine", at_point: Vector3 =
 			(p as RigidBody3D).set_meta("fz", true)
 			(p as RigidBody3D).freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 			(p as RigidBody3D).freeze = true
+	guard = RagdollGuard.new(self)
+	ragdoll_since = Engine.get_physics_frames()
+	Game.enforce_ragdoll_limit(self)
+
+## Body mass follows the patient's weight (the rig's masses add up to about 66 kg).
+func _mass_scale() -> float:
+	return clampf(health.patient.weight_kg / 66.4, 0.6, 2.4)
+
+func wake_ragdoll() -> void:
+	if guard != null:
+		guard.wake()
+
+func is_ragdoll_asleep() -> bool:
+	return guard != null and guard.asleep
 
 func _make_joint(b: String, p: String) -> void:
 	var bone_node: Node3D = rig.bones[b]
@@ -977,12 +999,14 @@ func _make_joint(b: String, p: String) -> void:
 		ragdoll_root.add_child(h)
 		h.global_transform = Transform3D(Basis(x, y, z), gpos)
 		h.set_flag(HingeJoint3D.FLAG_USE_LIMIT, true)
-		if b.begins_with("shin"):
-			h.set_param(HingeJoint3D.PARAM_LIMIT_LOWER, deg_to_rad(-140.0))
-			h.set_param(HingeJoint3D.PARAM_LIMIT_UPPER, deg_to_rad(2.0))
-		else:
-			h.set_param(HingeJoint3D.PARAM_LIMIT_LOWER, deg_to_rad(-2.0))
-			h.set_param(HingeJoint3D.PARAM_LIMIT_UPPER, deg_to_rad(145.0))
+		# The joint's zero is the pose at creation, so the anatomical range is shifted by the
+		# flexion the limb already has (a ragdoll can start mid-stride with a bent knee).
+		var lim_x: Vector2 = AnatomyDB.BONE_LIMITS[b][0]
+		var th0 := RagdollGuard.joint_angles((rig.bones[p] as Node3D).global_basis, bb, false, true).x
+		var lo := minf(lim_x.x - th0, -0.02)
+		var hi := maxf(lim_x.y - th0, 0.02)
+		h.set_param(HingeJoint3D.PARAM_LIMIT_LOWER, -hi)
+		h.set_param(HingeJoint3D.PARAM_LIMIT_UPPER, -lo)
 		j = h
 	else:
 		var c := ConeTwistJoint3D.new()
@@ -995,10 +1019,10 @@ func _make_joint(b: String, p: String) -> void:
 		var swing := 30.0
 		var twist := 20.0
 		match b:
-			"spine": swing = 25.0; twist = 20.0
-			"head": swing = 40.0; twist = 50.0
-			"upper_arm_l", "upper_arm_r": swing = 80.0; twist = 60.0
-			"thigh_l", "thigh_r": swing = 55.0; twist = 20.0
+			"spine": swing = 32.0; twist = 24.0
+			"head": swing = 48.0; twist = 60.0
+			"upper_arm_l", "upper_arm_r": swing = 100.0; twist = 60.0
+			"thigh_l", "thigh_r": swing = 75.0; twist = 28.0
 		c.set_param(ConeTwistJoint3D.PARAM_SWING_SPAN, deg_to_rad(swing))
 		c.set_param(ConeTwistJoint3D.PARAM_TWIST_SPAN, deg_to_rad(twist))
 		j = c
@@ -1064,6 +1088,7 @@ func start_getup() -> void:
 		v.transform = Transform3D.IDENTITY
 	ragdoll_root.queue_free()
 	ragdoll_root = null
+	guard = null
 	parts.clear()
 	global_position = Vector3(pelvis_pos.x, ground_y + 0.02, pelvis_pos.z)
 	rotation = Vector3(0, yaw, 0)
@@ -1646,8 +1671,8 @@ func _rig_med() -> Dictionary:
 	d["rom"] = {"head": p.joint_rom("neck"), "spine": p.joint_rom("lumbar"), "upper_arm_l": p.joint_rom("shoulder_l"), "upper_arm_r": p.joint_rom("shoulder_r"),
 		"lower_arm_l": p.joint_rom("elbow_l"), "lower_arm_r": p.joint_rom("elbow_r"), "thigh_l": p.joint_rom("hip_l"), "thigh_r": p.joint_rom("hip_r"),
 		"shin_l": p.joint_rom("knee_l"), "shin_r": p.joint_rom("knee_r")}
-	d["splint"] = {"arm_l": p.splint.get("arm_l_u", false) or p.splint.get("arm_l_f", false), "arm_r": p.splint.get("arm_r_u", false) or p.splint.get("arm_r_f", false),
-		"leg_l": p.splint.get("leg_l_u", false) or p.splint.get("leg_l_l", false), "leg_r": p.splint.get("leg_r_u", false) or p.splint.get("leg_r_l", false)}
+	d["splint"] = {"arm_l": p.immob("arm_l_u") or p.immob("arm_l_f"), "arm_r": p.immob("arm_r_u") or p.immob("arm_r_f"),
+		"leg_l": p.immob("leg_l_u") or p.immob("leg_l_l"), "leg_r": p.immob("leg_r_u") or p.immob("leg_r_l")}
 	d["collar"] = p.collar
 	d["sway"] = clampf((1.0 - p.balance()) * 1.4, 0.0, 1.0)
 	var guard := 0.0
@@ -1672,6 +1697,28 @@ func _restore_posed(p: String) -> void:
 	if best:
 		best.call("mount_patient", self)
 
+## Back to where and how it was spawned, fully healed (R key / reset tool).
+func reset_character() -> void:
+	if ragdoll_root != null:
+		settle_from_ragdoll()
+	if mounted_on != null:
+		dismount(false)
+	var xf: Transform3D = get_meta("spawn_xf", global_transform)
+	global_transform = xf
+	velocity = Vector3.ZERO
+	health.patient.fully_heal()
+	health.sync()
+	rig.set_deform(health.patient, false)
+	if kind == "mannequin" or start_pose != "stand":
+		_restore_posed(start_pose if start_pose != "" else "stand")
+	else:
+		set_pose("stand")
+		rig.reset_posture()
+		_set_state(S.IDLE)
+	fear = 0.0
+	rig.snap_to_targets()
+	rig.set_expression("neutral")
+
 ## Leave the ragdoll in place (no get-up animation) so the NPC can be laid on a bed or chair.
 func settle_from_ragdoll() -> void:
 	if ragdoll_root == null:
@@ -1683,6 +1730,7 @@ func settle_from_ragdoll() -> void:
 		v.transform = Transform3D.IDENTITY
 	ragdoll_root.queue_free()
 	ragdoll_root = null
+	guard = null
 	parts.clear()
 	global_position = Vector3(pelvis_pos.x, pelvis_pos.y - 0.9, pelvis_pos.z)
 	velocity = Vector3.ZERO

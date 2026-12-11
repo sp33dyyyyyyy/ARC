@@ -289,7 +289,7 @@ func use_medical() -> void:
 	Game.say("Used %s on yourself (health %d)" % [ItemDB.get_def(p.item)["name"], int(p.hp)])
 
 const MED_SOUND := {"stethoscope": "stethoscope", "bp": "cuff_pump", "xray": "xray_click", "gauze": "cloth", "dressing": "cloth", "bandage": "bandage",
-	"splint": "velcro", "collar": "velcro", "oxygen": "spray_hiss", "analgesic": "inject", "iv": "inject", "reduce": "cloth",
+	"splint": "velcro", "cast": "cloth", "examine": "cloth", "collar": "velcro", "oxygen": "spray_hiss", "analgesic": "inject", "iv": "inject", "reduce": "cloth",
 	"oximeter": "monitor_beep", "thermometer": "monitor_beep", "ecg": "monitor_beep", "ultrasound": "xray_click", "torch": "ui_click", "neuro": "cloth",
 	"aed": "defib_charge", "rehab": "cloth"}
 

@@ -30,8 +30,9 @@ const AIR_ACCEL := 3.2
 const COYOTE := 0.12
 const JUMP_BUFFER := 0.14
 
-const ACTIONS := ["attack", "aim", "reload", "jump", "crouch", "interact", "sprint", "next", "prev", "cam", "undo", "pause_sim"]
-const KEY_MAP := {"next": "next_item", "prev": "prev_item", "cam": "cam_toggle"}
+const ACTIONS := ["attack", "aim", "reload", "jump", "crouch", "interact", "sprint", "next", "prev", "cam", "undo", "pause_sim",
+	"grab", "tool", "reset", "step"]
+const KEY_MAP := {"next": "next_item", "prev": "prev_item", "cam": "cam_toggle", "tool": "tool_select", "reset": "reset_object", "step": "frame_step"}
 
 var rig: Node3D               # top-level camera rig (interpolated position, yaw)
 var head: Node3D              # pitch pivot
@@ -238,12 +239,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 			return
 		match mb.button_index:
-			MOUSE_BUTTON_LEFT:
-				_mouse["attack"] = mb.pressed
-			MOUSE_BUTTON_RIGHT:
-				_mouse["aim"] = mb.pressed
-			MOUSE_BUTTON_MIDDLE:
-				_mouse["interact"] = mb.pressed
 			MOUSE_BUTTON_WHEEL_UP:
 				if mb.pressed:
 					if tools.held:
@@ -294,14 +289,66 @@ func _poll_actions() -> void:
 			cur = bool(_touch.get(a, false)) or bool(_mouse.get(a, false))
 			var ia: String = KEY_MAP.get(a, a)
 			if InputMap.has_action(ia) and Input.is_action_pressed(ia):
-				cur = true
+				# the click that captures the mouse must not also fire / aim
+				cur = not _mouse_uncaptured() or _non_mouse_held(ia)
 		var prev := bool(_state.get(a, false))
 		if cur != prev:
 			_state[a] = cur
 			_on_action(a, cur)
 
+func _mouse_uncaptured() -> bool:
+	return OS.has_feature("pc") and not DisplayServer.is_touchscreen_available() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
+
+## True when a keyboard or controller event of the action is held (not just a mouse button).
+func _non_mouse_held(ia: String) -> bool:
+	for e in InputMap.action_get_events(ia):
+		if e is InputEventKey and Input.is_physical_key_pressed((e as InputEventKey).physical_keycode):
+			return true
+		for pad in Input.get_connected_joypads():
+			if e is InputEventJoypadButton and Input.is_joy_button_pressed(pad, (e as InputEventJoypadButton).button_index):
+				return true
+			if e is InputEventJoypadMotion:
+				var jm := e as InputEventJoypadMotion
+				if Input.get_joy_axis(pad, jm.axis) * jm.axis_value > 0.5:
+					return true
+	return false
+
+## Quick tool selection: next hotbar slot holding a tool (physics, removal, rope), wrapping around.
+func cycle_tool() -> void:
+	var n := Game.hotbar.size()
+	for i in range(1, n + 1):
+		var idx := (Game.hotbar_index + i) % n
+		if ItemDB.get_def(Game.hotbar[idx]).get("kind", "") == "tool":
+			Game.select_slot(idx)
+			Game.say("Tool: " + str(ItemDB.get_def(Game.hotbar[idx]).get("name", Game.hotbar[idx])))
+			return
+	for t in ["physgun", "remover", "ropetool"]:
+		if t not in Game.hotbar:
+			Game.add_to_hotbar(t)
+			Game.say("Tool: " + str(ItemDB.get_def(t).get("name", t)))
+			return
+
+## F: grab what you are aiming at (any item equipped), or let go of it.
+func toggle_grab() -> void:
+	if tools.held:
+		tools.release(false)
+	else:
+		tools.grab()
+
 func _on_action(a: String, down: bool) -> void:
 	match a:
+		"grab":
+			if down:
+				toggle_grab()
+		"tool":
+			if down:
+				cycle_tool()
+		"reset":
+			if down:
+				Game.reset_aimed_object()
+		"step":
+			if down:
+				Game.step_frame()
 		"attack":
 			if down:
 				if sprinting:
