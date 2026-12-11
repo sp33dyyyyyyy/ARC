@@ -40,6 +40,8 @@ func _ready() -> void:
 	player.global_position = Game.spawn_point
 	Game.player = player
 
+	world.add_child(AmbientDust.new())
+
 	var placement := Placement.new()
 	world.add_child(placement)
 	Game.placement = placement

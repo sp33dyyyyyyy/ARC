@@ -7,6 +7,9 @@ extends Node
 signal changed
 
 const PATH := "user://settings.cfg"
+
+## Dev tools switch this off so screenshots / tests never overwrite the player's settings.
+var persist := true
 const VERSION := 3
 
 ## Graphics presets. Anything not listed keeps its current value.
@@ -206,6 +209,8 @@ func _migrate(old: int, cf: ConfigFile) -> void:
 			data["shadows"] = 3
 
 func save_settings() -> void:
+	if not persist:
+		return
 	var cf := ConfigFile.new()
 	for k in data.keys():
 		cf.set_value("s", k, data[k])

@@ -391,10 +391,11 @@ static func icon(ci: CanvasItem, name: String, c: Vector2, r: float, col: Color)
 			ci.draw_line(c, c + Vector2(0, -r * 0.32), col, w, true)
 			ci.draw_line(c, c + Vector2(r * 0.22, 0), col, w, true)
 		"gear":
-			ci.draw_arc(c, r * 0.3, 0, TAU, 20, col, w, true)
+			ci.draw_arc(c, r * 0.22, 0, TAU, 20, col, w, true)
+			ci.draw_arc(c, r * 0.46, 0, TAU, 28, col, w, true)
 			for a in 8:
 				var d3 := Vector2.from_angle(a * PI / 4.0)
-				ci.draw_line(c + d3 * r * 0.42, c + d3 * r * 0.58, col, w, true)
+				ci.draw_line(c + d3 * r * 0.46, c + d3 * r * 0.64, col, w * 1.8, true)
 		"trash":
 			ci.draw_rect(Rect2(c + Vector2(-r * 0.3, -r * 0.2), Vector2(r * 0.6, r * 0.7)), col, false, w)
 			ci.draw_line(c + Vector2(-r * 0.42, -r * 0.2), c + Vector2(r * 0.42, -r * 0.2), col, w, true)

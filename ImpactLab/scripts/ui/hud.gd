@@ -39,6 +39,8 @@ const BTN := {
 	"freeze_sim": {"pos": Vector2(0.745, 0.075), "r": 22.0, "icon": "snow", "name": "Freeze all"},
 	"undo": {"pos": Vector2(0.69, 0.075), "r": 22.0, "icon": "undo", "name": "Undo"},
 }
+## Placement buttons reuse the layout slot of the gameplay button they replace.
+const ALIAS := {"place_ok": "attack", "place_cancel": "jump", "place_rl": "crouch", "place_rr": "reload"}
 const JOY := {"pos": Vector2(0.14, 0.72), "r": 74.0}
 const PLACE_IDS := ["place_ok", "place_cancel", "place_rl", "place_rr"]
 const CTX_IDS := ["rotate", "dist_plus", "dist_minus", "freeze", "throw", "cancel"]
@@ -78,6 +80,7 @@ func _ready() -> void:
 # ------------------------------------------------------------------ layout
 
 func _layout_of(id: String) -> Array:
+	id = ALIAS.get(id, id)
 	var layout: Dictionary = Settings.g("hud_layout", {})
 	var d: Vector2 = BTN[id]["pos"] if BTN.has(id) else JOY["pos"]
 	var sc := 1.0
@@ -104,7 +107,7 @@ func _placing() -> bool:
 
 func _visible_btn(id: String) -> bool:
 	if editing:
-		return true
+		return not ALIAS.has(id)
 	if player == null or player.knocked_out:
 		return false
 	var placing := _placing()
@@ -515,7 +518,7 @@ func _draw_status(white: Color) -> void:
 		_text(Vector2(bx + 7, 67), b, 13, Color.BLACK)
 		bx += w + 6
 	# ammo near the fire button, only for guns
-	if player.combat.is_gun():
+	if player.combat.is_gun() and not _placing():
 		var ac := btn_center("attack") + Vector2(-btn_radius("attack") - 16, -btn_radius("attack") * 0.7)
 		var txt := "RELOADING" if player.combat.reloading() else "%d / %d" % [player.ammo, player.combat.mag_size()]
 		var col := Color(1, 0.4, 0.35) if player.ammo == 0 and not player.combat.reloading() else white
@@ -584,7 +587,7 @@ func _draw_editor() -> void:
 	var bw := 110.0
 	var total := labels.size() * bw + (labels.size() - 1) * 8.0
 	var x := size.x * 0.5 - total * 0.5
-	var y := size.y * 0.5 - 24.0
+	var y := 96.0
 	for l in labels:
 		var rr := Rect2(Vector2(x, y), Vector2(bw, 44))
 		_edit_rects[l[0]] = rr
@@ -592,7 +595,7 @@ func _draw_editor() -> void:
 		draw_style_box(UIKit.flat(Color(1, 1, 1, 0.92) if done else Color(0.05, 0.05, 0.06, 0.92), 3, Color(1, 1, 1, 0.5), 1, 0), rr)
 		_text_center(l[1], rr.get_center(), 15, Color.BLACK if done else Color.WHITE, true)
 		x += bw + 8.0
-	_text_center("Selected: %s" % (str(BTN[_edit_sel]["name"]) if BTN.has(_edit_sel) else "Move stick"), Vector2(size.x * 0.5, y + 66), 16, Color(1, 1, 1, 0.8))
+	_text_center("Selected: %s" % (str(BTN[_edit_sel]["name"]) if BTN.has(_edit_sel) else "Move stick"), Vector2(size.x * 0.5, y + 62), 16, Color(1, 1, 1, 0.8))
 
 # ------------------------------------------------------------------ text helpers
 

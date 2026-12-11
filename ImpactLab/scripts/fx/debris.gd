@@ -30,7 +30,7 @@ static func _make_body(mesh: Mesh, mat: Material, shape: Shape3D, xf: Transform3
 
 static func _trim() -> void:
 	var kids := Game.debris_root.get_children()
-	var extra := kids.size() - MAX_DEBRIS
+	var extra := kids.size() - int(Settings.g("max_debris", MAX_DEBRIS))
 	for i in maxi(extra, 0):
 		kids[i].queue_free()
 

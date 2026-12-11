@@ -72,6 +72,8 @@ var _last_pos := Vector3.ZERO
 var _treated_t := 0.0
 var _step_side := 1.0
 var _lod_skip := 0
+var _lod := 0
+var _lod_t := 0.0
 var _aimed_at := false
 var _pool_t := 0.0
 var _helped := {}
@@ -157,9 +159,28 @@ func _random_appearance() -> Dictionary:
 
 # ------------------------------------------------------------------ main loop
 
+## 0 = full animation, 1 = half rate, 2 = quarter rate and no facial animation.
+func _update_lod() -> void:
+	_lod = 0
+	var pl := Game.player
+	if pl == null:
+		return
+	var bias := clampf(float(Settings.g("lod_bias", 1.0)), 0.4, 2.0)
+	var d := global_position.distance_to(pl.global_position)
+	if d > 11.0 * bias:
+		_lod = 1
+	if d > 22.0 * bias:
+		_lod = 2
+	if d > 5.0 and (global_position - pl.cam_origin()).dot(pl.cam_forward()) < 0.0:
+		_lod = 2
+
 func _physics_process(delta: float) -> void:
 	if Game.frozen:
 		return
+	_lod_t -= delta
+	if _lod_t <= 0.0:
+		_lod_t = 0.25
+		_update_lod()
 	state_t += delta
 	anim_t += delta
 	_say_cd -= delta
@@ -181,7 +202,7 @@ func _physics_process(delta: float) -> void:
 			_think(delta)
 			_move(delta)
 			_animate(delta)
-	if rig and state != S.GETUP:
+	if rig and state != S.GETUP and (_lod < 2 or _voice_t >= 0.0):
 		rig.update_face(delta, _speaking_level())
 
 func _speaking_level() -> float:
@@ -584,12 +605,13 @@ func _surface_below() -> String:
 # ------------------------------------------------------------------ animation
 
 func _animate(delta: float) -> void:
-	# Cheaper animation for distant NPCs
-	if Game.player and global_position.distance_to(Game.player.global_position) > 35.0:
-		_lod_skip = (_lod_skip + 1) % 3
+	# Cheaper animation for distant or off-screen NPCs (every 2nd / 4th frame)
+	if _lod > 0:
+		var every := 2 if _lod == 1 else 4
+		_lod_skip = (_lod_skip + 1) % every
 		if _lod_skip != 0:
 			return
-		delta *= 3.0
+		delta *= every
 	var mode := "idle"
 	var limp := health.is_limping()
 	match state:

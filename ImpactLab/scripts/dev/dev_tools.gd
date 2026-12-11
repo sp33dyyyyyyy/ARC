@@ -9,6 +9,7 @@ var _wait := 90
 var _args := {}
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--") and a.contains("="):
 			var kv := a.substr(2).split("=", true, 1)
@@ -16,6 +17,7 @@ func _ready() -> void:
 	if _args.has("shot") or _args.has("test"):
 		Settings.data["first_run"] = false
 		Settings.set_process(false)
+		Settings.persist = false
 	_shot = str(_args.get("shot", ""))
 	_wait = int(_args.get("frames", 90))
 	if _args.has("test"):
@@ -40,6 +42,8 @@ func _process(_d: float) -> void:
 				p.global_position = Vector3(float(v[0]), float(v[1]), float(v[2]))
 			if p.has_method("set_look"):
 				p.set_look(deg_to_rad(float(_args.get("yaw", "0"))), deg_to_rad(float(_args.get("pitch", "0"))))
+	if _frames == 8 and _args.has("open"):
+		_open_ui(str(_args["open"]))
 	if _shot != "" and _frames == _wait:
 		if _args.has("dbg") and Game.hud:
 			print("HUD size ", Game.hud.size, " vis ", Game.hud.visible, " parent ", Game.hud.get_parent().size, " touch ", DisplayServer.is_touchscreen_available())
@@ -47,3 +51,25 @@ func _process(_d: float) -> void:
 		img.save_png(_shot)
 		print("SHOT saved ", _shot, " ", img.get_size())
 		get_tree().quit()
+
+## Opens a UI page for screenshots: menu[:category] | settings | pause | place:<item> | editor | item:<hotbar id> | aim | tp
+func _open_ui(what: String) -> void:
+	var m = Game.main
+	var parts := what.split(":")
+	match parts[0]:
+		"menu":
+			m.menu.open(parts[1] if parts.size() > 1 else "")
+		"settings":
+			m.settings_panel.open()
+		"pause":
+			m.pause_menu.open()
+		"place":
+			Game.placement.begin(parts[1])
+		"editor":
+			Game.hud.start_editing()
+		"item":
+			Game.add_to_hotbar(parts[1])
+		"aim":
+			Game.player.press("aim", true)
+		"tp":
+			Settings.set_value("camera_mode", 1)
