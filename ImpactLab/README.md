@@ -1,52 +1,108 @@
-# Impact Lab — 3D physics and damage sandbox (Godot 4, Android)
+# Impact Lab — Concrete Sandbox (Godot 4, Android)
 
-An offline 3D sandbox set in a testing facility: spawn NPCs, test dummies, weapons, medical items and physics props, then experiment with ragdolls, gravity, slow motion and injuries.
+An offline 3D physics and damage sandbox set in **Concrete Works**, a large brutalist concrete complex. Spawn NPCs, test dummies, weapons, medical items, physics props and building blocks, then experiment with ragdolls, gravity, slow motion and injuries.
 
-**Build the APK:** see `docs/BUILD_ANDROID.md`.
+- Version **0.2.0** (versionCode 2), package `com.evan.impactlab`, engine Godot 4.7.2, Mobile renderer, Jolt physics.
+- Build instructions: `docs/BUILD_ANDROID.md`. Change history: `CHANGELOG.md`. What was tested (and what was not): `docs/TEST_RESULTS.md`. Third-party assets: `ASSET_LICENCES.md`.
 
-## Features in this build
-- **Player** – first/third person (camera button), walk/sprint/crouch/jump, fall damage, pushes props, normal speed during slow motion.
-- **Weapons** – 15-round pistol (recoil, reload animation, casings, muzzle flash, bullet holes), knife (bleeding), baseball bat (heavy knockback).
-- **Medical** – bandages, medical kit, healing / recovery / stabilisation injections. Use on NPCs or yourself.
-- **Tools** – physics tool (grab, push/pull, rotate, throw, freeze), removal tool, rope tool (tie two things together), hanging ropes (cuttable).
-- **NPCs** – passive, neutral, hostile and test dummies. Walk, run, limp, crawl, cower, plead, flee, defend, fight back, dodge thrown objects, help each other, fall unconscious and recover. Procedural faces with expressions, lip-sync, breathing and subtitled synthesised voices. Location-based damage (head, torso, arms, legs), fractures that change movement, bleeding and blood loss.
-- **Ragdolls** – jointed physics bodies with limits, impact damage, smooth get-up blending, grab individual limbs.
-- **Blood** – sprays, falling droplets, splats, wall streaks that run down, growing pools, surface-dependent look, persistent decals that move with props, adjustable amount, clean-up button.
-- **Physics** – Jolt, breakable crates and glass (windows and panes), pendulum, ramps, drop platform, debris, adjustable gravity, simulation speed and freeze time.
-- **Map** – testing facility: main hall with catwalk and stairs, west wing (corridor, office, medical room, storage), outdoor yard with ramp, physics test area, equipment area, adjustable indoor lights and daylight.
-- **UI** – black-and-white, transparent rounded panels. Floating joystick, swipe look, context button, hotbar, searchable spawn catalogue with categories, sandbox controls, settings, 6 save slots, help. Buttons can be moved, resized and faded.
-- **Performance** – Low/Medium/High/Custom presets with device auto-detection, dynamic resolution, LOD, occlusion culling, pooled effects, NPC animation LOD, NPC and decal limits, battery saver, FPS counter.
-- **Content options** – first-run content warning, blood off/reduced/normal, reduce flashes, screen shake toggle, subtitles.
+## The map: Concrete Works
+All geometry is built from code by `MapBuilder` (about 3,200 boxes merged into ~400 meshes and 28 collision bodies, built in roughly 0.3 s). Collision is the exact set of boxes that is drawn, plus invisible smooth ramp hulls on stairs so the player glides up them.
+
+| Area | What is there |
+|---|---|
+| **Plaza** | Large open courtyard and the spawn area. Tall perimeter walls, a stepped ziggurat, ramps, ledges, planters, lamp posts. |
+| **Block A** | Three-storey block with a glazed atrium, switchback stairs, bridges, a stair tower, a rooftop and parapet. |
+| **Hall B** | 62 × 32 m experiment hall. Physics test zone (ramps, drop platform, rope gantry), catwalks on both sides, storage rooms under a mezzanine, outside stair to the roof. |
+| **West terrace** | Open yard above the sublevel with breakable skylights. |
+| **Sublevel** | Underground experiment room, storage rooms and concrete tunnels. |
+| **Range** | Six-lane shooting range with paper, steel, plate and popper targets, a canopy walkway, and an underground bunker reached by stairs. |
+| **Skywalk** | Elevated walkway linking Block A, Hall B and the range. |
+
+Also: breakable glass windows and skylights, industrial doors (interact to open), metal railings, ~86 industrial lights with a ceiling-lamp, wall-lamp and floodlight mix, overcast HDRI sky, time of day, and per-zone ambience (outdoor wind, indoor hum with reverb).
 
 ## Controls
-**Touch:** left half drag = move, right half swipe = look, big button = attack/use, tap hotbar to switch, menu (grid icon, top right), camera, freeze-time and slow-motion buttons at the top. When holding something with the physics tool, + / − / rotate / freeze buttons and a throw button appear.
 
-**Keyboard and mouse (for testing on the laptop):** click the game to capture the mouse, WASD, mouse look, left click attack, right click interact, R reload/throw, Space jump, C crouch, Shift sprint, V camera, Tab menu, P freeze, 1–9 hotbar, mouse wheel switch item or push/pull a held object, Esc release mouse.
+### Touch
+Multi-touch with a separate record per finger.
+- **Left:** floating (or fixed) joystick. Push the stick to its edge to auto-sprint (can be turned off); a sprint button is also provided.
+- **Right:** drag anywhere on the free area to look. Buttons: **fire**, **aim**, **reload**, **jump**, **crouch**, and a context **interact** button that appears only when there is something to interact with. Reload only appears with a weapon that can reload.
+- **Bottom centre:** compact hotbar.
+- **Top:** menu, pause, camera (first/third person), freeze, slow-motion.
+- While holding something with the physics tool: push/pull, rotate, freeze and throw buttons appear.
+- While placing an item: confirm, cancel and rotate-left/right buttons replace the combat buttons.
+- **Layout editor** (Settings → Controls → *Edit button layout*; *Reset layout* restores defaults): drag any button, change its size, reset to default. Opacity, joystick size, button scale and the sensitivity sliders are in Settings → Controls.
 
-**Bluetooth controller:** left stick move, right stick look, RT attack, A jump, B crouch, X reload, Y interact, LB/RB switch item, L3 sprint, D-pad up freeze, Back camera, Start menu.
+### Keyboard and mouse
+Click the game to capture the mouse. `W A S D` move, mouse look, left click or `F` fire, right click or `G` aim, `R` reload, `Space` jump, `C` / `Ctrl` crouch, `Shift` sprint, `E` interact, `V` camera, `Tab` sandbox menu, `Esc` pause, `P` freeze, `U` undo (spawn/removal), `Z` / `X` previous/next item, `1`–`9` hotbar, mouse wheel switches item (or pushes/pulls a held object), `Q` / `T` rotate while placing.
+
+### Bluetooth controller
+Left stick move, right stick look, RT fire, LT aim, A jump, B crouch, X reload, Y interact, LB/RB previous/next item, L3 sprint, D-pad up freeze, D-pad down undo, Back camera, Start menu. Dead zone and vibration are in Settings → Controls.
+
+## Gameplay systems
+- **Player:** acceleration and momentum, camera-relative movement, sprint, smooth crouch, jump with coyote time and jump buffering, real step-up on stairs, slope handling, head bob (adjustable), footsteps that depend on the surface, real-time speed even during slow motion.
+- **First-person arms:** procedural two-bone arms with layered animation: idle breathing, walk/sprint sway, crouch, draw/holster, recoil, reload, melee swing, interact and tool poses. Weapon aligns to the camera when aiming.
+- **Aiming and shooting:** smooth ADS with FOV zoom and sway reduction, moving and looking stay free while aiming; recoil with recovery; muzzle flash and smoke; surface-dependent impacts (concrete, metal, wood, glass, flesh); exact ammo display (15-round pistol magazine); no firing while reloading, switching or a menu is open; controller vibration optional.
+- **Third person:** works with camera collision.
+- **Weapons:** pistol, knife (bleeding), baseball bat (heavy knockback).
+- **Medical:** bandage, medical kit, healing / recovery / stabilisation injections.
+- **NPCs:** passive, neutral, hostile and test dummies with the full existing AI, injury and ragdoll systems unchanged.
+
+## Sandbox menu (Tab / menu button)
+Categories: **NPCs, Test dummies, Weapons, Medical, Physics props, Construction, Tools, Environment, Saved setups**, plus **Favourites** (star any item), **Recent**, and a search box. Each card has a rendered thumbnail, a name, and a **SPAWN** (or **EQUIP**) button.
+
+Spawning opens a **placement preview**: a ghost of the item snaps to the surface you look at, turns green when valid and red when blocked (inside a solid, out of range, or over the prop/NPC limit), and rotates in 15° steps. Confirm to place; cancel to abort.
+
+**Tools:**
+- *Physics tool* – grab, move, change distance, rotate, freeze/unfreeze in place, throw.
+- *Rope tool* – aim at one object and use it, then at a second, to tie them together.
+- *Removal tool* – remove what you aim at; **Undo** (menu header, the HUD undo button that appears when there is something to undo, or `U`) restores it, and also undoes spawns.
+
+**Environment panel** (inside the menu): simulation speed, slow motion, freeze, gravity, NPC and prop limits, light brightness, time of day, blood and VFX settings, clean-up and reset. Destructive actions (remove all, reset) ask for confirmation. Menus and touch stay responsive under slow motion and freeze.
+
+**Saved setups:** six slots with save, load and delete. v1 saves migrate automatically.
+
+## Settings
+Graphics (preset Low / Medium / High / Custom, render resolution, dynamic resolution, shadows, anti-aliasing, level of detail, textures, particles, debris, decals, NPC and light limits, FPS target 30/60, battery saver, FPS counter), Controls, Gameplay (FOV, ADS zoom, head bob, camera shake, weapon sway, auto-reload, crosshair), Audio (master, effects, weapons, voices, ambient, UI, indoor reverb), Accessibility (blood amount, reduce flashes, screen shake, subtitles, UI scale, high contrast), Sandbox (limits, defaults) and Save management. Everything persists.
+
+## Performance
+Presets set render scale, shadows, AA, LOD bias, particle and debris caps, light budget, physics quality and NPC limit. Further measures: batched map meshes with occluders, frustum and occlusion culling, textures compressed for mobile GPUs (ETC2 in the APK), physics sleeping, pooled decals and debris, tiered NPC animation LOD (distant or off-screen NPCs animate every 2nd/4th frame), dynamic resolution to hold the FPS target, battery saver (30 FPS, reduced resolution, no ambient particles).
+
+> Frame rates on real phones have **not** been measured. See `docs/TEST_RESULTS.md`.
 
 ## Project layout
 ```
-project.godot            engine settings (Jolt, Mobile renderer, autoloads)
-export_presets.cfg       Android preset
-scenes/main.tscn         single scene; everything is built from code
-scripts/main.gd          builds the world, player, UI and ambience
-scripts/autoload/        Settings, Game (sandbox state), Sfx (audio + voices), SaveSystem
-scripts/core/            MeshKit, Mats (PBR), Layers, Perf
-scripts/world/           Facility map, glass windows
-scripts/items/           ItemDB (catalogue), Models, Prop, Rope
-scripts/npc/             Npc (AI), NpcRig (body + face), NpcHealth, RagdollPart, Hitbox
-scripts/fx/              BloodSystem, Fx (particles, casings), Debris
-scripts/player/          PlayerController (movement, camera, all equipment)
-scripts/ui/              UIKit (theme + icons), Hud, SandboxMenu
-assets/                  optional drop-in models and sounds (see ASSET_LICENCES.md)
+project.godot            engine settings (Jolt, Mobile renderer, autoloads, input)
+export_presets.cfg       Android preset (arm64, debug-signed)
+scenes/main.tscn         single scene; the rest is built from code
+scripts/main.gd          builds the world, player, UI and ambience; back/pause handling
+scripts/autoload/        Settings, Game (sandbox state, undo, UI-block stack), Sfx, SaveSystem
+scripts/core/            MeshKit, Mats, Layers, Perf, ModelLib
+scripts/world/           Facility, MapBuilder + map_*.gd, glass, industrial doors, range targets
+scripts/items/           ItemDB, Prop, Placement, Rope, Models
+scripts/npc/             Npc, NpcRig, NpcHealth, RagdollPart, Hitbox
+scripts/player/          PlayerController, Viewmodel, PlayerCombat, PlayerTools
+scripts/fx/              BloodSystem, Fx, Debris, AmbientDust
+scripts/ui/              UIKit, Hud, SandboxMenu, EnvPanel, SavesPanel, SettingsPanel, PauseMenu, Thumbs
+scripts/dev/             DevTools (screenshot / test harness; inert unless started with flags)
+assets/                  Poly Haven textures, models, sky; Barlow fonts (see ASSET_LICENCES.md)
+tests/                   headless test scripts (see docs/TEST_RESULTS.md)
+tools/                   import patcher (texture compression)
 ```
 
-## Adding content
-- **New prop**: add an entry to `ITEMS` in `scripts/items/item_db.gd` (kind `prop`), a shape in `Prop._build` and a model function in `Models`.
-- **New NPC line**: edit `LINES` in `scripts/npc/npc.gd`.
-- **Tuning damage**: `damage` / `impulse` in `item_db.gd`; injury rules in `npc_health.gd`.
+## Running the tests
+```
+godot --headless --path . -- --test=walk       # traverse every staircase with real input
+godot --headless --path . -- --test=fuzz       # random walking for 25 s in 12 areas
+godot --headless --path . -- --test=gameplay   # combat, UI, spawn/undo, tools, save/load, multi-touch
+godot --headless --path . -- --test=settings   # persistence, presets, input bindings
+godot --headless --path . -- --test=perf       # 150 props + 12 NPCs
+```
+Screenshots: `godot --path . -- --shot=out.png --pos=0,1.7,20 --yaw=0 --pitch=0 --open=menu` (needs a display or xvfb).
 
-## Known limits of this first build
-- Models, textures and sounds are generated in code (see ASSET_LICENCES.md); swap in premade assets for a more realistic look.
-- Injuries are shown as darkened wound marks and blood, with no exposed anatomy by design.
+## Adding content
+- **New prop / construction piece:** add an entry to `ITEMS` in `scripts/items/item_db.gd`. Give it `box` (size) or `cyl` (`[radius, height]`), `pbr` (a texture set from `assets/textures`) or `visual` (a model from `assets/models`). Categories are listed in `CATEGORY_NAMES`.
+- **New texture set / model:** drop `albedo/normal/orm.jpg` or a `.gltf` into `assets/`, then run `python3 -I tools/patch_imports.py` so textures are VRAM-compressed for Android.
+- **Map changes:** edit `scripts/world/map_*.gd`; run `--test=walk` and `--test=fuzz` afterwards.
+
+## Known limits
+See `docs/TEST_RESULTS.md` → *Known issues*. In short: not run on a real device yet, the first-person arms and weapons are blocky procedural models, and the APK is signed with the Android debug key.

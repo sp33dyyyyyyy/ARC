@@ -1,5 +1,7 @@
 # Building the Impact Lab APK (Godot 4.7 on Windows)
 
+> Version 0.2.0 (`version/code=2`). To install over an existing build the package (`com.evan.impactlab`) and the signing key must match. `signing/debug.keystore` is the debug key the earlier APKs were signed with. Godot's export reads its debug keystore from Editor Settings → Export → Android → *Debug Keystore* (it does not read the preset), so point that setting at `signing/debug.keystore` (user `androiddebugkey`, password `android`) to keep the same signature; switching keys later means everyone must uninstall first. The exports exclude `docs/`, `tests/`, `tools/`, `signing/` and `*.md` from the APK.
+
 The project is ready to export. You only need the Android tools once.
 
 ## 1. Open the project
@@ -45,6 +47,15 @@ Then in the export preset fill **Keystore → Release / User / Password** and ex
 - Physics: Jolt (built into Godot 4.4+).
 - Saves and settings are stored in the app's private storage (`user://`), nothing online.
 - If the build fails with "invalid package name" or similar, check the preset's *Package → Unique Name*.
+
+## Command-line build (Linux / CI)
+```
+godot --headless --path . --import
+python3 -I tools/patch_imports.py      # VRAM-compress textures for Android (re-run after adding textures)
+rm -rf .godot && godot --headless --path . --import
+godot --headless --path . --export-debug Android build/ImpactLab.apk
+```
+Needs Godot export templates 4.7.2, JDK 17 and the Android SDK configured in the editor settings. Check the result with `aapt dump badging build/ImpactLab.apk | head -3` and `apksigner verify --print-certs build/ImpactLab.apk`.
 
 ## Asking Codex on the laptop to do it
 A prompt that works:
