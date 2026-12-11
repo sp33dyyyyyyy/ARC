@@ -7,6 +7,7 @@ var player: PlayerController
 var hud: Hud
 var menu: SandboxMenu
 var settings_panel: SettingsPanel
+var med_panel: MedPanel
 var pause_menu: PauseMenu
 var ui: CanvasLayer
 var _warning: Control
@@ -74,6 +75,10 @@ func _ready() -> void:
 	settings_panel = SettingsPanel.new()
 	settings_panel.name = "Settings"
 	root.add_child(settings_panel)
+	med_panel = MedPanel.new()
+	med_panel.name = "Medical"
+	root.add_child(med_panel)
+	Game.med_ui = med_panel
 	pause_menu = PauseMenu.new()
 	pause_menu.name = "Pause"
 	root.add_child(pause_menu)
@@ -106,6 +111,9 @@ func _close_top() -> bool:
 	if settings_panel.is_open():
 		settings_panel.close()
 		return true
+	if med_panel.is_open():
+		med_panel.close()
+		return true
 	if menu.is_open():
 		menu.close()
 		return true
@@ -123,7 +131,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("menu"):
 		if menu.is_open():
 			menu.close()
-		elif not hud.editing and not pause_menu.is_open() and not settings_panel.is_open():
+		elif not hud.editing and not pause_menu.is_open() and not settings_panel.is_open() and not med_panel.is_open():
 			menu.open()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("pause"):

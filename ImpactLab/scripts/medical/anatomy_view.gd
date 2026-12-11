@@ -293,7 +293,7 @@ func _prim(shape: String) -> Dictionary:
 			var bm := BoxMesh.new()
 			bm.size = Vector3.ONE
 			mesh = bm
-	var arr := mesh.surface_get_arrays(0)
+	var arr: Array = (mesh as PrimitiveMesh).get_mesh_arrays()
 	var out := {"v": arr[Mesh.ARRAY_VERTEX], "n": arr[Mesh.ARRAY_NORMAL], "i": arr[Mesh.ARRAY_INDEX]}
 	_unit[key] = out
 	return out
@@ -302,14 +302,22 @@ func _append(acc: Dictionary, prim: Dictionary, xf: Transform3D, col: Color) -> 
 	var v: PackedVector3Array = prim["v"]
 	var n: PackedVector3Array = prim["n"]
 	var idx: PackedInt32Array = prim["i"]
-	var base := (acc["v"] as PackedVector3Array).size()
+	var av: PackedVector3Array = acc["v"]
+	var an: PackedVector3Array = acc["n"]
+	var ac: PackedColorArray = acc["c"]
+	var ai: PackedInt32Array = acc["i"]
+	var base := av.size()
 	var nb := xf.basis.inverse().transposed()
 	for i in v.size():
-		(acc["v"] as PackedVector3Array).append(xf * v[i])
-		(acc["n"] as PackedVector3Array).append((nb * n[i]).normalized())
-		(acc["c"] as PackedColorArray).append(col)
+		av.append(xf * v[i])
+		an.append((nb * n[i]).normalized())
+		ac.append(col)
 	for i in idx:
-		(acc["i"] as PackedInt32Array).append(base + i)
+		ai.append(base + i)
+	acc["v"] = av
+	acc["n"] = an
+	acc["c"] = ac
+	acc["i"] = ai
 
 func _xf_for(d: Dictionary, sc: Vector3, offset: Vector3 = Vector3.ZERO, length_scale: float = 1.0) -> Transform3D:
 	var pos := (d["pos"] as Vector3) + offset
@@ -492,17 +500,7 @@ static func static_figure(view_id: String, size: Vector3) -> Node3D:
 	# base plate and stand
 	MeshKit.add(f, MeshKit.cyl(0.32, 0.34, 0.05, 20), Mats.paint(Color(0.12, 0.13, 0.15), 0.5, 0.3), Vector3(0, -0.075, 0))
 	MeshKit.add(f, MeshKit.cyl(0.012, 0.012, 1.65, 8), Mats.m("steel"), Vector3(0, 0.82, 0.14))
-	var hs := 1.0
-	var rest := {
-		"pelvis": Vector3(0, 0.98, 0), "spine": Vector3(0, 0.1, 0), "head": Vector3(0, 0.5, 0),
-		"upper_arm_l": Vector3(-0.215, 0.44, 0), "lower_arm_l": Vector3(0, -0.29, 0),
-		"upper_arm_r": Vector3(0.215, 0.44, 0), "lower_arm_r": Vector3(0, -0.29, 0),
-		"thigh_l": Vector3(-0.1, -0.03, 0), "shin_l": Vector3(0, -0.44, 0),
-		"thigh_r": Vector3(0.1, -0.03, 0), "shin_r": Vector3(0, -0.44, 0)}
-	var world: Dictionary = {}
-	for b in NpcRig.BONES:
-		var par: String = NpcRig.PARENT[b]
-		world[b] = (world[par] if par != "" else Vector3.ZERO) + rest[b] * hs
+	var world := static_layout()
 	var layers_on := AnatomyDB.layers_for_view(view_id)
 	var tmp := AnatomyView.new()
 	tmp.quality = 0
@@ -538,3 +536,40 @@ static func static_figure(view_id: String, size: Vector3) -> Node3D:
 		mi.material_override = m
 		f.add_child(mi)
 	return root
+
+## Bone origins of the rest-pose figure (hs = 1), shared by the display model and its picking.
+static func static_layout() -> Dictionary:
+	var rest := {
+		"pelvis": Vector3(0, 0.98, 0), "spine": Vector3(0, 0.1, 0), "head": Vector3(0, 0.5, 0),
+		"upper_arm_l": Vector3(-0.215, 0.44, 0), "lower_arm_l": Vector3(0, -0.29, 0),
+		"upper_arm_r": Vector3(0.215, 0.44, 0), "lower_arm_r": Vector3(0, -0.29, 0),
+		"thigh_l": Vector3(-0.1, -0.03, 0), "shin_l": Vector3(0, -0.44, 0),
+		"thigh_r": Vector3(0.1, -0.03, 0), "shin_r": Vector3(0, -0.44, 0)}
+	var world: Dictionary = {}
+	for b in NpcRig.BONES:
+		var par: String = NpcRig.PARENT[b]
+		world[b] = (world[par] if par != "" else Vector3.ZERO) + rest[b]
+	return world
+
+## Picks a structure of the static figure (display models, atlas) along a ray in figure space.
+static func static_pick(view_id: String, origin: Vector3, dir: Vector3) -> String:
+	var world := static_layout()
+	var on := AnatomyDB.layers_for_view(view_id)
+	var best := ""
+	var best_score := 1e9
+	for d in AnatomyDB.all():
+		var layer := AnatomyDB.layer_of(d)
+		if layer == "skin" or not (layer in on):
+			continue
+		var c := (world[d["bone"]] as Vector3) + (d["pos"] as Vector3)
+		var to := c - origin
+		var t := maxf(to.dot(dir), 0.0)
+		var dist := (to - dir * t).length()
+		var radius := maxf(float(d["radius"]), 0.025)
+		if dist > radius * 1.2:
+			continue
+		var score := dist / radius + to.length() * 0.05
+		if score < best_score:
+			best_score = score
+			best = d["id"]
+	return best

@@ -31,6 +31,7 @@ var kind := "neutral"
 var rig: NpcRig
 var health := NpcHealth.new()
 var mind := NpcMind.new()
+var exam_hold := false              # frozen in place while the medical chart is open
 var posture := "stand"             # stand, sit_floor, sit_chair, sit_up, lie
 var start_pose := "stand"          # pose a mannequin / scenario patient starts in
 var start_preset := ""
@@ -228,9 +229,13 @@ func _physics_process(delta: float) -> void:
 		S.GETUP:
 			_getup_update(delta)
 		_:
-			_think(delta)
-			_move(delta)
-			_animate(delta)
+			if exam_hold:
+				velocity = Vector3.ZERO
+				_animate(delta)
+			else:
+				_think(delta)
+				_move(delta)
+				_animate(delta)
 	if rig and state != S.GETUP and (_lod < 2 or _voice_t >= 0.0):
 		rig.update_face(delta, _speaking_level())
 
