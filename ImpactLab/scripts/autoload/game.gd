@@ -62,6 +62,7 @@ func _physics_process(delta: float) -> void:
 	if _kill_timer < 0.5 or world == null:
 		return
 	_kill_timer = 0.0
+	Debris.tick()
 	enforce_ragdoll_limit()
 	# Safety net: anything that ever falls through the map is recovered.
 	for root in [props_root, debris_root]:
@@ -70,6 +71,8 @@ func _physics_process(delta: float) -> void:
 				if root == props_root and c is RigidBody3D:
 					c.global_position = spawn_point + Vector3(0, 3, -4)
 					c.linear_velocity = Vector3.ZERO
+				elif c is RigidBody3D and c.is_in_group("debris"):
+					Debris.retire(c)
 				else:
 					c.queue_free()
 	for n in npcs_root.get_children():
@@ -398,7 +401,10 @@ func clear_blood() -> void:
 
 func clear_debris() -> void:
 	for c in debris_root.get_children():
-		c.queue_free()
+		if c is RigidBody3D and c.is_in_group("debris"):
+			Debris.retire(c)
+		else:
+			c.queue_free()
 
 func reset_environment(respawn_defaults: bool = true) -> void:
 	set_frozen(false)

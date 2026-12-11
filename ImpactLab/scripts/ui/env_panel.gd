@@ -40,6 +40,14 @@ func _build() -> void:
 	Game.frozen_changed.connect(func(f: bool):
 		if is_instance_valid(fr):
 			(fr.get_child(1) as CheckButton).set_pressed_no_signal(f))
+	var stp := HBoxContainer.new()
+	stp.add_theme_constant_override("separation", 8)
+	stp.add_child(UIKit.button("Pause / step one frame", func(): Game.step_frame(), 240))
+	var stl := UIKit.label("Press again while paused to advance one physics frame (key: %s)." % Settings.binding_text("frame_step"), 13, UIKit.DIM)
+	stl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stp.add_child(stl)
+	add_child(stp)
 	var grav := UIKit.slider_row("Gravity", 0.0, 20.0, 0.1, Game.gravity, func(v): Game.set_gravity(v), "%.1f")
 	add_child(grav)
 	var g_slider: HSlider = grav.get_child(1)
@@ -51,6 +59,8 @@ func _build() -> void:
 	# ---- limits
 	add_child(UIKit.section("Limits"))
 	add_child(UIKit.slider_row("NPC limit", 1, 30, 1, float(Settings.g("max_npcs", 10)), func(v): Settings.set_value("max_npcs", int(v)), "%d"))
+	add_child(UIKit.slider_row("Ragdoll limit", 1, 24, 1, float(Settings.g("max_ragdolls", 8)), func(v): Settings.set_value("max_ragdolls", int(v)), "%d"))
+	add_child(UIKit.slider_row("Bone fragment limit", 4, 96, 4, float(Settings.g("max_fragments", 24)), func(v): Settings.set_value("max_fragments", int(v)), "%d"))
 	add_child(UIKit.slider_row("Prop limit", 20, 400, 10, float(Settings.g("max_props", 160)), func(v): Settings.set_value("max_props", int(v)), "%d"))
 	add_child(UIKit.slider_row("Debris limit", 10, 300, 10, float(Settings.g("max_debris", 80)), func(v): Settings.set_value("max_debris", int(v)), "%d"))
 
@@ -82,6 +92,13 @@ func _build() -> void:
 	row.add_child(UIKit.button("Clear debris", func():
 		Game.clear_debris()
 		Game.say("Debris cleared"), 130))
+	row.add_child(UIKit.button("Heal and reset characters", func():
+		var c := 0
+		for n in Game.npcs_root.get_children():
+			if n is Npc:
+				(n as Npc).reset_character()
+				c += 1
+		Game.say("Reset %d character%s" % [c, "" if c == 1 else "s"]), 230))
 	row.add_child(UIKit.button("Remove NPCs", func(): _confirm("Remove all NPCs?", "Every NPC and dummy will be removed. Undo cannot bring them back.", "Remove", func(): Game.remove_all_npcs()), 140))
 	row.add_child(UIKit.button("Remove props", func(): _confirm("Remove all props?", "Every spawned prop, target and rope will be removed. Undo cannot bring them back.", "Remove", func(): Game.remove_all_props()), 140))
 	row.add_child(UIKit.button("Reset environment", func(): _confirm("Reset environment?", "Removes everything you spawned, resets gravity, speed and the player position. Saves are not touched.", "Reset", func(): Game.reset_environment()), 180))

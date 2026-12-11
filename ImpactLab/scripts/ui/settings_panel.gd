@@ -9,6 +9,9 @@ signal edit_layout_requested
 var _open := false
 var _tabs: TabContainer
 var _pages: Dictionary = {}
+var _listen := ""                    # action being rebound ("" when not listening)
+var _bind_msg: Label
+var _bind_buttons: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -45,6 +48,29 @@ func _ready() -> void:
 
 func is_open() -> bool:
 	return _open
+
+func _start_listen(action: String) -> void:
+	_listen = action
+	for a in _bind_buttons:
+		(_bind_buttons[a] as Button).text = Settings.binding_text(a)
+	(_bind_buttons[action] as Button).text = "Press a key..."
+
+func _input(event: InputEvent) -> void:
+	if _listen == "" or not _open:
+		return
+	var ev_ok := (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo) or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed)
+	if not ev_ok:
+		return
+	get_viewport().set_input_as_handled()
+	var act := _listen
+	_listen = ""
+	if event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_ESCAPE:
+		(_bind_buttons[act] as Button).text = Settings.binding_text(act)
+		return
+	var stolen := Settings.rebind(act, event)
+	_bind_msg.text = "" if stolen == "" else "That key was used for \"%s\", which is now unbound." % stolen
+	for a in _bind_buttons:
+		(_bind_buttons[a] as Button).text = Settings.binding_text(a)
 
 func open() -> void:
 	if _open:
@@ -107,38 +133,71 @@ func _opt(page: Control, text: String, key: String, options: Array) -> void:
 
 # ------------------------------------------------------------------ pages
 
+func _is_pc() -> bool:
+	return OS.has_feature("pc") and not OS.has_feature("mobile")
+
 func _graphics() -> void:
 	var p := _page("Graphics")
-	var presets := ["low", "medium", "high", "custom"]
-	p.add_child(UIKit.option_row("Quality preset", ["Low", "Medium", "High", "Custom"], presets.find(str(Settings.g("preset", "medium"))), func(i):
-		if i < 3:
+	var presets := ["low", "medium", "high", "ultra", "custom"]
+	p.add_child(UIKit.option_row("Quality preset", ["Low", "Medium", "High", "Ultra", "Custom"], maxi(presets.find(str(Settings.g("preset", "medium"))), 0), func(i):
+		if i < 4:
 			Settings.apply_preset(presets[i])
 			Settings.apply()
 			Settings.save_settings()
 			_rebuild()))
-	p.add_child(UIKit.section("Resolution and frame rate"))
-	_slider(p, "Render resolution", "render_scale", 0.4, 1.0, 0.05)
-	_check(p, "Dynamic resolution (keeps frame rate steady)", "dynamic_resolution")
-	var fps_vals := [30, 45, 60, 90, 120]
-	p.add_child(UIKit.option_row("Target frame rate", ["30", "45", "60", "90", "120"], maxi(fps_vals.find(int(Settings.g("target_fps", 60))), 0), func(i): _s("target_fps", fps_vals[i])))
+	var hw := Settings.detect_hardware()
+	var hwl := UIKit.label("Detected: %s\nRecommended preset: %s (a suggestion from the graphics adapter, CPU threads and RAM, not a benchmark)" % [hw["text"], str(hw["preset"]).capitalize()], 14, UIKit.DIM)
+	hwl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p.add_child(hwl)
+	p.add_child(UIKit.button("Apply recommended settings", func():
+		Settings.apply_preset(str(hw["preset"]))
+		Settings.apply()
+		Settings.save_settings()
+		_rebuild(), 280))
+	if _is_pc():
+		p.add_child(UIKit.section("Display"))
+		p.add_child(UIKit.option_row("Window mode", Settings.WINDOW_MODES, clampi(int(Settings.g("window_mode", 0)), 0, 2), func(i): _s("window_mode", i)))
+		var res_names: Array = []
+		var cur := 0
+		for i in Settings.RESOLUTIONS.size():
+			var r: Vector2i = Settings.RESOLUTIONS[i]
+			res_names.append("%d x %d" % [r.x, r.y])
+			if r.x == int(Settings.g("window_w", 1280)) and r.y == int(Settings.g("window_h", 720)):
+				cur = i
+		p.add_child(UIKit.option_row("Resolution (windowed)", res_names, cur, func(i):
+			var r2: Vector2i = Settings.RESOLUTIONS[i]
+			Settings.data["window_w"] = r2.x
+			Settings.data["window_h"] = r2.y
+			_s("window_mode", int(Settings.g("window_mode", 0)))))
+		_check(p, "VSync", "vsync")
+	p.add_child(UIKit.section("Frame rate and resolution"))
+	var fps_names := ["30", "60", "120", "144", "Unlimited"]
+	var fps_cur := maxi(Settings.FPS_LIMITS.find(int(Settings.g("target_fps", 60))), 1)
+	p.add_child(UIKit.option_row("FPS limit", fps_names, fps_cur, func(i): _s("target_fps", Settings.FPS_LIMITS[i])))
+	_slider(p, "Render resolution", "render_scale", 0.4, 1.5, 0.05)
+	_check(p, "Dynamic resolution scaling (holds the FPS limit)", "dynamic_resolution")
 	_check(p, "Battery saver (30 FPS, lower resolution)", "battery_saver")
 	_check(p, "Show FPS", "show_fps")
+	_check(p, "Developer performance overlay (F3)", "perf_overlay")
 	p.add_child(UIKit.section("Quality"))
-	_opt(p, "Shadows", "shadows", ["Off", "Low", "Medium", "High"])
-	_opt(p, "Anti-aliasing", "aa", ["Off", "FXAA", "MSAA 2x"])
+	_opt(p, "Shadow quality", "shadows", ["Off", "Low", "Medium", "High"])
+	_opt(p, "Anti-aliasing", "aa", ["Off", "FXAA", "MSAA 2x", "MSAA 4x"])
 	_opt(p, "Texture quality", "texture_quality", ["Low", "Medium", "Full"])
 	_slider(p, "Detail distance (LOD)", "lod_bias", 0.4, 2.0, 0.1)
-	_opt(p, "Particles", "particles", ["Few", "Normal", "Many"])
-	_opt(p, "Physics quality", "physics_quality", ["Low (30 Hz)", "Medium", "High"])
+	_opt(p, "Particle density", "particles", ["Few", "Normal", "Many"])
+	_opt(p, "Physics accuracy", "physics_quality", ["Low (30 Hz)", "Standard (60 Hz)", "High (90 Hz)", "Precise (120 Hz)"])
+	_check(p, "Visual injury effects (bruises, swelling, dressings, casts)", "visual_injuries")
 	_check(p, "Occlusion culling", "occlusion")
 	_check(p, "Bloom", "bloom")
 	_check(p, "Fog", "fog")
 	_check(p, "Ambient dust", "ambient_particles")
 	p.add_child(UIKit.section("Limits"))
+	_slider(p, "Max active characters", "max_npcs", 1, 40, 1, "%d")
+	_slider(p, "Max active ragdolls (the oldest casualties sleep)", "max_ragdolls", 1, 24, 1, "%d")
+	_slider(p, "Max active bone fragments", "max_fragments", 4, 96, 4, "%d")
 	_slider(p, "Max real-time lights", "max_lights", 1, 12, 1, "%d")
 	_slider(p, "Max bullet decals", "max_decals", 20, 800, 20, "%d")
 	_slider(p, "Max debris", "max_debris", 10, 300, 10, "%d")
-	_slider(p, "Max NPCs", "max_npcs", 1, 30, 1, "%d")
 
 func _controls() -> void:
 	var p := _page("Controls")
@@ -148,6 +207,7 @@ func _controls() -> void:
 	_slider(p, "Movement sensitivity", "move_sensitivity", 0.5, 1.5, 0.05)
 	_check(p, "Invert vertical look", "invert_y")
 	p.add_child(UIKit.section("Touch controls"))
+	_opt(p, "Touch controls", "touch_ui", ["Automatic (touch screens only)", "Always show", "Never show"])
 	_slider(p, "Button size", "button_scale", 0.6, 1.6, 0.05)
 	_slider(p, "Button opacity", "button_opacity", 0.2, 1.0, 0.05)
 	_slider(p, "Joystick size", "joystick_size", 0.6, 1.6, 0.05)
@@ -172,10 +232,35 @@ func _controls() -> void:
 	_check(p, "Touch haptics", "haptics")
 	_check(p, "Controller vibration", "controller_vibration")
 	_slider(p, "Controller deadzone", "controller_deadzone", 0.05, 0.5, 0.01)
-	p.add_child(UIKit.section("Keyboard, mouse and controller"))
-	var help := UIKit.label("WASD move · Mouse look · Left click fire · Right click aim · R reload · Space jump · C crouch · Shift sprint · E use · V camera · Q / T rotate placement · U undo · X / Z next / previous item · P freeze · Tab menu · Esc pause · 1-8 hotbar.\nController: left stick move · right stick look · RT fire · LT aim · A jump · B crouch · X reload · Y use · LB / RB switch item · Start pause · Back menu.", 15, UIKit.DIM)
+	p.add_child(UIKit.section("Controller"))
+	p.add_child(UIKit.option_row("Button labels", ["Automatic", "Xbox", "PlayStation"], clampi(int(Settings.g("gamepad_style", 0)), 0, 2), func(i):
+		_s("gamepad_style", i)
+		_rebuild()))
+	var help := UIKit.label(Settings.pad_help(), 15, UIKit.DIM)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	p.add_child(help)
+	p.add_child(UIKit.section("Keyboard and mouse bindings"))
+	var hint := UIKit.label("Click a binding, then press the new key or mouse button. Escape cancels. Mouse wheel: hotbar, or carry distance while holding an object.", 14, UIKit.DIM)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p.add_child(hint)
+	_bind_msg = UIKit.label("", 14, Color(1.0, 0.8, 0.4))
+	_bind_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p.add_child(_bind_msg)
+	_bind_buttons.clear()
+	for pair in Settings.REBINDABLE:
+		var act: String = pair[0]
+		var row2 := HBoxContainer.new()
+		var lb := UIKit.label(str(pair[1]), 16)
+		lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row2.add_child(lb)
+		var bt := UIKit.button(Settings.binding_text(act), func(): _start_listen(act), 230)
+		_bind_buttons[act] = bt
+		row2.add_child(bt)
+		p.add_child(row2)
+	p.add_child(UIKit.button("Reset key bindings", func():
+		Settings.reset_bindings()
+		_rebuild(), 240))
 
 func _gameplay() -> void:
 	var p := _page("Gameplay")
@@ -230,6 +315,15 @@ func _medical() -> void:
 	_opt(p, "Anatomy / diagnostic render quality", "anat_quality", ["Low", "Medium", "High"])
 	_slider(p, "Injury visual intensity", "injury_detail", 0.0, 1.0, 0.05)
 	_check(p, "Show surface wounds", "show_wounds")
+	p.add_child(UIKit.section("Fractures and bone physics"))
+	p.add_child(UIKit.check_row("Bones can fracture", bool(Settings.g("fx_enabled", true)), func(v): _s("fx_enabled", v)))
+	_slider(p, "Bone fragility (low = sturdy, high = brittle)", "fx_sensitivity", 0.3, 2.0, 0.05)
+	_slider(p, "Fragment displacement", "fx_displacement", 0.0, 2.0, 0.1)
+	_slider(p, "Fragments in a comminuted fracture", "fx_fragments", 2, 8, 1, "%d")
+	_check(p, "Open (compound) fractures", "fx_open")
+	_check(p, "Visible limb deformity on characters", "fx_deform")
+	_check(p, "Highlight fractures in the X-ray view", "xray_highlight")
+	_slider(p, "Max active bone fragments (all patients)", "max_fragments", 4, 96, 4, "%d")
 	var bl := UIKit.label("Blood amount is under Accessibility (0 turns blood off).", 14, UIKit.DIM)
 	p.add_child(bl)
 	_check(p, "Show the simulation notice in the patient panel", "med_disclaimer")

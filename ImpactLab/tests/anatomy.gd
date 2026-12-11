@@ -72,7 +72,7 @@ func _go() -> void:
 	var only_dense := true
 	for k in v._instances:
 		var ly: String = (k as String).split("|")[1]
-		only_dense = only_dense and (ly == "skeleton" or ly == "organ" or ly == "vessel")
+		only_dense = only_dense and (ly == "skeleton" or ly == "organ" or ly == "vessel" or ly == "hl")
 	check("xray has no muscle or nerve batches", only_dense)
 	v.select("femur_l")
 	check("selection marker placed", v._marker != null and v._marker.visible)

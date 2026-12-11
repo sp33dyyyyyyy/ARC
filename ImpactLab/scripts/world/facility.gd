@@ -286,9 +286,18 @@ func _set_reverb(wet: float, room: float) -> void:
 				fx.wet = wet
 				fx.room_size = room
 
+var _lights_at := Vector3(1e9, 0, 0)
+var _lights_max := -1
+
 func _refresh_lights(force: bool) -> void:
 	var maxn := int(Settings.g("max_lights", 4))
 	var p := Game.player.global_position if Game.player else SPAWN
+	# the nearest-lights choice only changes when the player has moved or the limit did
+	if not force and maxn == _lights_max and p.distance_squared_to(_lights_at) < 0.64:
+		return
+	_lights_at = p
+	_lights_max = maxn
+	var sh3 := int(Settings.g("shadows", 1)) >= 3
 	var arr: Array = []
 	for l in lights:
 		var n := l["node"] as OmniLight3D
@@ -299,7 +308,9 @@ func _refresh_lights(force: bool) -> void:
 		var on: bool = i < maxn and arr[i][0] < 40.0 * 40.0
 		if n.visible != on:
 			n.visible = on
-		n.shadow_enabled = on and i < 1 and int(Settings.g("shadows", 1)) >= 3
+		var want_shadow: bool = on and i < 1 and sh3
+		if n.shadow_enabled != want_shadow:
+			n.shadow_enabled = want_shadow
 
 # ------------------------------------------------------------------ default furniture
 

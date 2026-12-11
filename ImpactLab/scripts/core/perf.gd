@@ -26,7 +26,7 @@ func _base_scale() -> float:
 	return s
 
 func _set_scale() -> void:
-	get_tree().root.scaling_3d_scale = clampf(_base_scale() * _dyn_scale, 0.4, 1.0)
+	get_tree().root.scaling_3d_scale = clampf(_base_scale() * _dyn_scale, 0.4, 2.0)
 
 func _process(delta: float) -> void:
 	# Real time regardless of slow motion
@@ -42,6 +42,8 @@ func _process(delta: float) -> void:
 	if not Settings.g("dynamic_resolution", true) or _cool > 0.0:
 		return
 	var target := 30.0 if Settings.g("battery_saver", false) else float(Settings.g("target_fps", 60))
+	if target <= 0.0:
+		target = clampf(float(Settings.max_refresh_hz()), 60.0, 144.0)     # unlimited: aim for the display refresh
 	if fps < target * 0.88 and _dyn_scale > 0.55:
 		_dyn_scale = maxf(0.55, _dyn_scale - 0.08)
 		_set_scale()

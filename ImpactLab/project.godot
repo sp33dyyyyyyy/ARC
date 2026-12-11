@@ -1,13 +1,13 @@
 ; Engine configuration file.
-; Impact Lab - 3D physics sandbox for Android (Godot 4.4+, built for 4.5 / 4.7)
+; Impact Lab - 3D physics, anatomy and medical sandbox for Windows 10/11 (x86_64) and Android (Godot 4.4+, built for 4.5 / 4.7)
 
 config_version=5
 
 [application]
 
 config/name="Impact Lab"
-config/description="Offline 3D physics, ragdoll and damage sandbox."
-config/version="0.1.0"
+config/description="Offline 3D physics, ragdoll, anatomy and medical sandbox for Windows 10/11 (64-bit) and Android."
+config/version="0.4.0"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.5", "Mobile")
 config/icon="res://icon.svg"
@@ -62,6 +62,7 @@ common/physics_jitter_fix=0.0
 renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="mobile"
 textures/vram_compression/import_etc2_astc=true
+textures/vram_compression/import_s3tc_bptc=true
 occlusion_culling/use_occlusion_culling=true
 lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/directional_shadow/size.mobile=2048

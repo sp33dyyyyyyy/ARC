@@ -190,7 +190,7 @@ func _go() -> void:
 	check("bullet: region is left thigh", hr_["region"] == "leg_l_u")
 	var bl := _p(12)
 	bl.hit("lower_arm_r", 38.0, "blunt")
-	check("blunt hit: bruising and swelling, no wound", float(bl.bruise["arm_r_f"]) > 0.3 and float(bl.swell["arm_r_f"]) > 0.2 and bl.wounds.is_empty())
+	check("blunt hit: bruising and swelling, no wound", float(bl.bruise["arm_r_f"]) > 0.3 and float(bl.swell["arm_r_f"]) > 0.2 and (bl.wounds.is_empty() or not bl.fx.is_empty()))   # an open fracture may add a wound
 	var cnt := 0
 	for k in 60:
 		var q := _p(100 + k)

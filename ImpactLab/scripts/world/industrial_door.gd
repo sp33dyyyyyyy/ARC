@@ -55,7 +55,9 @@ static func create(sz: Vector3, k: String = "slide", yaw_deg: float = 0.0) -> In
 	sc.shape = ss
 	d._sensor.add_child(sc)
 	d.add_child(d._sensor)
-	d._sensor.body_entered.connect(func(_b): d._present += 1)
+	d._sensor.body_entered.connect(func(_b):
+		d._present += 1
+		d.set_physics_process(true))
 	d._sensor.body_exited.connect(func(_b): d._present = maxi(d._present - 1, 0))
 	return d
 
@@ -81,6 +83,7 @@ func interact_label() -> String:
 
 func interact() -> String:
 	held_open = not held_open
+	set_physics_process(true)
 	return "Door held open" if held_open else "Door set to automatic"
 
 func _physics_process(delta: float) -> void:
@@ -100,3 +103,6 @@ func _physics_process(delta: float) -> void:
 			Sfx.play3d("door_slide", global_position, -8.0, 1.0)
 	elif prev != open_amount:
 		position = _home + _travel * open_amount
+	# a closed (or fully open) door with nobody near it sleeps until the sensor or the player wakes it
+	if open_amount == want and _present == 0 and _linger <= 0.0 and not held_open:
+		set_physics_process(false)

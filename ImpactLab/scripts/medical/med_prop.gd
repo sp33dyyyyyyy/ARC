@@ -26,7 +26,7 @@ var _link_t := 0.0
 var _disp_t := 0.0
 var _beep_cd := 0.0
 var _alarm_cd := 0.0
-var _cooldown := 0.0
+var _next_use_ms := 0
 var _model: Node3D
 var _drip: Node3D = null
 var _noise_img: Image = null
@@ -60,8 +60,8 @@ func _build(id: String) -> void:
 	_screen = _model.find_child("screen", true, false) as MeshInstance3D
 	if _screen:
 		_setup_screen()
-	if device == "monitor" or device == "ecg" or device == "defib" or device == "us_cart":
-		set_process(true)
+	# only the live displays need a per-frame update (the other ~130 devices never process)
+	set_process(device == "monitor" or device == "ecg" or device == "defib" or device == "us_cart")
 
 func _setup_screen() -> void:
 	_tex = ImageTexture.create_from_image(Image.create(8, 8, false, Image.FORMAT_RGB8))
@@ -180,9 +180,9 @@ func interact_label() -> String:
 	return ""
 
 func interact() -> void:
-	if _cooldown > 0.0:
+	if Time.get_ticks_msec() < _next_use_ms:
 		return
-	_cooldown = 0.5
+	_next_use_ms = Time.get_ticks_msec() + 500
 	if SEATS.has(device):
 		if is_instance_valid(occupant):
 			var nm := occupant.npc_name
@@ -255,7 +255,6 @@ func interact() -> void:
 # ------------------------------------------------------------------ live displays
 
 func _process(delta: float) -> void:
-	_cooldown -= delta
 	if collision_layer == 0 or Game.player == null:
 		return
 	var pd := global_position.distance_to(Game.player.global_position)

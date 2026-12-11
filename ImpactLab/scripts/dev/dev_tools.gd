@@ -61,6 +61,11 @@ func _open_ui(what: String) -> void:
 			m.menu.open(parts[1] if parts.size() > 1 else "")
 		"settings":
 			m.settings_panel.open()
+			if parts.size() > 1:
+				m.settings_panel._tabs.current_tab = int(parts[1])
+		"overlay":
+			Settings.data["perf_overlay"] = true
+			Settings.changed.emit()
 		"pause":
 			m.pause_menu.open()
 		"place":

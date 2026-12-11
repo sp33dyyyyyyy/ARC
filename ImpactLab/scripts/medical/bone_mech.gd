@@ -53,6 +53,18 @@ static var _cache: Dictionary = {}
 ## Active fragments on screen across every inspected patient (for the fragment budget).
 static var active_fragments := 0
 
+## Bone pieces of a patient: [total, moving]. Moving = pieces of a displaced fracture that nothing holds.
+static func fragment_count(p: Patient) -> Vector2i:
+	var total := 0
+	var moving := 0
+	for b in p.fx:
+		var fx: Dictionary = p.fx[b]
+		var n := 1 if str(fx["type"]) == "partial" else int(fx["frags"])
+		total += n
+		if bool(p.displaced.get(b, false)) and not bool(fx.get("fixed", false)):
+			moving += n
+	return Vector2i(total, moving)
+
 # ------------------------------------------------------------------ properties
 
 static func props(bone_id: String) -> Dictionary:

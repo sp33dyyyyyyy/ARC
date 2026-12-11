@@ -398,12 +398,16 @@ func _draw() -> void:
 		_text_center("KNOCKED OUT", size * 0.5, 34, Color.WHITE, true)
 		return
 	_draw_crosshair()
-	# buttons
-	for id in BTN:
-		if not _visible_btn(id):
-			continue
-		_draw_button(id, op, white, fill)
-	_draw_joystick(op)
+	# touch buttons and joystick: only on touch devices (or while editing the layout)
+	var tui := touch_ui() or editing
+	if tui:
+		for id in BTN:
+			if not _visible_btn(id):
+				continue
+			_draw_button(id, op, white, fill)
+		_draw_joystick(op)
+	else:
+		_draw_pc_prompts()
 	_draw_hotbar(op)
 	_draw_status(white)
 	_draw_context_text(white)
@@ -545,6 +549,29 @@ func _draw_status(white: Color) -> void:
 	elif Game.selected and is_instance_valid(Game.selected) and player.aim_dist < 15.0 and player.aim_target and Game.owner_root(player.aim_target) == Game.selected:
 		var nm: String = str(Game.selected.get("item_id")) if Game.selected.get("item_id") != null else str(Game.selected.name)
 		_text_center(str(ItemDB.get_def(nm).get("name", nm)), c + Vector2(0, 38), 14, Color(1, 1, 1, 0.65))
+
+## True when the on-screen touch controls should be shown.
+func touch_ui() -> bool:
+	match int(Settings.g("touch_ui", 0)):
+		1:
+			return true
+		2:
+			return false
+	return DisplayServer.is_touchscreen_available() or OS.has_feature("mobile") or not OS.has_feature("pc")
+
+## Keyboard / mouse / controller prompts (replaces the touch buttons on desktop).
+func _draw_pc_prompts() -> void:
+	var cx := size.x * 0.5
+	var il := player.interact_label()
+	if il != "" and not _placing():
+		_text_center("[%s] %s" % [Settings.binding_text("interact").split(" / ")[0], il], Vector2(cx, size.y * 0.5 + 44), 17, Color(1, 1, 1, 0.92), true)
+	var held := player.tools.held != null
+	if held:
+		_text_center("[%s] release   ·   wheel: distance   ·   [%s] reset object" % [Settings.binding_text("grab").split(" / ")[0], Settings.binding_text("reset_object").split(" / ")[0]], Vector2(cx, size.y * 0.5 + 90), 14, Color(1, 1, 1, 0.7))
+	var tips := "%s spawn menu   ·   %s pause   ·   %s tool   ·   %s grab   ·   %s reset object   ·   %s stats" % [
+		Settings.binding_text("menu").split(" / ")[0], Settings.binding_text("pause").split(" / ")[0], Settings.binding_text("tool_select").split(" / ")[0],
+		Settings.binding_text("grab").split(" / ")[0], Settings.binding_text("reset_object").split(" / ")[0], Settings.binding_text("perf_overlay").split(" / ")[0]]
+	_text(Vector2(14, size.y - 12), tips, 13, Color(1, 1, 1, 0.38))
 
 func _draw_context_text(white: Color) -> void:
 	var h := player.tools.hint() if not _placing() else ""

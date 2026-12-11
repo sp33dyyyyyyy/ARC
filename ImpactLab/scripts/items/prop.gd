@@ -122,6 +122,7 @@ func _build(id: String) -> void:
 			if ModelLib.exists("barrel_03") and randf() < 0.6:
 				var bm: Node3D = ModelLib.make("barrel_03", _size)
 				if bm:
+					vis.free()  # the procedural stand-in was never in the tree; drop it instead of orphaning it
 					vis = Node3D.new()
 					vis.add_child(bm)
 			var c := CylinderShape3D.new(); c.radius = 0.3; c.height = 0.88; _shape(c)
@@ -131,6 +132,7 @@ func _build(id: String) -> void:
 			if ModelLib.exists("painted_wooden_chair_01"):
 				var cm: Node3D = ModelLib.make("painted_wooden_chair_01", _size)
 				if cm:
+					vis.free()  # the procedural stand-in was never in the tree; drop it instead of orphaning it
 					vis = Node3D.new()
 					vis.add_child(cm)
 			_boxs(Vector3(0.44, 0.06, 0.42))
@@ -142,6 +144,7 @@ func _build(id: String) -> void:
 			if ModelLib.exists("painted_wooden_table"):
 				var tm: Node3D = ModelLib.make("painted_wooden_table", _size)
 				if tm:
+					vis.free()  # the procedural stand-in was never in the tree; drop it instead of orphaning it
 					vis = Node3D.new()
 					vis.add_child(tm)
 			_boxs(Vector3(1.4, 0.1, 0.8), Vector3(0, 0.34, 0))

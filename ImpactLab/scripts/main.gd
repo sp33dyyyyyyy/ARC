@@ -10,6 +10,7 @@ var settings_panel: SettingsPanel
 var med_panel: MedPanel
 var pause_menu: PauseMenu
 var ui: CanvasLayer
+var overlay: PerfOverlay
 var _warning: Control
 var _hum: AudioStreamPlayer3D
 var _ward_hum: AudioStreamPlayer3D
@@ -85,6 +86,9 @@ func _ready() -> void:
 	pause_menu = PauseMenu.new()
 	pause_menu.name = "Pause"
 	root.add_child(pause_menu)
+	overlay = PerfOverlay.new()
+	overlay.name = "PerfOverlay"
+	root.add_child(overlay)
 	hud.open_menu.connect(menu.open)
 	hud.open_pause.connect(pause_menu.open)
 	menu.settings_requested.connect(settings_panel.open)
@@ -97,6 +101,7 @@ func _ready() -> void:
 
 	_ambience()
 	facility.spawn_default_props()
+	Debris.prewarm.call_deferred(40)
 
 	if Settings.g("first_run", true):
 		show_content_warning()
@@ -140,6 +145,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("pause"):
 		if not _close_top():
 			pause_menu.open()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("fullscreen") and not (event is InputEventKey and (event as InputEventKey).echo):
+		Settings.toggle_fullscreen()
 		get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:

@@ -156,11 +156,12 @@ var data := {
 func _ready() -> void:
 	_setup_input()
 	load_settings()
-	if not bool(data["hw_detected"]):
+	if _dev_run():
+		persist = false          # tests and screenshots never read hardware or write the player's settings
+	elif not bool(data["hw_detected"]):
 		apply_preset(detect_preset())
 		data["hw_detected"] = true
-		if persist:
-			save_settings()
+		save_settings()
 	apply_bindings()
 	apply()
 
@@ -226,13 +227,14 @@ func apply_preset(name: String) -> void:
 		data[k] = ex[k]
 	data["preset"] = name
 
-func _is_desktop_window() -> bool:
-	if not (persist and OS.has_feature("pc")) or DisplayServer.get_name() == "headless":
-		return false
+func _dev_run() -> bool:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot=") or a.begins_with("--test="):
-			return false
-	return true
+			return true
+	return false
+
+func _is_desktop_window() -> bool:
+	return persist and OS.has_feature("pc") and DisplayServer.get_name() != "headless" and not _dev_run()
 
 var _applied_window := ""
 
@@ -518,7 +520,7 @@ func _store_binding(action: String) -> void:
 func rebind(action: String, ev: InputEvent) -> String:
 	if not InputMap.has_action(action) or not _is_user_event(ev):
 		return ""
-	if ev is InputEventMouseButton and int((ev as InputEventMouseButton).button_index) > MOUSE_BUTTON_XBUTTON2:
+	if ev is InputEventMouseButton and int((ev as InputEventMouseButton).button_index) in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]:
 		return ""
 	var code := _ev_code(ev)
 	var stolen := ""

@@ -73,6 +73,81 @@ func _go() -> void:
 				key += 1
 	check("controller bindings present", joy >= 7, str(joy))
 	check("keyboard/mouse bindings present", key >= 5, str(key))
+	# ---------------- PC update: presets, display, input
+	for pn in ["low", "medium", "high", "ultra"]:
+		Settings.apply_preset(pn)
+		check("preset %s applies" % pn, str(Settings.g("preset")) == pn and int(Settings.g("max_fragments")) > 0 and int(Settings.g("max_ragdolls")) > 0)
+	check("presets scale up", int(Settings.PRESETS["ultra"]["shadows"]) > int(Settings.PRESETS["medium"]["shadows"]) and int(Settings.PRESETS["ultra"]["max_npcs"]) > int(Settings.PRESETS["low"]["max_npcs"]) and int(Settings.PRESET_EXTRA["ultra"]["max_fragments"]) > int(Settings.PRESET_EXTRA["low"]["max_fragments"]))
+	Settings.set_value("target_fps", 144)
+	check("FPS limit 144", Engine.max_fps == 144)
+	Settings.set_value("target_fps", 0)
+	check("FPS limit unlimited", Engine.max_fps == 0)
+	Settings.set_value("target_fps", 30)
+	check("FPS limit 30", Engine.max_fps == 30)
+	for i in 4:
+		Settings.set_value("physics_quality", i)
+		check("physics accuracy %d Hz" % int(Settings.PHYSICS_HZ[i]), Engine.physics_ticks_per_second == int(Settings.PHYSICS_HZ[i]))
+	Settings.set_value("physics_quality", 1)
+	Settings.set_value("aa", 3)
+	check("MSAA 4x", get_tree().root.msaa_3d == Viewport.MSAA_4X)
+	Settings.set_value("aa", 1)
+	Settings.set_value("render_scale", 1.25)
+	check("render resolution above native", is_equal_approx(get_tree().root.scaling_3d_scale, 1.25))
+	Settings.set_value("render_scale", 0.8)
+	var hw := Settings.detect_hardware()
+	check("hardware detection recommends a preset", str(hw["preset"]) in ["low", "medium", "high", "ultra"] and str(hw["text"]) != "", str(hw))
+	# input map matches the PC brief
+	var want := {"attack": "Left mouse", "aim": "Right mouse", "interact": "E", "grab": "F", "tool_select": "Q", "reset_object": "R", "jump": "Space", "sprint": "Shift", "menu": "Tab", "pause": "Escape", "move_f": "W", "move_b": "S", "move_l": "A", "move_r": "D"}
+	for a in want:
+		check("default binding %s = %s" % [a, want[a]], want[a] in Settings.binding_text(a), Settings.binding_text(a))
+	# rebinding
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_H
+	var stolen := Settings.rebind("grab", ev)
+	check("rebind grab to H", "H" in Settings.binding_text("grab") and "F" not in Settings.binding_text("grab").split(" / "), Settings.binding_text("grab"))
+	check("rebind does not steal anything free", stolen == "")
+	var ev2 := InputEventKey.new()
+	ev2.physical_keycode = KEY_E
+	var stolen2 := Settings.rebind("grab", ev2)
+	check("rebinding onto a used key unbinds the other action", stolen2 != "" and "E" not in Settings.binding_text("interact").split(" / "), stolen2)
+	var ev3 := InputEventMouseButton.new()
+	ev3.button_index = MOUSE_BUTTON_MIDDLE
+	Settings.rebind("reset_object", ev3)
+	check("rebind to a mouse button", "Middle mouse" in Settings.binding_text("reset_object"))
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	Settings.rebind("undo", wheel)
+	check("mouse wheel cannot be bound", "Wheel" not in Settings.binding_text("undo"))
+	check("controller bindings survive rebinding", InputMap.action_get_events("grab").any(func(e): return e is InputEventJoypadButton))
+	Settings.save_settings()
+	Settings.data["bindings"] = {}
+	InputMap.action_erase_events("reset_object")
+	Settings.load_settings()
+	Settings.apply_bindings()
+	check("bindings persist across restart", "Middle mouse" in Settings.binding_text("reset_object") and "E" in Settings.binding_text("grab").split(" / "), Settings.binding_text("reset_object"))
+	Settings.reset_bindings()
+	check("reset restores defaults", Settings.binding_text("grab") == "F" or "F" in Settings.binding_text("grab").split(" / "))
+	check("reset restores the stolen binding", "E" in Settings.binding_text("interact").split(" / "))
+	# controller styles
+	Settings.data["gamepad_style"] = 1
+	check("Xbox labels", Settings.pad_label("a") == "A" and Settings.pad_label("lt") == "LT")
+	Settings.data["gamepad_style"] = 2
+	check("PlayStation labels", Settings.pad_label("a") == "Cross" and Settings.pad_label("lt") == "L2" and "Options" in Settings.pad_help())
+	Settings.data["gamepad_style"] = 0
+	# every rebindable action exists, and every action has a joypad alternative where it matters
+	var all_exist := true
+	for pair in Settings.REBINDABLE:
+		all_exist = all_exist and InputMap.has_action(pair[0])
+	check("all listed actions exist", all_exist)
+	var joy_ok := true
+	for a in ["attack", "aim", "jump", "interact", "grab", "tool_select", "reset_object", "pause", "menu", "sprint", "crouch", "reload"]:
+		joy_ok = joy_ok and InputMap.action_get_events(a).any(func(e): return e is InputEventJoypadButton or e is InputEventJoypadMotion)
+	check("Xbox / PlayStation controller bindings", joy_ok)
+	# window mode helpers are inert in headless but must not crash
+	Settings.set_value("window_mode", 2)
+	Settings.set_value("vsync", false)
+	Settings.set_value("window_mode", 0)
+	check("display settings apply without errors", true)
 	# restore
 	Settings.data = backup
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.PATH))

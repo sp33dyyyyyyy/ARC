@@ -951,10 +951,7 @@ func go_ragdoll(impulse: Vector3, at_bone: String = "spine", at_point: Vector3 =
 		var pn: String = NpcRig.PARENT[b]
 		if pn != "":
 			_make_joint(b, pn)
-	var list := parts.values()
-	for i in list.size():
-		for j in range(i + 1, list.size()):
-			(list[i] as RigidBody3D).add_collision_exception_with(list[j])
+	_setup_body_collisions()
 	capsule.set_deferred("disabled", true)
 	velocity = Vector3.ZERO
 	if impulse != Vector3.ZERO and parts.has(at_bone):
@@ -973,6 +970,48 @@ func go_ragdoll(impulse: Vector3, at_bone: String = "spine", at_point: Vector3 =
 	guard = RagdollGuard.new(self)
 	ragdoll_since = Engine.get_physics_frames()
 	Game.enforce_ragdoll_limit(self)
+
+## Limbs collide with each other and the torso, so an arm cannot pass through the body or a
+## knee through the other leg. Pairs that overlap in the starting pose, and joint neighbours,
+## are excluded: they would otherwise push each other apart at the moment the ragdoll starts.
+func _setup_body_collisions() -> void:
+	var names: Array = parts.keys()
+	var segs := {}
+	for b in names:
+		var part := parts[b] as RigidBody3D
+		var sh: Shape3D = rig.shapes[b][0]
+		var off: Transform3D = rig.shapes[b][1]
+		var xf := part.global_transform * off
+		var a := xf.origin
+		var c := xf.origin
+		var r := 0.1
+		if sh is CapsuleShape3D:
+			var cs := sh as CapsuleShape3D
+			var half := maxf(cs.height * 0.5 - cs.radius, 0.0)
+			a = xf * Vector3(0, half, 0)
+			c = xf * Vector3(0, -half, 0)
+			r = cs.radius
+		elif sh is SphereShape3D:
+			r = (sh as SphereShape3D).radius
+		elif sh is BoxShape3D:
+			var bs := (sh as BoxShape3D).size
+			var half2 := maxf(bs.y * 0.5 - minf(bs.x, bs.z) * 0.5, 0.0)
+			a = xf * Vector3(0, half2, 0)
+			c = xf * Vector3(0, -half2, 0)
+			r = minf(bs.x, bs.z) * 0.5
+		segs[b] = [a, c, r]
+	for i in names.size():
+		for j in range(i + 1, names.size()):
+			var bi: String = names[i]
+			var bj: String = names[j]
+			var excluded: bool = NpcRig.PARENT[bi] == bj or NpcRig.PARENT[bj] == bi
+			if not excluded:
+				var si: Array = segs[bi]
+				var sj: Array = segs[bj]
+				var pts := Geometry3D.get_closest_points_between_segments(si[0], si[1], sj[0], sj[1])
+				excluded = pts[0].distance_to(pts[1]) < float(si[2]) + float(sj[2]) + 0.03
+			if excluded:
+				(parts[bi] as RigidBody3D).add_collision_exception_with(parts[bj])
 
 ## Body mass follows the patient's weight (the rig's masses add up to about 66 kg).
 func _mass_scale() -> float:
