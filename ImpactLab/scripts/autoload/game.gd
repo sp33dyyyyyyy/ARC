@@ -277,7 +277,7 @@ func clear_debris() -> void:
 	for c in debris_root.get_children():
 		c.queue_free()
 
-func reset_environment() -> void:
+func reset_environment(respawn_defaults: bool = true) -> void:
 	set_frozen(false)
 	for c in props_root.get_children():
 		c.queue_free()
@@ -287,7 +287,7 @@ func reset_environment() -> void:
 	if blood:
 		blood.clear_all()
 	if facility and facility.has_method("reset_fixtures"):
-		facility.reset_fixtures()
+		facility.reset_fixtures(respawn_defaults)
 	undo_stack.clear()
 	undo_changed.emit()
 	selected = null

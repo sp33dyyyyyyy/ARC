@@ -494,6 +494,8 @@ func horizontal_speed() -> float:
 func _move_vec() -> Vector2:
 	var kb := Input.get_vector("move_l", "move_r", "move_f", "move_b", float(Settings.g("controller_deadzone", 0.15))) if not Game.ui_blocking else Vector2.ZERO
 	var mv := move_input if move_input.length() > kb.length() else kb
+	if Game.ui_blocking:
+		return Vector2.ZERO
 	var len := mv.length()
 	if len < 0.02:
 		return Vector2.ZERO

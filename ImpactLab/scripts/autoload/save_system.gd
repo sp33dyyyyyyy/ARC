@@ -154,7 +154,7 @@ func load_slot(i: int) -> bool:
 		Game.say("Save in slot %d is damaged" % i)
 		return false
 	var ver := int(d.get("version", 1))
-	Game.reset_environment()
+	Game.reset_environment(false)
 	# Spawn on the next frame so the reset's queue_free calls have finished.
 	await get_tree().process_frame
 	await get_tree().physics_frame

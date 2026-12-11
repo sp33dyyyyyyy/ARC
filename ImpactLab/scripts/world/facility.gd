@@ -310,7 +310,7 @@ func spawn_default_props() -> void:
 	Game.spawn("npc_passive", Transform3D(Basis(Vector3.UP, 0.4), Vector3(8.0, 0.05, 4.0)), false)
 	Game.spawn("dummy", Transform3D(Basis(Vector3.UP, 0.0), Vector3(-10.0, 0.05, 40.0)), false)
 
-func reset_fixtures() -> void:
+func reset_fixtures(respawn_defaults: bool = true) -> void:
 	for w in get_tree().get_nodes_in_group("glass_window"):
 		w.restore()
 	for p in get_tree().get_nodes_in_group("pendulum"):
@@ -319,7 +319,8 @@ func reset_fixtures() -> void:
 		rb.angular_velocity = Vector3.ZERO
 		rb.global_position = rb.get_meta("home") + global_position
 	set_light_level(1.0)
-	_respawn_defaults.call_deferred()
+	if respawn_defaults:
+		_respawn_defaults.call_deferred()
 
 func _respawn_defaults() -> void:
 	await get_tree().physics_frame
