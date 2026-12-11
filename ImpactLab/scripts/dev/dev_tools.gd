@@ -1,0 +1,47 @@
+extends Node
+## Developer / CI helper. Does nothing unless launched with user args:
+##   godot --path . -- --shot=/tmp/a.png --frames=120 [--pos=x,y,z --yaw=deg --pitch=deg]
+## Used to take screenshots and run automated tests (see tests/).
+
+var _frames := 0
+var _shot := ""
+var _wait := 90
+var _args := {}
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--") and a.contains("="):
+			var kv := a.substr(2).split("=", true, 1)
+			_args[kv[0]] = kv[1]
+	if _args.has("shot") or _args.has("test"):
+		Settings.data["first_run"] = false
+		Settings.set_process(false)
+	_shot = str(_args.get("shot", ""))
+	_wait = int(_args.get("frames", 90))
+	if _args.has("test"):
+		var s := load("res://tests/%s.gd" % _args["test"])
+		if s:
+			var t: Node = s.new()
+			t.name = "Test"
+			add_child(t)
+	elif _shot == "":
+		set_process(false)
+
+func arg(k: String, d: String = "") -> String:
+	return str(_args.get(k, d))
+
+func _process(_d: float) -> void:
+	_frames += 1
+	if _frames == 5 and (_args.has("pos") or _args.has("yaw")):
+		var p = Game.player
+		if p:
+			if _args.has("pos"):
+				var v := str(_args["pos"]).split(",")
+				p.global_position = Vector3(float(v[0]), float(v[1]), float(v[2]))
+			if p.has_method("set_look"):
+				p.set_look(deg_to_rad(float(_args.get("yaw", "0"))), deg_to_rad(float(_args.get("pitch", "0"))))
+	if _shot != "" and _frames == _wait:
+		var img := get_viewport().get_texture().get_image()
+		img.save_png(_shot)
+		print("SHOT saved ", _shot, " ", img.get_size())
+		get_tree().quit()

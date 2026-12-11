@@ -1,0 +1,71 @@
+; Engine configuration file.
+; Impact Lab - 3D physics sandbox for Android (Godot 4.4+, built for 4.5 / 4.7)
+
+config_version=5
+
+[application]
+
+config/name="Impact Lab"
+config/description="Offline 3D physics, ragdoll and damage sandbox."
+config/version="0.1.0"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.5", "Mobile")
+config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0, 0, 0, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+Settings="*res://scripts/autoload/settings.gd"
+Game="*res://scripts/autoload/game.gd"
+Sfx="*res://scripts/autoload/sfx.gd"
+SaveSystem="*res://scripts/autoload/save_system.gd"
+DevTools="*res://scripts/dev/dev_tools.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[layer_names]
+
+3d_physics/layer_1="world"
+3d_physics/layer_2="player"
+3d_physics/layer_3="npc_capsule"
+3d_physics/layer_4="props"
+3d_physics/layer_5="hitboxes"
+3d_physics/layer_6="ragdoll"
+3d_physics/layer_7="debris"
+3d_physics/layer_8="stair_ramp"
+3d_physics/layer_9="stair_steps"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/physics_ticks_per_second=60
+common/max_physics_steps_per_frame=4
+common/physics_jitter_fix=0.0
+3d/default_gravity=9.81
+3d/default_linear_damp=0.05
+3d/default_angular_damp=0.15
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+occlusion_culling/use_occlusion_culling=true
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/size.mobile=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
+lights_and_shadows/positional_shadow/atlas_size.mobile=1024
+anti_aliasing/quality/msaa_3d=0
+environment/defaults/default_clear_color=Color(0.05, 0.05, 0.06, 1)

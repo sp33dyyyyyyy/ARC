@@ -1,0 +1,269 @@
+extends Node
+## Central sandbox state: world references, spawning, undo, time and gravity,
+## noise events for NPC awareness, and environment reset.
+
+signal toast(text: String)
+signal npc_count_changed(count: int)
+signal frozen_changed(frozen: bool)
+signal hotbar_changed
+
+const DEFAULT_GRAVITY := 9.81
+const KILL_Y := -40.0
+
+var main: Node3D
+var world: Node3D
+var facility: Facility
+var player: PlayerController
+var props_root: Node3D
+var npcs_root: Node3D
+var debris_root: Node3D
+var blood: BloodSystem
+var fx: Fx
+var hud: Hud
+
+var gravity := DEFAULT_GRAVITY
+var time_scale := 1.0
+var frozen := false
+var ui_blocking := false
+var selected: Node3D = null
+var spawn_point := Vector3(0, 1.2, 10)
+var spawn_stack: Array = []
+var hotbar: Array[String] = ["pistol", "knife", "bat", "bandage", "physgun"]
+var hotbar_index := 0
+
+var _kill_timer := 0.0
+
+func register_world(m: Node3D, w: Node3D) -> void:
+	main = m
+	world = w
+	props_root = Node3D.new(); props_root.name = "Props"; w.add_child(props_root)
+	npcs_root = Node3D.new(); npcs_root.name = "NPCs"; w.add_child(npcs_root)
+	debris_root = Node3D.new(); debris_root.name = "Debris"; w.add_child(debris_root)
+
+func _physics_process(delta: float) -> void:
+	_kill_timer += delta
+	if _kill_timer < 0.5 or world == null:
+		return
+	_kill_timer = 0.0
+	# Safety net: anything that ever falls through the map is recovered.
+	for root in [props_root, debris_root]:
+		for c in root.get_children():
+			if c is Node3D and c.global_position.y < KILL_Y:
+				if root == props_root and c is RigidBody3D:
+					c.global_position = spawn_point + Vector3(0, 3, -4)
+					c.linear_velocity = Vector3.ZERO
+				else:
+					c.queue_free()
+	for n in npcs_root.get_children():
+		if n.has_method("rescue_if_fallen"):
+			n.rescue_if_fallen(KILL_Y, spawn_point + Vector3(2, 2, -6))
+	if player and player.global_position.y < KILL_Y:
+		player.global_position = spawn_point
+
+# ------------------------------------------------------------------ time / gravity
+
+func set_gravity(g: float) -> void:
+	gravity = g
+	if world:
+		PhysicsServer3D.area_set_param(world.get_world_3d().space, PhysicsServer3D.AREA_PARAM_GRAVITY, g)
+	for b in get_tree().get_nodes_in_group("sim_body"):
+		if b is RigidBody3D and b.sleeping:
+			b.sleeping = false
+
+func set_time_scale(s: float) -> void:
+	time_scale = clampf(s, 0.05, 1.0)
+	Engine.time_scale = time_scale
+	AudioServer.playback_speed_scale = lerpf(0.55, 1.0, time_scale)
+
+## Real-time delta for things that should not slow down (player, UI).
+func real_delta(delta: float) -> float:
+	return delta / maxf(Engine.time_scale, 0.0001)
+
+func set_frozen(f: bool) -> void:
+	if f == frozen:
+		return
+	frozen = f
+	for b in get_tree().get_nodes_in_group("sim_body"):
+		if not (b is RigidBody3D) or not is_instance_valid(b):
+			continue
+		if f:
+			if b.freeze:
+				continue
+			b.set_meta("fz_lv", b.linear_velocity)
+			b.set_meta("fz_av", b.angular_velocity)
+			b.set_meta("fz", true)
+			b.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+			b.freeze = true
+		elif b.has_meta("fz"):
+			b.remove_meta("fz")
+			b.freeze = false
+			b.linear_velocity = b.get_meta("fz_lv", Vector3.ZERO)
+			b.angular_velocity = b.get_meta("fz_av", Vector3.ZERO)
+	frozen_changed.emit(frozen)
+	toast.emit("Simulation frozen" if frozen else "Simulation resumed")
+
+# ------------------------------------------------------------------ spawning
+
+func npc_count() -> int:
+	var c := 0
+	for n in npcs_root.get_children():
+		if not n.is_queued_for_deletion():
+			c += 1
+	return c
+
+func spawn(id: String, xf: Transform3D, record_undo: bool = true) -> Node3D:
+	var def: Dictionary = ItemDB.get_def(id)
+	if def.is_empty():
+		return null
+	var node: Node3D = null
+	match def["kind"]:
+		"prop":
+			node = Prop.create(id)
+			props_root.add_child(node)
+			node.global_transform = xf
+		"rope":
+			node = Rope.create_hanging(xf.origin)
+			props_root.add_child(node)
+		"npc":
+			if npc_count() >= int(Settings.g("max_npcs", 10)):
+				toast.emit("NPC limit reached (%d). Raise it in Settings > Performance." % int(Settings.g("max_npcs", 10)))
+				return null
+			node = Npc.create(def.get("npc_kind", "neutral"))
+			npcs_root.add_child(node)
+			node.global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin)
+			npc_count_changed.emit(npc_count())
+		_:
+			return null
+	if record_undo and node:
+		spawn_stack.append(node)
+		if spawn_stack.size() > 200:
+			spawn_stack.pop_front()
+	Sfx.play3d("spawn", xf.origin, -8.0)
+	return node
+
+func undo_spawn() -> void:
+	while not spawn_stack.is_empty():
+		var n = spawn_stack.pop_back()
+		if is_instance_valid(n) and not n.is_queued_for_deletion():
+			remove_object(n)
+			toast.emit("Undid last spawn")
+			return
+	toast.emit("Nothing to undo")
+
+func remove_object(n: Node) -> void:
+	if not is_instance_valid(n):
+		return
+	var root := owner_root(n)
+	if root == null:
+		return
+	if root.is_in_group("map_fixture"):
+		toast.emit("Map structure can't be removed")
+		return
+	if fx and root is Node3D:
+		fx.puff((root as Node3D).global_position)
+	Sfx.play3d("remove", (root as Node3D).global_position, -6.0)
+	if root == selected:
+		selected = null
+	var was_npc := root.is_in_group("npc")
+	root.queue_free()
+	if was_npc:
+		_emit_npc_count.call_deferred()
+
+## Climbs from a collider / hitbox / ragdoll part to the removable object root.
+func owner_root(n: Node) -> Node:
+	var cur := n
+	while cur != null:
+		if cur.is_in_group("npc") or cur.is_in_group("spawnable") or cur.is_in_group("map_fixture"):
+			return cur
+		cur = cur.get_parent()
+	return null
+
+func delete_selected() -> void:
+	if selected and is_instance_valid(selected):
+		remove_object(selected)
+	else:
+		toast.emit("Nothing selected. Aim at an object with the physics or removal tool first.")
+
+func remove_all_npcs() -> void:
+	for n in npcs_root.get_children():
+		n.queue_free()
+	_emit_npc_count.call_deferred()
+	toast.emit("Removed all NPCs")
+
+func clear_blood() -> void:
+	if blood:
+		blood.clear_all()
+	for n in npcs_root.get_children():
+		if n.has_method("clear_wound_marks"):
+			n.clear_wound_marks()
+	toast.emit("Blood cleared")
+
+func clear_debris() -> void:
+	for c in debris_root.get_children():
+		c.queue_free()
+
+func reset_environment() -> void:
+	set_frozen(false)
+	for c in props_root.get_children():
+		c.queue_free()
+	for c in npcs_root.get_children():
+		c.queue_free()
+	clear_debris()
+	if blood:
+		blood.clear_all()
+	if facility and facility.has_method("reset_fixtures"):
+		facility.reset_fixtures()
+	spawn_stack.clear()
+	selected = null
+	set_gravity(DEFAULT_GRAVITY)
+	set_time_scale(1.0)
+	if player and player.has_method("respawn"):
+		player.respawn()
+	_emit_npc_count.call_deferred()
+	toast.emit("Environment reset")
+
+# ------------------------------------------------------------------ hotbar
+
+func add_to_hotbar(id: String) -> void:
+	var i := hotbar.find(id)
+	if i == -1:
+		if hotbar.size() >= 8:
+			hotbar[hotbar_index] = id
+			i = hotbar_index
+		else:
+			hotbar.append(id)
+			i = hotbar.size() - 1
+	hotbar_index = i
+	hotbar_changed.emit()
+
+func remove_from_hotbar(index: int) -> void:
+	if index >= 0 and index < hotbar.size() and hotbar.size() > 1:
+		hotbar.remove_at(index)
+		hotbar_index = clampi(hotbar_index, 0, hotbar.size() - 1)
+		hotbar_changed.emit()
+
+func select_slot(i: int) -> void:
+	if i >= 0 and i < hotbar.size():
+		hotbar_index = i
+		hotbar_changed.emit()
+
+func current_item() -> String:
+	if hotbar.is_empty():
+		return ""
+	return hotbar[clampi(hotbar_index, 0, hotbar.size() - 1)]
+
+# ------------------------------------------------------------------ awareness
+
+## A loud or alarming event that NPCs within radius react to.
+func emit_noise(pos: Vector3, radius: float, kind: String, source: Node = null) -> void:
+	if npcs_root == null:
+		return
+	for n in npcs_root.get_children():
+		if n.has_method("hear") and n.global_position.distance_to(pos) <= radius:
+			n.hear(pos, kind, source)
+
+func say(text: String) -> void:
+	toast.emit(text)
+
+func _emit_npc_count() -> void:
+	npc_count_changed.emit(npc_count())
