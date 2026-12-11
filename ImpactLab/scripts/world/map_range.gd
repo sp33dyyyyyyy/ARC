@@ -24,7 +24,8 @@ static func _ground_and_walls(b: MapBuilder, f: Facility) -> void:
 	b.slab(X0, -26, 41, 26, 0.02, 0.05, "floor_worn", [], {"collide": false, "dirt": 0.0})
 	# perimeter 9 m walls
 	b.wall(true, -31.0, X0 - 0.5, X1 + 0.5, 0.0, 9.0, 1.0, "wall_board", [], {"dirt": 0.7})
-	b.wall(true, 31.0, X0 - 0.5, X1 + 0.5, 0.0, 9.0, 1.0, "wall_board", [], {"dirt": 0.7})
+	# the south wall has a 3 m doorway into the medical wing (x 54.5..57.5)
+	b.wall(true, 31.0, X0 - 0.5, X1 + 0.5, 0.0, 9.0, 1.0, "wall_board", [{"from": 54.5, "to": 57.5, "bottom": 0.0, "top": 3.0, "kind": "door"}], {"dirt": 0.7})
 	b.wall(false, 80.0, -31.5, 31.5, 0.0, 9.0, 1.0, "wall_board", [], {"dirt": 0.7})
 	b.box(Vector3(55, 9.25, -31.0), Vector3(49.0, 0.5, 1.4), "wall_dark", {"dirt": 0.0})
 	b.box(Vector3(55, 9.25, 31.0), Vector3(49.0, 0.5, 1.4), "wall_dark", {"dirt": 0.0})

@@ -52,8 +52,36 @@ func _go() -> void:
 		var start := from - fwd * 1.0
 		var goal := from + fwd * (run + 1.2) + Vector3(0, rise, 0)
 		await _leg(s[0], start, goal, 14.0)
+	await _medical_wing()
 	print("TEST SUMMARY %d legs, %d failed" % [_runs, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
+
+## Every room of the medical wing, entered from a corridor, the range or Hall B.
+func _medical_wing() -> void:
+	var legs := [
+		["med: range door -> ED", Vector3(56, 0, 27), Vector3(56, 0, 36)],
+		["med: ED -> corridor 1", Vector3(56, 0, 36), Vector3(56, 0, 43.5)],
+		["med: Hall B -> ambulance bay", Vector3(28.5, 0, 36.75), Vector3(40, 0, 36.75)],
+		["med: bay -> ED", Vector3(40, 0, 36.2), Vector3(46, 0, 36.2)],
+		["med: corridor 1 -> bay", Vector3(41.2, 0, 43.5), Vector3(41.2, 0, 38.0)],
+		["med: Hall B -> west passage", Vector3(28.5, 0, 46.5), Vector3(32.5, 0, 46.5)],
+		["med: west passage N-S", Vector3(32.5, 0, 44.0), Vector3(32.5, 0, 64.0)],
+		["med: corridor 1 -> exam 1", Vector3(37.7, 0, 43.5), Vector3(37.7, 0, 47.4)],
+		["med: corridor 1 -> exam 2", Vector3(45.7, 0, 43.5), Vector3(45.7, 0, 47.4)],
+		["med: corridor 1 -> radiology", Vector3(55.2, 0, 43.5), Vector3(55.2, 0, 47.6)],
+		["med: radiology -> corridor 2", Vector3(54.2, 0, 47.6), Vector3(54.2, 0, 56.5)],
+		["med: corridor 1 -> theatre", Vector3(65.2, 0, 43.5), Vector3(65.2, 0, 47.4)],
+		["med: theatre -> corridor 2", Vector3(64.7, 0, 47.4), Vector3(64.7, 0, 56.5)],
+		["med: corridor 1 -> storage", Vector3(74.7, 0, 43.5), Vector3(74.7, 0, 48.4)],
+		["med: corridor 1 -> observation 1", Vector3(69.7, 0, 43.5), Vector3(69.7, 0, 38.5)],
+		["med: corridor 1 -> observation 2", Vector3(76.2, 0, 43.5), Vector3(76.2, 0, 38.5)],
+		["med: corridor 1 -> ED (2nd door)", Vector3(63.2, 0, 43.5), Vector3(63.2, 0, 39.5)],
+		["med: corridor 2 -> rehab", Vector3(39.2, 0, 56.5), Vector3(39.2, 0, 60.4)],
+		["med: corridor 2 -> ward", Vector3(55.5, 0, 56.5), Vector3(55.5, 0, 61.4)],
+		["med: corridor 2 -> anatomy lab", Vector3(71.2, 0, 56.5), Vector3(71.2, 0, 60.0)],
+	]
+	for l in legs:
+		await _leg(l[0], l[1], l[2], 9.0)
 
 func _teleport(p: Vector3) -> void:
 	_pl.global_position = p + Vector3(0, 0.1, 0)

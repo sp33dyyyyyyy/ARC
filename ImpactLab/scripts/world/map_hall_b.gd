@@ -38,7 +38,8 @@ static func _shell(b: MapBuilder, f: Facility) -> void:
 	b.wall(false, -30.5, 30.0, 62.8, 0.0, H, 1.0, "wall_board",
 		[{"from": 36.0, "to": 44.0, "bottom": 6.0, "top": 9.0, "kind": "window"}, {"from": 50.0, "to": 58.0, "bottom": 6.0, "top": 9.0, "kind": "window"}])
 	b.wall(false, 30.5, 30.0, 62.8, 0.0, H, 1.0, "wall_board",
-		[{"from": 36.0, "to": 44.0, "bottom": 6.0, "top": 9.0, "kind": "window"}, {"from": 50.0, "to": 58.0, "bottom": 6.0, "top": 9.0, "kind": "window"}])
+		[{"from": 35.0, "to": 38.5, "bottom": 0.0, "top": 3.2, "kind": "door"}, {"from": 45.0, "to": 48.0, "bottom": 0.0, "top": 3.2, "kind": "door"},
+		 {"from": 39.5, "to": 44.0, "bottom": 6.0, "top": 9.0, "kind": "window"}, {"from": 50.0, "to": 58.0, "bottom": 6.0, "top": 9.0, "kind": "window"}])
 	f.door(Vector3(0, 1.8, 62.0), Vector3(5.2, 3.6, 0.25), "slide", 0.0)
 	# structural columns down both sides + roof beams
 	for z in [36.0, 46.0, 56.0]:

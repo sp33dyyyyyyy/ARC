@@ -84,5 +84,23 @@ func _open_ui(what: String) -> void:
 			m.med_panel.open_patient(n, parts[2] if parts.size() > 2 and parts[2] == "xray" else "")
 			if parts.size() > 2 and parts[2] != "xray":
 				m.med_panel._set_view(parts[2])
+		"inj":
+			var pl2: Node3D = Game.player
+			var at2 := pl2.global_position + Vector3(0, 0, -1.7)
+			var n2 := Game.spawn("mannequin_standing", Transform3D(Basis(Vector3.UP, PI), at2), false) as Npc
+			var pp := n2.health.patient
+			pp.set_bruise("arm_r_u", 0.8)
+			pp.swell["arm_r_f"] = 0.6
+			pp.set_bruise("thorax", 0.5)
+			pp.add_wound("leg_l_u", 2, 3.0, "cut")
+			pp.add_wound("head", 1, 2.0, "cut")
+			pp.add_wound("arm_l_f", 1, 0.0, "cut")
+			pp.dressing["arm_l_u"] = {"type": "bandage", "t": 0.0}
+			pp.dressing["leg_r_u"] = {"type": "dressing", "t": 0.0}
+			pp.splint["leg_r_l"] = true
+			pp.collar = true
+			pp.oxygen_flow = 10.0
+			pp.iv_active = true
+			pp._dirty_visual = true
 		"atlas":
 			m.med_panel.open_atlas(parts[1] if parts.size() > 1 else "combined")

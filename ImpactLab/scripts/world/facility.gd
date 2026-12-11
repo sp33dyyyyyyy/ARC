@@ -44,6 +44,7 @@ func build() -> void:
 	MapBlockA.build(builder, self)
 	MapHallB.build(builder, self)
 	MapRange.build(builder, self)
+	MapMedical.build(builder, self)
 	builder.finish()
 	print("Facility built in %d ms (%d lights)" % [Time.get_ticks_msec() - t0, lights.size()])
 	Settings.changed.connect(_apply_quality)
@@ -309,6 +310,7 @@ func spawn_default_props() -> void:
 	Game.spawn("npc_neutral", Transform3D(Basis(Vector3.UP, PI), Vector3(-6.0, 0.05, 8.0)), false)
 	Game.spawn("npc_passive", Transform3D(Basis(Vector3.UP, 0.4), Vector3(8.0, 0.05, 4.0)), false)
 	Game.spawn("dummy", Transform3D(Basis(Vector3.UP, 0.0), Vector3(-10.0, 0.05, 40.0)), false)
+	MapMedical.populate(self)
 
 func reset_fixtures(respawn_defaults: bool = true) -> void:
 	for w in get_tree().get_nodes_in_group("glass_window"):
