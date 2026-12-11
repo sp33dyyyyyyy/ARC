@@ -1,21 +1,37 @@
 class_name NpcHealth
 extends RefCounted
-## Location-based damage model: per-region health, bleeding wounds, blood volume,
-## fractures, pain and consciousness. Fully fictional medical model for a sandbox.
+## NPC health facade. The anatomical `Patient` simulation owns all medical state; this class keeps
+## the gameplay-level summary that movement, AI and weapons read (six damage regions, fractured
+## flags, bleed rate, blood percentage, consciousness, pain) in sync with it, throttles the
+## simulation by distance (level of detail), and keeps old saves loading.
+## Fully fictional medical model for a sandbox game.
 
 const REGIONS := ["head", "torso", "arm_l", "arm_r", "leg_l", "leg_r"]
 const REGION_NAMES := {"head": "head", "torso": "torso", "arm_l": "left arm", "arm_r": "right arm", "leg_l": "left leg", "leg_r": "right leg"}
 
+var patient: Patient = Patient.new()
 var hp: Dictionary = {}
 var fractured: Dictionary = {}
-var wounds: Array = []      # [{"region": String, "rate": float}]
-var blood := 100.0
-var consciousness := 100.0
-var pain := 0.0
-var dead := false
-var death_time := 0.0
+var wounds: Array = []              # [{"region": coarse region, "rate": float}] (summary for effects)
 var stabilised := 0.0
-var invulnerable := false
+var tick_interval := 0.1            # simulation LOD: seconds between patient ticks
+var _acc := 0.0
+var _sync_t := 0.0
+
+var consciousness: float:
+	get: return patient.consciousness
+	set(v): patient.consciousness = v
+var pain: float:
+	get: return patient.pain
+var blood: float:
+	get: return patient.volume_fraction() * 100.0
+var dead: bool:
+	get: return patient.arrest
+var death_time: float:
+	get: return patient.death_time
+var invulnerable: bool:
+	get: return patient.invulnerable
+	set(v): patient.invulnerable = v
 
 func _init() -> void:
 	for r in REGIONS:
@@ -23,161 +39,148 @@ func _init() -> void:
 		fractured[r] = false
 
 func is_conscious() -> bool:
-	return not dead and consciousness > 25.0
+	return patient.is_conscious()
 
 func can_stand() -> bool:
-	if fractured["leg_l"] and fractured["leg_r"]:
-		return false
-	return blood > 28.0 and consciousness > 35.0
+	return patient.can_stand()
 
 func is_limping() -> bool:
-	return fractured["leg_l"] or fractured["leg_r"] or hp["leg_l"] < 35.0 or hp["leg_r"] < 35.0
+	return patient.is_limping()
 
 func bleed_rate() -> float:
-	if stabilised > 0.0:
-		return 0.0
-	var r := 0.0
-	for w in wounds:
-		r += float(w["rate"])
-	return r
+	return patient.total_bleed_rate() / 50.0
 
-## Applies damage. kind: bullet, slash, blunt, impact. Returns what happened.
+## Weapon / fall damage on a rig bone. Returns {fracture, knockout, bleed}.
+func apply_bone(bone: String, dmg: float, kind: String, local_y: float = 0.0) -> Dictionary:
+	var res := patient.hit(bone, dmg, kind, local_y)
+	sync()
+	return res
+
+## Legacy damage on one of the six gameplay regions.
 func apply(region: String, dmg: float, kind: String) -> Dictionary:
-	var res := {"fracture": false, "knockout": false, "bleed": 0.0}
-	if dead or invulnerable or dmg <= 0.0:
-		return res
-	if not hp.has(region):
-		region = "torso"
-	var mult := 1.0
-	if region == "head":
-		mult = 2.2 if kind == "bullet" else 1.3
-	elif region == "torso":
-		mult = 1.0
-	else:
-		mult = 0.8
-	hp[region] = maxf(0.0, float(hp[region]) - dmg * mult)
-	pain = minf(100.0, pain + dmg * 0.9)
-	var bleed := 0.0
-	match kind:
-		"bullet": bleed = 0.55 + dmg * 0.012
-		"slash": bleed = 0.35 + dmg * 0.03
-		"blunt": bleed = 0.12 if dmg > 22.0 else 0.0
-		"impact": bleed = 0.08 if dmg > 18.0 else 0.0
-	if bleed > 0.0:
-		wounds.append({"region": region, "rate": bleed})
-		res["bleed"] = bleed
-	# Fractures on limbs from heavy blunt force or falls
-	if region.begins_with("arm") or region.begins_with("leg"):
-		var chance := 0.0
-		if kind == "blunt" or kind == "impact":
-			chance = clampf((dmg - 14.0) / 28.0, 0.0, 0.9)
-		elif kind == "bullet":
-			chance = 0.18 if dmg > 25.0 else 0.0
-		if not fractured[region] and randf() < chance:
-			fractured[region] = true
-			res["fracture"] = true
-			pain = minf(100.0, pain + 30.0)
-	# Consciousness
-	if region == "head":
-		if kind == "bullet":
-			consciousness = 0.0
-		elif kind == "blunt" or kind == "impact":
-			consciousness -= dmg * 2.6
-	elif region == "torso" and kind == "bullet":
-		consciousness -= 12.0
-	if pain > 95.0:
-		consciousness -= 15.0
-	consciousness = maxf(consciousness, 0.0)
-	if consciousness <= 25.0:
-		res["knockout"] = true
-	_check_death()
+	var meds: Array = AnatomyDB.COARSE_TO_MED.get(region, ["thorax"])
+	var pick: String = meds[0]
+	if meds.size() > 1:
+		var w: float = 0.5
+		if region.begins_with("leg") or region.begins_with("arm"):
+			w = 0.55
+		pick = meds[randi() % meds.size()] if randf() > w else meds[meds.size() - 1]
+	var res := patient.hit_region(pick, dmg, kind)
+	sync()
 	return res
 
 func update(delta: float) -> void:
-	if dead:
+	if Patient.paused:
 		return
+	_acc += delta
+	if _acc < tick_interval:
+		return
+	var dt := _acc
+	_acc = 0.0
 	if stabilised > 0.0:
-		stabilised -= delta
-		blood = maxf(blood, 35.0)
-	else:
-		blood -= bleed_rate() * delta
-		# Small wounds slowly clot
-		for w in wounds:
-			if float(w["rate"]) < 0.4:
-				w["rate"] = maxf(0.0, float(w["rate"]) - 0.004 * delta)
-		wounds = wounds.filter(func(w): return float(w["rate"]) > 0.005)
-	pain = maxf(0.0, pain - 2.5 * delta)
-	if blood < 40.0:
-		consciousness = minf(consciousness, lerpf(0.0, 60.0, (blood - 15.0) / 25.0))
-	var can_recover := blood > 42.0 and float(hp["head"]) > 20.0 and pain < 90.0
-	if can_recover:
-		consciousness = minf(100.0, consciousness + 3.5 * delta)
-	_check_death()
+		stabilised = maxf(0.0, stabilised - dt)
+	patient.tick(dt)
+	sync()
 
-func _check_death() -> void:
-	if dead:
-		return
-	if blood <= 0.0 or float(hp["head"]) <= 0.0 or float(hp["torso"]) <= 0.0:
-		dead = true
-		consciousness = 0.0
-		death_time = Time.get_ticks_msec() / 1000.0
+## Refresh the gameplay summary from the patient.
+func sync() -> void:
+	for c in REGIONS:
+		var worst := 1.0
+		var fx := false
+		for mr in AnatomyDB.COARSE_TO_MED[c]:
+			worst = minf(worst, patient.region_condition(mr))
+			if patient.fracture_grade(mr) > 0:
+				fx = true
+		hp[c] = worst * 100.0
+		fractured[c] = fx
+	if patient.arrest:
+		hp["torso"] = minf(float(hp["torso"]), 0.0)
+	wounds.clear()
+	for w in patient.wounds:
+		if float(w["rate"]) > 0.4:
+			wounds.append({"region": AnatomyDB.COARSE.get(w["region"], "torso"), "rate": float(w["rate"]) / 50.0, "med": w["region"]})
 
 func can_revive() -> bool:
-	return dead and (Time.get_ticks_msec() / 1000.0 - death_time) < 90.0
+	return patient.can_revive()
 
-# ------------------------------------------------------------------ treatment
+# ------------------------------------------------------------------ treatment (legacy item hooks)
 
+## Dress the worst bleeding wound with a bandage.
 func bandage() -> bool:
-	if wounds.is_empty():
+	var best: Dictionary = {}
+	for w in patient.wounds:
+		if not w["dressed"] and (best.is_empty() or float(w["rate"]) > float(best["rate"])):
+			best = w
+	if best.is_empty():
 		return false
-	var best := 0
-	for i in wounds.size():
-		if float(wounds[i]["rate"]) > float(wounds[best]["rate"]):
-			best = i
-	wounds.remove_at(best)
-	pain = maxf(0.0, pain - 8.0)
+	patient.apply_dressing(best["region"], "bandage")
+	sync()
 	return true
 
 func stabilise() -> void:
-	wounds.clear()
+	patient.haemostasis(60.0)
 	stabilised = 60.0
-	blood = minf(100.0, blood + 10.0)
-	consciousness = maxf(consciousness, 30.0)
+	patient.blood_ml = minf(patient.blood_ml0, patient.blood_ml + patient.blood_ml0 * 0.1)
+	patient.consciousness = maxf(patient.consciousness, 30.0)
+	patient.log_event("Stabilisation agent given (fictional)")
+	sync()
 
+## Fictional regenerative agent: speeds repair of every damaged structure and relieves pain, but
+## does not instantly cure (fractures and dislocations still need setting).
 func heal(amount: float) -> void:
-	for r in REGIONS:
-		hp[r] = minf(100.0, float(hp[r]) + amount)
-	pain = maxf(0.0, pain - 40.0)
-	blood = minf(100.0, blood + 8.0)
+	var f := clampf(amount / 100.0, 0.0, 1.0)
+	for d in AnatomyDB.all():
+		var id: String = d["id"]
+		if patient.i(id) < 1.0:
+			patient.integ[id] = minf(1.0, patient.i(id) + f * 0.45)
+	for r in Patient.REGIONS:
+		patient.bruise[r] = float(patient.bruise[r]) * (1.0 - f)
+		patient.swell[r] = float(patient.swell[r]) * (1.0 - f)
+	for bid in patient.frac.keys():
+		patient.frac_progress[bid] = minf(1.0, float(patient.frac_progress.get(bid, 0.0)) + f * 0.35)
+	patient.give_analgesic(0.5)
+	patient.blood_ml = minf(patient.blood_ml0, patient.blood_ml + patient.blood_ml0 * 0.06)
+	patient.log_event("Regenerative agent given (fictional)")
+	sync()
 
 func wake() -> void:
-	if not dead:
-		consciousness = 100.0
-		pain = maxf(0.0, pain - 30.0)
-		blood = maxf(blood, 45.0)
+	if patient.arrest:
+		return
+	patient.concussion = 0.0
+	patient.sedation = 0.0
+	patient.consciousness = maxf(patient.consciousness, 55.0)
+	patient.log_event("Stimulant given")
+	sync()
 
 func revive() -> bool:
-	if not can_revive():
+	if not patient.restart_heart(0.5):
 		return false
-	dead = false
-	blood = maxf(blood, 50.0)
-	for r in REGIONS:
-		hp[r] = maxf(float(hp[r]), 30.0)
-	wounds.clear()
-	consciousness = 30.0
-	pain = 50.0
+	patient.pain_spike = 40.0
+	sync()
 	return true
 
+## First-aid kit: dresses wounds, aligns and splints fractures, relocates joints, gives pain relief and fluids.
+## Recovery then continues over (simulated) time; it does not restore health instantly.
 func full_treat() -> void:
-	if dead:
+	if patient.arrest:
 		return
-	for r in REGIONS:
-		hp[r] = 100.0
-		fractured[r] = false
-	wounds.clear()
-	blood = 100.0
-	pain = 0.0
-	consciousness = maxf(consciousness, 60.0)
+	for r in Patient.REGIONS:
+		var has_wound := false
+		for w in patient.wounds:
+			if w["region"] == r:
+				has_wound = true
+		if has_wound:
+			patient.apply_dressing(r, "gauze")
+		if Patient.LIMB_REGIONS.has(r) and patient.fracture_grade(r) > 0:
+			patient.reduce_fracture(r)
+			patient.apply_splint(r)
+	patient.give_analgesic(0.7)
+	for j in AnatomyDB.JOINTS:
+		if patient.disloc[j]:
+			patient.disloc[j] = false
+	patient.start_iv(500.0)
+	patient.log_event("First-aid kit treatment")
+	sync()
 
 # ------------------------------------------------------------------ info / save
 
@@ -195,29 +198,63 @@ func condition_lines() -> Array:
 	for r in REGIONS:
 		if fractured[r]:
 			out.append("Fractured " + REGION_NAMES[r])
+	for j in AnatomyDB.JOINTS:
+		if patient.disloc[j]:
+			out.append("Dislocated " + str(AnatomyDB.JOINTS[j]["name"]).to_lower())
 	if blood < 60.0:
 		out.append("Blood loss %d%%" % int(100.0 - blood))
 	if pain > 50.0:
 		out.append("In pain")
+	if patient.spo2 < 90.0:
+		out.append("Low oxygen")
 	if out.is_empty():
 		out.append("Stable")
 	return out
 
 func serialize() -> Dictionary:
-	return {"hp": hp.duplicate(), "fr": fractured.duplicate(), "wounds": wounds.duplicate(true), "blood": blood,
+	return {"v": 2, "patient": patient.serialize(), "hp": hp.duplicate(), "fr": fractured.duplicate(), "blood": blood,
 		"con": consciousness, "pain": pain, "dead": dead}
 
 func deserialize(d: Dictionary) -> void:
+	if d.has("patient"):
+		patient.deserialize(d["patient"])
+		sync()
+		return
+	_migrate_v1(d)
+
+## Old (pre-anatomy) saves stored six region health values, fracture flags, wound rates and blood %.
+func _migrate_v1(d: Dictionary) -> void:
 	var h: Dictionary = d.get("hp", {})
-	for r in REGIONS:
-		hp[r] = float(h.get(r, 100.0))
 	var f: Dictionary = d.get("fr", {})
-	for r in REGIONS:
-		fractured[r] = bool(f.get(r, false))
-	wounds = d.get("wounds", [])
-	blood = float(d.get("blood", 100.0))
-	consciousness = float(d.get("con", 100.0))
-	pain = float(d.get("pain", 0.0))
-	dead = bool(d.get("dead", false))
-	if dead:
-		death_time = Time.get_ticks_msec() / 1000.0 - 1000.0
+	for c in REGIONS:
+		var meds: Array = AnatomyDB.COARSE_TO_MED[c]
+		var hv := float(h.get(c, 100.0))
+		if hv < 99.0:
+			var loss := 1.0 - hv / 100.0
+			for mr in meds:
+				for dm in AnatomyDB.in_region(mr, "muscle"):
+					patient.set_i(dm["id"], 1.0 - loss * 0.6)
+				for dm in AnatomyDB.in_region(mr, "skin"):
+					patient.set_i(dm["id"], 1.0 - loss * 0.5)
+		if bool(f.get(c, false)):
+			if c.begins_with("leg"):
+				patient.set_fracture("tibia_" + c.substr(4, 1), 2)
+			elif c.begins_with("arm"):
+				patient.set_fracture("humerus_" + c.substr(4, 1), 2)
+	for w in d.get("wounds", []):
+		var region_c := str((w as Dictionary).get("region", "torso"))
+		var meds2: Array = AnatomyDB.COARSE_TO_MED.get(region_c, ["thorax"])
+		patient.add_wound(meds2[0], 2, float((w as Dictionary).get("rate", 0.5)) * 50.0, "cut")
+	var bl := float(d.get("blood", 100.0))
+	patient.blood_ml = patient.blood_ml0 * clampf(bl / 100.0, 0.0, 1.0)
+	patient.consciousness = float(d.get("con", 100.0))
+	patient._pain_base = float(d.get("pain", 0.0))
+	patient.pain = patient._pain_base
+	if bool(d.get("dead", false)):
+		patient.arrest = true
+		patient.arrest_t = Patient.ARREST_WINDOW * 2.0
+		patient.rhythm = "asystole"
+		patient.hr = 0.0
+		patient.sbp = 0.0
+		patient.dbp = 0.0
+	sync()

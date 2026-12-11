@@ -680,7 +680,10 @@ func on_hit(bone: String, point: Vector3, dir: Vector3, impulse: float, damage: 
 	if region == "head" and kind_hit != "bullet" and (state == S.COWER or (state == S.ATTACK and _punch_t < 0.0)) and randf() < 0.6:
 		region = "arm_l" if randf() < 0.5 else "arm_r"
 		bone = "lower_arm_l" if region == "arm_l" else "lower_arm_r"
-	var res := health.apply(region, damage, kind_hit)
+	var ly := 0.0
+	if rig.bones.has(bone):
+		ly = (rig.bones[bone] as Node3D).to_local(point).y / maxf(rig.hs, 0.1)
+	var res := health.apply_bone(bone, damage, kind_hit, ly)
 	var amt := float(Settings.g("blood_amount", 1.0))
 	if Game.blood and amt > 0.0:
 		Game.blood.spray(point, d, kind_hit, damage * amt)
@@ -746,7 +749,7 @@ func on_external_hit(bone: String, vel: Vector3, energy: float, _from: Vector3) 
 		return
 	var dmg := clampf(energy * 0.02, 0.0, 60.0)
 	if dmg > 4.0:
-		health.apply(NpcRig.REGION.get(bone, "torso"), dmg, "blunt")
+		health.apply_bone(bone, dmg, "blunt")
 		if health.is_conscious():
 			say("pain_big" if dmg > 20.0 else "pain_small")
 		if health.dead and state != S.DEAD:
@@ -760,7 +763,7 @@ func on_ragdoll_impact(part: RagdollPart, dv: float) -> void:
 		return
 	if dv > 7.0:
 		var dmg := (dv - 7.0) * 6.0
-		var res := health.apply(part.region, dmg, "impact")
+		var res := health.apply_bone(part.bone, dmg, "impact")
 		if health.is_conscious() and dmg > 8.0:
 			if res["fracture"]:
 				say("leg" if part.region.begins_with("leg") else "arm", true)
