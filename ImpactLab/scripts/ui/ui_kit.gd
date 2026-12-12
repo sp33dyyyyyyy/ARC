@@ -426,6 +426,39 @@ static func item_icon(ci: CanvasItem, id: String, c: Vector2, r: float, col: Col
 			ci.draw_line(c + Vector2(-r * 0.2, r * 0.2), c + Vector2(-r * 0.7, r * 0.55), col, w * 1.6, true)
 		"bat":
 			ci.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.7, r * 0.6), c + Vector2(-r * 0.55, r * 0.7), c + Vector2(r * 0.5, -r * 0.25), c + Vector2(r * 0.7, -r * 0.5), c + Vector2(r * 0.45, -r * 0.7), c + Vector2(r * 0.15, -r * 0.45), c + Vector2(-r * 0.7, r * 0.6)]), col, w, true)
+		"revolver":
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.7, -r * 0.3), c + Vector2(r * 0.7, -r * 0.3), c + Vector2(r * 0.7, -r * 0.05), c + Vector2(r * 0.15, -r * 0.05), c + Vector2(r * 0.25, r * 0.7), c + Vector2(-r * 0.1, r * 0.7), c + Vector2(-r * 0.15, -r * 0.05), c + Vector2(-r * 0.7, -r * 0.05), c + Vector2(-r * 0.7, -r * 0.3)]), col, w, true)
+			ci.draw_arc(c + Vector2(-r * 0.05, -r * 0.18), r * 0.2, 0, TAU, 14, col, w, true)
+		"smg", "rifle":
+			var long := id == "rifle"
+			var x0 := -0.8 if long else -0.65
+			ci.draw_polyline(PackedVector2Array([c + Vector2(r * x0, -r * 0.15), c + Vector2(r * 0.8, -r * 0.15), c + Vector2(r * 0.8, r * 0.05), c + Vector2(r * x0, r * 0.05), c + Vector2(r * x0, -r * 0.15)]), col, w, true)
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.05, r * 0.05), c + Vector2(-r * 0.15, r * 0.7), c + Vector2(r * 0.12, r * 0.7), c + Vector2(r * 0.18, r * 0.05)]), col, w, true)
+			ci.draw_line(c + Vector2(-r * 0.5, r * 0.05), c + Vector2(-r * 0.55, r * 0.45), col, w, true)
+		"shotgun", "sniper":
+			ci.draw_line(c + Vector2(-r * 0.85, r * 0.1), c + Vector2(r * 0.85, -r * 0.25), col, w * 1.6, true)
+			ci.draw_line(c + Vector2(-r * 0.85, r * 0.1), c + Vector2(-r * 0.6, r * 0.5), col, w * 1.6, true)
+			ci.draw_line(c + Vector2(-r * 0.2, r * 0.0), c + Vector2(-r * 0.1, r * 0.35), col, w, true)
+			if id == "sniper":
+				ci.draw_rect(Rect2(c + Vector2(-r * 0.1, -r * 0.5), Vector2(r * 0.5, r * 0.18)), col, false, w)
+			else:
+				ci.draw_line(c + Vector2(r * 0.15, -r * 0.1), c + Vector2(r * 0.4, -r * 0.18), col, w * 2.6, true)
+		"crowbar":
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.7, r * 0.65), c + Vector2(r * 0.4, -r * 0.45), c + Vector2(r * 0.7, -r * 0.4), c + Vector2(r * 0.55, -r * 0.2)]), col, w * 1.4, true)
+		"machete":
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.1, r * 0.1), c + Vector2(r * 0.55, -r * 0.7), c + Vector2(r * 0.7, -r * 0.1), c + Vector2(r * 0.1, r * 0.3)]), col, w, true)
+			ci.draw_line(c + Vector2(-r * 0.1, r * 0.1), c + Vector2(-r * 0.65, r * 0.65), col, w * 1.6, true)
+		"axe":
+			ci.draw_line(c + Vector2(-r * 0.7, r * 0.7), c + Vector2(r * 0.4, -r * 0.5), col, w * 1.4, true)
+			ci.draw_polyline(PackedVector2Array([c + Vector2(r * 0.1, -r * 0.8), c + Vector2(r * 0.7, -r * 0.45), c + Vector2(r * 0.55, -r * 0.1), c + Vector2(r * 0.15, -r * 0.35)]), col, w, true)
+		"sledge":
+			ci.draw_line(c + Vector2(-r * 0.7, r * 0.7), c + Vector2(r * 0.3, -r * 0.3), col, w * 1.4, true)
+			ci.draw_rect(Rect2(c + Vector2(r * 0.0, -r * 0.75), Vector2(r * 0.8, r * 0.4)), col, false, w)
+		"flashlight":
+			ci.draw_rect(Rect2(c + Vector2(-r * 0.65, -r * 0.15), Vector2(r * 0.9, r * 0.3)), col, false, w)
+			ci.draw_polyline(PackedVector2Array([c + Vector2(r * 0.25, -r * 0.3), c + Vector2(r * 0.5, -r * 0.3), c + Vector2(r * 0.5, r * 0.3), c + Vector2(r * 0.25, r * 0.3)]), col, w, true)
+			for dy in [-0.35, 0.0, 0.35]:
+				ci.draw_line(c + Vector2(r * 0.62, r * dy), c + Vector2(r * 0.85, r * dy * 1.5), col, w, true)
 		"heal_inj", "recovery_inj", "stab_inj":
 			ci.draw_line(c + Vector2(-r * 0.6, r * 0.6), c + Vector2(r * 0.25, -r * 0.25), col, w, true)
 			ci.draw_line(c + Vector2(r * 0.05, -r * 0.45), c + Vector2(r * 0.45, -r * 0.05), col, w * 1.6, true)

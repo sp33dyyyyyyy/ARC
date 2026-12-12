@@ -13,7 +13,11 @@ static var active := false
 static var simulated := false
 static var rig: VrRig
 static var ui: VrUi
+static var belt: VrBelt
 static var interface: XRInterface
+
+## What hangs on the belt at the start (slot order = ANGLES order in VrBelt).
+const LOADOUT: Array[String] = ["pistol", "knife", "revolver", "medkit", "smg", "shotgun", "rifle", "physgun"]
 
 const REFRESH_CHOICES := [72.0, 90.0, 120.0]
 
@@ -74,25 +78,27 @@ static func simulate(on: bool) -> void:
 	if not on:
 		rig = null
 		ui = null
+		belt = null
 
 static func is_vr() -> bool:
 	return active
 
 ## Short controller-reference text for menus and docs.
 const CONTROLS := [
-	["Right trigger", "Use item / fire / click menus"],
-	["Right grip", "Grab / release object"],
-	["A", "Jump"],
-	["B", "Interact (door, pick up, patient)"],
-	["Right stick left / right", "Turn (snap or smooth)"],
-	["Right stick up / down", "Next / previous item (or hold distance)"],
-	["Right stick click", "Crouch"],
+	["Reach to a hip holster + grip", "Draw that item into the hand (grip again near a holster to put it back)"],
+	["Trigger (hand with the item)", "Fire / use"],
+	["Other hand's grip on a long gun", "Steady it: aim along both hands"],
+	["Grip (item hand, away from the belt)", "Grab / release object"],
 	["Left stick", "Walk (direction follows your head)"],
 	["Left stick click", "Sprint"],
-	["Left trigger", "Aim"],
+	["Right stick left / right", "Turn (snap or smooth)"],
+	["Right stick up / down", "Next / previous holster (or hold distance)"],
+	["Right stick click", "Crouch"],
+	["A", "Jump"],
+	["B", "Interact (door, pick up, patient)"],
 	["X", "Reload"],
 	["Y", "Spawn menu"],
 	["Left menu button", "Pause"],
-	["Hold left grip +  A / B / X / Y", "Reset object / Undo / Tool / Pause simulation"],
-	["Hold left grip + right stick click", "Frame step"],
+	["Hold the free hand's grip +  A / B / X / Y", "Reset object / Undo / Tool / Pause simulation"],
+	["Swing a melee weapon", "Hit strength follows swing speed"],
 ]

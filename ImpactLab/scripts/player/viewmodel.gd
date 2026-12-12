@@ -23,6 +23,33 @@ const POSES := {
 	"bat": {"pos": Vector3(0.3, -0.28, -0.42), "rot": Vector3(55, 10, -25), "r": Vector3(0, 0.0, 0.06), "r_rot": Vector3(0, 0, 0),
 		"l": Vector3(0, 0.0, -0.06), "l_rot": Vector3(0, 0, 0),
 		"sprint_pos": Vector3(0.26, -0.34, -0.3), "sprint_rot": Vector3(35, 15, -35)},
+	"revolver": {"pos": Vector3(0.15, -0.17, -0.36), "rot": Vector3(0, 0, 0), "ads": Vector3(0.0, -0.066, -0.26),
+		"r": Vector3(0.002, -0.04, 0.026), "r_rot": Vector3(-18, 0, 0), "l": Vector3(-0.014, -0.06, 0.004), "l_rot": Vector3(-18, 25, -30),
+		"sprint_pos": Vector3(0.12, -0.24, -0.26), "sprint_rot": Vector3(-24, 32, -10)},
+	"smg": {"pos": Vector3(0.13, -0.19, -0.36), "rot": Vector3(0, 0, 0), "ads": Vector3(0.0, -0.09, -0.3),
+		"r": Vector3(0.0, -0.04, 0.02), "r_rot": Vector3(-12, 0, 0), "l": Vector3(0.0, -0.045, -0.2), "l_rot": Vector3(-70, 0, 0),
+		"sprint_pos": Vector3(0.12, -0.26, -0.26), "sprint_rot": Vector3(-24, 32, -10)},
+	"shotgun": {"pos": Vector3(0.12, -0.2, -0.4), "rot": Vector3(0, 0, 0), "ads": Vector3(0.0, -0.085, -0.36),
+		"r": Vector3(0.0, -0.04, 0.02), "r_rot": Vector3(-14, 0, 0), "l": Vector3(0.0, -0.03, -0.34), "l_rot": Vector3(-80, 0, 0),
+		"sprint_pos": Vector3(0.12, -0.26, -0.3), "sprint_rot": Vector3(-24, 32, -10)},
+	"rifle": {"pos": Vector3(0.12, -0.2, -0.4), "rot": Vector3(0, 0, 0), "ads": Vector3(0.0, -0.103, -0.34),
+		"r": Vector3(0.0, -0.045, 0.02), "r_rot": Vector3(-22, 0, 0), "l": Vector3(0.0, -0.04, -0.36), "l_rot": Vector3(-80, 0, 0),
+		"sprint_pos": Vector3(0.12, -0.26, -0.3), "sprint_rot": Vector3(-24, 32, -10)},
+	"sniper": {"pos": Vector3(0.12, -0.2, -0.4), "rot": Vector3(0, 0, 0), "ads": Vector3(0.0, -0.111, -0.28),
+		"r": Vector3(0.0, -0.045, 0.02), "r_rot": Vector3(-20, 0, 0), "l": Vector3(0.0, -0.04, -0.42), "l_rot": Vector3(-80, 0, 0),
+		"sprint_pos": Vector3(0.12, -0.26, -0.3), "sprint_rot": Vector3(-24, 32, -10)},
+	"crowbar": {"pos": Vector3(0.26, -0.24, -0.4), "rot": Vector3(35, 10, -25), "r": Vector3(0, 0.0, 0.05), "r_rot": Vector3(0, 0, 0),
+		"sprint_pos": Vector3(0.22, -0.32, -0.3), "sprint_rot": Vector3(30, 15, -35)},
+	"machete": {"pos": Vector3(0.22, -0.22, -0.38), "rot": Vector3(-5, 10, -15), "r": Vector3(0, 0.0, 0.06), "r_rot": Vector3(0, 0, 0),
+		"sprint_pos": Vector3(0.2, -0.3, -0.28), "sprint_rot": Vector3(-20, 20, -25)},
+	"axe": {"pos": Vector3(0.3, -0.26, -0.42), "rot": Vector3(50, 10, -25), "r": Vector3(0, 0.0, 0.06), "r_rot": Vector3(0, 0, 0),
+		"l": Vector3(0, 0.0, -0.1), "l_rot": Vector3(0, 0, 0),
+		"sprint_pos": Vector3(0.26, -0.34, -0.3), "sprint_rot": Vector3(35, 15, -35)},
+	"sledge": {"pos": Vector3(0.3, -0.28, -0.44), "rot": Vector3(55, 10, -25), "r": Vector3(0, 0.0, 0.06), "r_rot": Vector3(0, 0, 0),
+		"l": Vector3(0, 0.0, -0.12), "l_rot": Vector3(0, 0, 0),
+		"sprint_pos": Vector3(0.26, -0.36, -0.3), "sprint_rot": Vector3(35, 15, -35)},
+	"flashlight": {"pos": Vector3(0.17, -0.18, -0.36), "rot": Vector3(0, 0, 0), "r": Vector3(0.0, -0.01, 0.03), "r_rot": Vector3(-10, 0, 0),
+		"sprint_pos": Vector3(0.15, -0.26, -0.28), "sprint_rot": Vector3(-20, 25, -10)},
 	"medkit": {"pos": Vector3(0.18, -0.24, -0.42), "rot": Vector3(0, -20, 0), "r": Vector3(0.0, 0.0, 0.0), "r_rot": Vector3(0, 0, 0)},
 	"bandage": {"pos": Vector3(0.18, -0.2, -0.34), "rot": Vector3.ZERO, "r": Vector3(0.0, -0.02, 0.0), "r_rot": Vector3(0, 0, 0)},
 	"syringe": {"pos": Vector3(0.16, -0.16, -0.3), "rot": Vector3(0, 0, -20), "r": Vector3(0.0, -0.03, 0.0), "r_rot": Vector3(0, 0, 0)},
@@ -116,6 +143,10 @@ func pose_for(id: String) -> Dictionary:
 	if POSES.has(id):
 		return POSES[id]
 	var def := ItemDB.get_def(id)
+	if def.get("gun", false):
+		return POSES["pistol"]
+	if def.has("melee"):
+		return POSES["knife"] if def.get("melee") == "slash" else POSES["bat"]
 	match def.get("kind", ""):
 		"tool", "rope":
 			return POSES["tool"]
@@ -127,6 +158,12 @@ func pose_for(id: String) -> Dictionary:
 func switch_item(id: String, on_swapped: Callable = Callable()) -> void:
 	_pending_item = id
 	_switch_cb = on_swapped
+	if vr:
+		# Hands are the animation: the belt draw is instant.
+		_do_swap()
+		_switch_state = ""
+		_draw = 0.0
+		return
 	if item_node == null:
 		_do_swap()
 		_switch_state = "up"
@@ -279,7 +316,8 @@ func update(rd: float) -> void:
 ## Held item pose in VR: the grip point of the item is at the controller, barrel along the aim ray.
 func _update_vr(pd: Dictionary, dt: float) -> void:
 	_set_arm_visible(false, false)
-	var pos: Vector3 = -(pd["r"] as Vector3)
+	var grip: Vector3 = ItemDB.get_def(item_id).get("grip", pd["r"])
+	var pos: Vector3 = -grip
 	var rot := Vector3.ZERO
 	var dsm := smoothstep(0.0, 1.0, _draw)
 	pos += Vector3(0.0, -0.18, 0.06) * dsm

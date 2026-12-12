@@ -1,9 +1,9 @@
-# Impact Lab — Concrete Sandbox (Godot 4: Meta Quest 3, Windows PC, Android)
+# Impact Lab — Concrete Sandbox (Godot 4: Windows PC first)
 
 An offline 3D physics, anatomy and medical sandbox set in **Concrete Works**, a large brutalist concrete complex. Spawn NPCs, test dummies, weapons, medical items, physics props and building blocks, then experiment with ragdolls, gravity, slow motion and injuries.
 
-- Version **0.5.0** (Android versionCode 5), package `com.evan.impactlab` (phone) / `com.evan.impactlab.quest` (Quest), engine Godot 4.7.2, Mobile renderer (Vulkan), Jolt physics. Ships as a **Meta Quest 3 standalone VR** APK, a **Windows 10/11 64-bit** build and an **Android arm64** phone APK from the same project.
-- Build instructions: `docs/BUILD_QUEST.md`, `docs/BUILD_WINDOWS.md`, `docs/BUILD_ANDROID.md`. Change history: `CHANGELOG.md`. What was tested (and what was not): `docs/TEST_RESULTS.md`. Third-party assets: `ASSET_LICENCES.md`.
+- Version **0.6.0**, engine Godot 4.7.2, Mobile renderer (Vulkan), Jolt physics. **Windows 10/11 64-bit is the main target** (installer or portable zip). The project still contains the Quest 3 VR layer (now with a virtual belt, see below) and a phone preset, but **no new Quest or phone APK was built for 0.6.0**; the Quest APK in `out/quest/` is the 0.5.0 build.
+- Build instructions: `docs/BUILD_WINDOWS.md` (PC), `docs/BUILD_QUEST.md`, `docs/BUILD_ANDROID.md`. Change history: `CHANGELOG.md`. What was tested (and what was not): `docs/TEST_RESULTS.md`. Third-party assets: `ASSET_LICENCES.md`.
 
 ## Quest 3 (standalone VR) — 0.5.0
 > **Never run on a headset.** The Quest APK is built and inspected, and the VR logic is tested with simulated controllers (`tests/vr.gd`), but nobody has launched it on a Quest 3. Frame rate and comfort are unmeasured. Details and risks: `docs/BUILD_QUEST.md`.
@@ -13,6 +13,27 @@ An offline 3D physics, anatomy and medical sandbox set in **Concrete Works**, a 
 - **Right hand:** trigger = use / fire, grip = grab, A = jump, B = interact, stick = turn (snap or smooth) and item switch, stick click = crouch. **Left hand:** stick = walk (follows your head), trigger = aim, X = reload, Y = spawn menu, menu button = pause, stick click = sprint, **hold the left grip** for the second layer (A reset object, B undo, X cycle tool, Y pause simulation). Left-handed mode swaps hands.
 - Your ray (shots, grab, interact, tools, placement) comes from the controller. You can walk around the real room (walls stop you). Menus float on a panel in front of you, operated with a laser; the HUD is a small panel above the left controller and pops out for medical readings.
 - Comfort options (Settings → VR): snap / smooth turn, vignette, walk direction, foveation, refresh rate. First start applies the **Quest** graphics preset (no real-time shadows, 2 lights, MSAA 2×, reduced character / ragdoll / debris limits). These values are estimates, not measurements.
+
+## New in 0.6.0: more weapons and items
+Open the spawn menu (**Tab**) → *Weapons* or *Tools*, spawn / equip, then number keys or the mouse wheel switch between hotbar slots (up to 8).
+
+| Item | Notes |
+|---|---|
+| Pistol | 15 rounds, semi-auto, 34 damage |
+| Revolver | 6 rounds, 62 damage, slow, heavy kick |
+| SMG | 30 rounds, full-auto, 19 damage |
+| Pump shotgun | 8 shells, 9 pellets of 13 damage each |
+| Assault rifle | 30 rounds, full-auto, 29 damage, long range |
+| Bolt-action sniper | 5 rounds, 96 damage, 500 m range, very loud |
+| Knife, bat | Existing melee |
+| Crowbar, machete, fire axe, sledgehammer | New melee weapons (blunt or slashing), swing with the attack button |
+| Flashlight | Attack button toggles a real spot light |
+
+- Every gun keeps **its own magazine**: switching away and back does not refill it. **R** reloads (each gun has its own reload time); auto-reload still works. Right mouse aims down sights (tighter spread); automatic guns fire while the button is held.
+- The guns, melee weapons and flashlight are **procedural models** (no downloaded gun assets), the gunshots are synthesised, the numbers are game values, not real ballistics. Hotbar icons are simple line drawings.
+
+### VR belt (Quest / VR build only)
+In VR the hotbar hangs on a belt of up to 8 holsters at your waist, H3VR style: reach a hand to a holster and squeeze the grip to draw into that hand, squeeze near a holster to put it back, steady long guns with the other hand's grip, swing melee weapons (damage follows swing speed). It is tested only with simulated controllers and **has never been run on a headset**; the 0.5.0 Quest APK does not contain it (see `docs/BUILD_QUEST.md`).
 
 ## The map: Concrete Works
 All geometry is built from code by `MapBuilder` (about 3,200 boxes merged into ~400 meshes and 28 collision bodies, built in roughly 0.3 s). Collision is the exact set of boxes that is drawn, plus invisible smooth ramp hulls on stairs so the player glides up them.
@@ -33,7 +54,7 @@ Also: breakable glass windows and skylights, industrial doors (interact to open)
 ## Update 03: Advanced physics & PC (0.4.0)
 > **Fictional game simulation.** Not medical advice or training.
 
-**Windows install (easiest).** Run `ImpactLab-0.5.0-Setup.exe`: it installs for the current user (no administrator prompt) to `%LOCALAPPDATA%\Programs\Impact Lab`, adds Start menu and desktop shortcuts, and can be removed from Windows Settings → Apps. Saves are kept when you uninstall. **Portable alternative:** unzip `ImpactLab-0.5.0-windows-x64.zip` anywhere and run `ImpactLab.exe` (single file, the game data is embedded; no installer, no emulator). `ImpactLab.console.exe` is the same game with a console window that prints the log, useful if something does not start. Saves and settings live in `%APPDATA%\Godot\app_userdata\Impact Lab\`. Needs a Vulkan-capable GPU driver. On its first start the game reads the GPU name, CPU threads and RAM and applies a matching graphics preset once (Settings → Graphics shows what was detected; *Apply recommended settings* re-applies it, and every value can be changed individually).
+**Windows install (easiest).** Run `ImpactLab-0.6.0-Setup.exe`: it installs for the current user (no administrator prompt) to `%LOCALAPPDATA%\Programs\Impact Lab`, adds Start menu and desktop shortcuts, and can be removed from Windows Settings → Apps. Saves are kept when you uninstall. **Portable alternative:** unzip `ImpactLab-0.6.0-windows-x64.zip` anywhere and run `ImpactLab.exe` (single file, the game data is embedded; no installer, no emulator). `ImpactLab.console.exe` is the same game with a console window that prints the log, useful if something does not start. Saves and settings live in `%APPDATA%\Godot\app_userdata\Impact Lab\`. Needs a Vulkan-capable GPU driver. On its first start the game reads the GPU name, CPU threads and RAM and applies a matching graphics preset once (Settings → Graphics shows what was detected; *Apply recommended settings* re-applies it, and every value can be changed individually).
 
 **Fractures** (`BoneMech`, `BoneGeo`): every bone has its own strength, toughness, size and healing rate. Five fracture types: **partial** (crack, bone still carries load), **complete** (clean break), **spiral** (twisting break), **compression** (vertebrae and short bones crushing) and **comminuted** (several fragments). Fragments are real pieces that are displaced and angled; the limb shows a visible deformity until the fracture is reduced. A fracture persists, and progresses through inflammation, soft callus, hard callus and remodelling, until it heals or the patient is reset. Settings → Medical: fracture system on/off, fragility, displacement, fragment count, open fractures, visible deformity, X-ray highlight, fragment budget. **X-ray view** highlights fractures with markers and a classification list (bone, type, displacement, location). Tools: **Examine fracture** (Diagnose tab: classification, displacement, visible deformity, crepitus), **Splint**, **Cast** and **Remove cast** (Treat tab; a cast holds a reduced fracture and draws a plaster sleeve), reduction, surgery, healing (time acceleration) and *Heal and reset characters* (Environment panel). Medical scenarios added: *Fracture types* showcase room, plus presets partial forearm, spiral tibia, comminuted femur, compression of the spine, and a multi-fracture set.
 
@@ -132,7 +153,7 @@ Left stick move, right stick look, RT primary, LT secondary, A jump, B crouch, X
 - **First-person arms:** procedural two-bone arms with layered animation: idle breathing, walk/sprint sway, crouch, draw/holster, recoil, reload, melee swing, interact and tool poses. Weapon aligns to the camera when aiming.
 - **Aiming and shooting:** smooth ADS with FOV zoom and sway reduction, moving and looking stay free while aiming; recoil with recovery; muzzle flash and smoke; surface-dependent impacts (concrete, metal, wood, glass, flesh); exact ammo display (15-round pistol magazine); no firing while reloading, switching or a menu is open; controller vibration optional.
 - **Third person:** works with camera collision.
-- **Weapons:** pistol, knife (bleeding), baseball bat (heavy knockback).
+- **Weapons:** pistol, revolver, SMG, pump shotgun, assault rifle, bolt-action sniper; knife (bleeding), baseball bat, crowbar, machete, fire axe, sledgehammer; flashlight.
 - **Medical:** bandage, medical kit, healing / recovery / stabilisation injections.
 - **NPCs:** passive, neutral, hostile and test dummies with the full existing AI, injury and ragdoll systems unchanged.
 
@@ -167,7 +188,8 @@ scripts/main.gd          builds the world, player, UI and ambience; back/pause h
 scripts/autoload/        Settings, Game (sandbox state, undo, UI-block stack), Sfx, SaveSystem
 scripts/core/            MeshKit, Mats, Layers, Perf, ModelLib
 scripts/world/           Facility, MapBuilder + map_*.gd, glass, industrial doors, range targets
-scripts/items/           ItemDB, Prop, Placement, Rope, Models
+scripts/items/           ItemDB, Prop, Placement, Rope, Models, ArmsModels (new guns / melee / flashlight)
+scripts/vr/              Vr, VrRig, VrBelt, VrUi (Quest layer)
 scripts/npc/             Npc, NpcRig, NpcHealth, NpcMind, NpcVoice, InjuryVisuals, RagdollPart, RagdollGuard, Hitbox
 scripts/medical/         AnatomyDB, Patient, BoneMech, BoneGeo, AnatomyView, MedActions, MedItems, MedModels, MedProp, MedScenario, VitalsTrace
 scripts/player/          PlayerController, Viewmodel, PlayerCombat, PlayerTools
@@ -184,6 +206,9 @@ tools/                   import patcher (texture compression)
 godot --headless --path . -- --test=walk       # traverse every staircase with real input
 godot --headless --path . -- --test=fuzz       # random walking for 25 s in 12 areas
 godot --headless --path . -- --test=gameplay   # combat, UI, spawn/undo, tools, save/load, multi-touch
+godot --headless --path . -- --test=guns       # new guns, melee weapons, flashlight, per-gun ammo (flat play)
+godot --headless --path . -- --test=arms --vrsim   # VR belt, hand swapping, two-handed aim, swing melee
+godot --headless --path . -- --test=vr --vrsim     # VR controller mapping, locomotion, comfort, menus
 godot --headless --path . -- --test=settings   # persistence, presets, input bindings
 godot --headless --path . -- --test=perf       # 150 props + 12 NPCs
 godot --headless --path . -- --test=medical    # patient simulation, treatments, NPC integration

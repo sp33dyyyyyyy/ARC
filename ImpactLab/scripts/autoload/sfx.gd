@@ -193,6 +193,45 @@ func _generate(name: String) -> Array:
 				_tone(b, 0.0, [62.0, 110.0], [14.0, 22.0], [1.2, 0.6], 1.5)
 				_noise(b, 0.05, 0.85, 0.25, 4.0, 0.15, 0.0)
 				return _norm(b, 0.98))
+		"shot_revolver":
+			return _variants(3, func(_i):
+				var b := _buf(1.1)
+				_noise(b, 0.0, 1.1, 1.0, 7.0, 0.8, 0.0)
+				_noise(b, 0.0, 0.1, 1.5, 32.0, 1.0, 0.5)
+				_tone(b, 0.0, [48.0, 90.0], [11.0, 18.0], [1.4, 0.7], 1.6)
+				_noise(b, 0.06, 1.0, 0.3, 3.0, 0.12, 0.0)
+				return _norm(b, 1.0))
+		"shot_smg":
+			return _variants(4, func(_i):
+				var b := _buf(0.45)
+				_noise(b, 0.0, 0.45, 0.9, 14.0, 0.95, 0.1)
+				_noise(b, 0.0, 0.05, 1.3, 60.0, 1.0, 0.7)
+				_tone(b, 0.0, [95.0, 160.0], [26.0, 34.0], [1.0, 0.5], 1.2)
+				return _norm(b, 0.9))
+		"shot_shotgun":
+			return _variants(3, func(_i):
+				var b := _buf(1.3)
+				_noise(b, 0.0, 1.3, 1.1, 6.0, 0.7, 0.0)
+				_noise(b, 0.0, 0.14, 1.5, 24.0, 1.0, 0.3)
+				_tone(b, 0.0, [38.0, 70.0, 110.0], [9.0, 14.0, 20.0], [1.6, 0.9, 0.5], 1.8)
+				_noise(b, 0.08, 1.1, 0.35, 2.6, 0.1, 0.0)
+				return _norm(b, 1.0))
+		"shot_rifle":
+			return _variants(3, func(_i):
+				var b := _buf(1.0)
+				_noise(b, 0.0, 1.0, 1.0, 8.0, 0.95, 0.15)
+				_noise(b, 0.0, 0.06, 1.5, 55.0, 1.0, 0.75)
+				_tone(b, 0.0, [70.0, 130.0], [16.0, 24.0], [1.2, 0.5], 1.4)
+				_noise(b, 0.04, 0.9, 0.28, 3.6, 0.18, 0.0)
+				return _norm(b, 1.0))
+		"shot_sniper":
+			return _variants(2, func(_i):
+				var b := _buf(2.0)
+				_noise(b, 0.0, 2.0, 1.1, 4.5, 0.85, 0.05)
+				_noise(b, 0.0, 0.08, 1.6, 30.0, 1.0, 0.6)
+				_tone(b, 0.0, [34.0, 60.0, 95.0], [7.0, 10.0, 16.0], [1.7, 1.0, 0.5], 2.0)
+				_noise(b, 0.1, 1.8, 0.4, 2.0, 0.08, 0.0)
+				return _norm(b, 1.0))
 		"dry_fire":
 			return _variants(1, func(_i):
 				var b := _buf(0.12)

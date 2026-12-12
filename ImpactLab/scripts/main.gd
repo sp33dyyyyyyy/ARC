@@ -70,6 +70,9 @@ func _ready() -> void:
 		Vr.ui = VrUi.new()
 		Vr.rig.add_child(Vr.ui)
 		Vr.ui.build(Vr.rig)
+		Vr.belt = VrBelt.new()
+		Vr.rig.add_child(Vr.belt)
+		Vr.belt.build(Vr.rig)
 		root = Vr.ui.menu_root
 		hud_parent = Vr.ui.hud_root
 		Vr.rig.menu_requested.connect(toggle_menu)
@@ -77,6 +80,11 @@ func _ready() -> void:
 		Vr.rig.back_requested.connect(_close_top)
 		if Vr.interface != null:
 			_connect_xr_signals()
+		# VR loadout: the belt carries the hotbar; nothing is drawn until you reach for it
+		if Game.hotbar == Game.DEFAULT_HOTBAR:
+			Game.hotbar.assign(Vr.LOADOUT)
+		Game.holster()
+		Vr.belt._rebuild()
 	else:
 		ui = CanvasLayer.new()
 		ui.name = "UI"
@@ -131,6 +139,9 @@ func _ready() -> void:
 
 	if Settings.g("first_run", true):
 		show_content_warning()
+	elif Vr.active:
+		get_tree().create_timer(1.5).timeout.connect(func():
+			Game.say("Reach to your hip and squeeze the grip to draw. Y opens the spawn menu."))
 	else:
 		Game.say("Open the menu (top right) to spawn items and NPCs")
 

@@ -5,7 +5,14 @@ extends RefCounted
 ## when firing is allowed: never while switching items, reloading, in a menu or mid-swing.
 
 var p: PlayerController
-var ammo := 15
+## Rounds left per gun, so every gun on the belt keeps its own magazine.
+var _ammo := {}
+var ammo: int:
+	get:
+		return int(_ammo.get(p.item, mag_size())) if p else 0
+	set(v):
+		if p and p.item != "":
+			_ammo[p.item] = v
 var state := "idle"          # idle | fire | reload | melee | use
 var _cool := 0.0
 var _t := 0.0
@@ -23,7 +30,13 @@ func is_weapon() -> bool:
 	return ItemDB.get_def(p.item).get("kind", "") == "weapon"
 
 func is_gun() -> bool:
-	return p.item == "pistol"
+	return bool(ItemDB.get_def(p.item).get("gun", false))
+
+func is_melee() -> bool:
+	return ItemDB.get_def(p.item).has("melee")
+
+func is_auto() -> bool:
+	return bool(ItemDB.get_def(p.item).get("auto", false))
 
 func mag_size() -> int:
 	return int(ItemDB.get_def(p.item).get("mag", 0))
@@ -51,13 +64,18 @@ func attack_pressed() -> void:
 	if p.is_switching() or Game.ui_blocking:
 		return
 	var def := ItemDB.get_def(p.item)
-	match p.item:
-		"pistol":
-			fire()
-		"knife", "bat":
+	if is_gun():
+		fire()
+		return
+	if is_melee():
+		if not p.vr:      # in VR you swing your arm instead (see _vr_melee)
 			melee()
+		return
+	match p.item:
 		"physgun", "remover", "ropetool", "rope":
 			p.tools.attack_pressed()
+		"flashlight":
+			p.toggle_flashlight()
 		_:
 			if def.get("kind", "") == "medical":
 				use_medical()
@@ -76,6 +94,12 @@ func recent_fire() -> float:
 func update(rd: float) -> void:
 	_cool -= rd
 	_fire_glow = maxf(0.0, _fire_glow - rd * 5.0)
+	if p.vr and is_melee():
+		_vr_melee(rd)
+	else:
+		_tip_valid = false
+	if is_auto() and p.attack_held and not Game.ui_blocking and _cool <= 0.0 and state in ["idle", "fire"]:
+		fire()
 	if state == "idle":
 		return
 	_t += rd
@@ -109,22 +133,64 @@ func update(rd: float) -> void:
 				if not _pending.is_empty():
 					_finish_equipment()
 
-# ------------------------------------------------------------------ pistol
+# ------------------------------------------------------------------ VR melee
+
+var _tip_prev := Vector3.ZERO
+var _tip_valid := false
+var _melee_cool := 0.0
+
+## Melee weapons hit when you swing them: the tip is swept every frame and a hit lands when it
+## moves fast enough. Damage and push grow with the swing speed.
+func _vr_melee(rd: float) -> void:
+	_melee_cool -= rd
+	var node := p.viewmodel.item_node
+	if node == null or rd <= 0.0 or p.is_switching():
+		_tip_valid = false
+		return
+	var tip_n := node.get_node_or_null("tip") as Node3D
+	var tip := tip_n.global_position if tip_n else node.global_position - node.global_basis.z * 0.4
+	if not _tip_valid:
+		_tip_prev = tip
+		_tip_valid = true
+		return
+	var vel := (tip - _tip_prev) / rd
+	var from := _tip_prev
+	_tip_prev = tip
+	var speed := vel.length()
+	if speed < 2.2 or _melee_cool > 0.0 or Game.ui_blocking:
+		return
+	var def := ItemDB.get_def(p.item)
+	var q := PhysicsRayQueryParameters3D.create(from - vel.normalized() * 0.05, tip + vel.normalized() * 0.03, Layers.SHOT_MASK)
+	q.collide_with_areas = true
+	q.exclude = [p.get_rid()]
+	var hit := p.get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return
+	_melee_cool = 0.3
+	var scale := clampf(speed / 5.0, 0.45, 1.7)
+	var kind := str(def.get("melee", "blunt"))
+	apply_hit(hit, vel.normalized(), float(def["impulse"]) * scale, float(def["damage"]) * scale, kind)
+	var blunt := kind == "blunt"
+	Sfx.play3d("bat_hit" if blunt else "stab", hit["position"], 0.0 if blunt else -4.0)
+	Game.emit_noise(p.global_position, 8.0, "melee", p)
+	p.haptic(int(30.0 + 40.0 * scale), clampf(0.3 + 0.3 * scale, 0.0, 1.0))
+
+# ------------------------------------------------------------------ guns
 
 func reload() -> void:
 	if not can_reload():
 		return
 	state = "reload"
 	_t = 0.0
-	_len = float(ItemDB.get_def("pistol").get("reload_time", 1.5))
+	_len = float(ItemDB.get_def(p.item).get("reload_time", 1.5))
 	_sfx_done.clear()
 	p.set_aim_forced_off()
 	p.viewmodel.play("reload", _len)
 
 func fire() -> void:
-	if _cool > 0.0 or state in ["reload", "melee", "use"]:
+	if _cool > 0.0 or state in ["reload", "melee", "use"] or not is_gun():
 		return
-	var def := ItemDB.get_def("pistol")
+	var def := ItemDB.get_def(p.item)
 	if ammo <= 0:
 		Sfx.play3d("dry_fire", p.cam_origin(), -6.0, 1.0, "Weapons")
 		_cool = 0.25
@@ -136,42 +202,55 @@ func fire() -> void:
 	_cool = float(def["fire_delay"])
 	state = "fire"
 	_t = 0.0
+	var rec := float(def.get("recoil", 1.0))
 	p.viewmodel.play("fire", 0.15)
-	# recoil: camera climbs, weapon kicks back, view shakes slightly
+	# recoil: camera climbs (flat play), weapon kicks back, view shakes slightly
 	var ads := p.ads
-	var climb := deg_to_rad(randf_range(0.55, 0.85)) * lerpf(1.0, 0.7, ads)
-	p.add_recoil(climb, deg_to_rad(randf_range(-0.18, 0.18)))
-	p.viewmodel.kick(Vector3(0, 0.004, 0.022) * lerpf(1.0, 0.6, ads), Vector3(randf_range(4.0, 6.0), randf_range(-1.0, 1.0), randf_range(-1.5, 1.5)) * lerpf(1.0, 0.65, ads))
-	p.add_trauma(0.12)
+	var climb := deg_to_rad(randf_range(0.55, 0.85)) * lerpf(1.0, 0.7, ads) * rec
+	p.add_recoil(climb, deg_to_rad(randf_range(-0.18, 0.18)) * rec)
+	var steady := 0.5 if p.two_handed else 1.0
+	p.viewmodel.kick(Vector3(0, 0.004, 0.022) * rec * steady * lerpf(1.0, 0.6, ads), Vector3(randf_range(4.0, 6.0), randf_range(-1.0, 1.0), randf_range(-1.5, 1.5)) * rec * steady * lerpf(1.0, 0.65, ads))
+	p.add_trauma(0.12 * rec)
 	var muzzle := p.muzzle_pos()
-	Sfx.play3d("gunshot", muzzle, 0.0, 1.0, "Weapons")
+	Sfx.play3d(str(def.get("sound", "gunshot")), muzzle, 0.0, 1.0, "Weapons")
 	if Game.fx:
 		Game.fx.muzzle_flash(muzzle, p.cam_forward())
 		Game.fx.eject_casing(muzzle - p.cam_forward() * 0.12 + p.cam.global_basis.x * 0.03, p.cam.global_basis.x, p.cam.global_basis.y)
-	Game.emit_noise(p.global_position, 45.0, "gunshot", p)
-	p.haptic(35, 0.35)
+	Game.emit_noise(p.global_position, 45.0 if def.get("sound", "gunshot") != "shot_sniper" else 70.0, "gunshot", p)
+	p.haptic(int(35.0 * rec), clampf(0.35 * rec, 0.0, 1.0))
 	var spread := _spread()
+	var pellets := int(def.get("pellets", 1))
 	var fwd := p.cam_forward()
 	var rb := p.cam.global_basis
-	var dir := (fwd + rb.x * randf_range(-spread, spread) + rb.y * randf_range(-spread, spread)).normalized()
 	var from := p.cam_origin()
-	if p.is_third_person():
-		from = p.head.global_position
-		var aim_hit := p.ray(120.0, Layers.SHOT_MASK)
-		var aim_to: Vector3 = aim_hit["position"] if not aim_hit.is_empty() else from + fwd * 120.0
-		dir = (aim_to - from).normalized()
-	var q := PhysicsRayQueryParameters3D.create(from, from + dir * float(def["range"]), Layers.SHOT_MASK)
-	q.collide_with_areas = true
-	q.exclude = [p.get_rid()]
-	var hit := p.get_world_3d().direct_space_state.intersect_ray(q)
-	if not hit.is_empty():
-		apply_hit(hit, dir, float(def["impulse"]), float(def["damage"]), "bullet")
+	if p.vr and p.viewmodel.item_node:
+		# VR: shots leave the barrel along the aim ray
+		var mz := p.viewmodel.item_node.get_node_or_null("muzzle") as Node3D
+		if mz:
+			from = from + fwd * maxf(0.0, (mz.global_position - from).dot(fwd))
+	for i in pellets:
+		var dir := (fwd + rb.x * randf_range(-spread, spread) + rb.y * randf_range(-spread, spread)).normalized()
+		var from_i := from
+		if p.is_third_person():
+			from_i = p.head.global_position
+			var aim_hit := p.ray(120.0, Layers.SHOT_MASK)
+			var aim_to: Vector3 = aim_hit["position"] if not aim_hit.is_empty() else from_i + fwd * 120.0
+			dir = (aim_to - from_i).normalized()
+		var q := PhysicsRayQueryParameters3D.create(from_i, from_i + dir * float(def["range"]), Layers.SHOT_MASK)
+		q.collide_with_areas = true
+		q.exclude = [p.get_rid()]
+		var hit := p.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			apply_hit(hit, dir, float(def["impulse"]), float(def["damage"]), "bullet")
 	if ammo == 0 and bool(Settings.g("auto_reload", true)):
-		# let the slide lock back for a moment, then reload
+		# let the action lock back for a moment, then reload
 		_cool = 0.3
 
 func _spread() -> float:
-	var s := lerpf(0.012, 0.0015, p.ads)
+	var base := float(ItemDB.get_def(p.item).get("spread", 0.012))
+	var s := lerpf(base, base * 0.125, p.ads)
+	if p.two_handed:
+		s *= 0.45
 	if not p.is_on_floor():
 		s += 0.015
 	var hs := p.horizontal_speed()
@@ -189,7 +268,7 @@ func melee() -> void:
 	_cool = float(def["fire_delay"])
 	state = "melee"
 	_t = 0.0
-	_len = 0.42 if p.item == "knife" else 0.62
+	_len = 0.42 if str(def.get("melee", "")) == "slash" else 0.62
 	_hit_done = false
 	p.set_aim_forced_off()
 	p.viewmodel.play("swing", _len)
@@ -198,8 +277,8 @@ func melee() -> void:
 func _melee_hit() -> void:
 	var def := ItemDB.get_def(p.item)
 	var rng := float(def["range"])
-	var kind := "slash" if p.item == "knife" else "blunt"
-	Sfx.play3d("swing", p.cam_origin() + p.cam_forward(), -6.0, 1.3 if p.item == "knife" else 0.8)
+	var kind := str(def.get("melee", "blunt"))
+	Sfx.play3d("swing", p.cam_origin() + p.cam_forward(), -6.0, 1.3 if kind == "slash" else 0.8)
 	var hit := p.ray(rng, Layers.SHOT_MASK)
 	if hit.is_empty():
 		# forgiving sphere sweep so touch players still connect

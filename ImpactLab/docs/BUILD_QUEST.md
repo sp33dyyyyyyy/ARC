@@ -1,5 +1,7 @@
 # Impact Lab on Meta Quest 3 (standalone VR)
 
+> **0.6.0 note.** The source now also has an H3VR-style **belt**, new guns, swing melee and two-handed aiming in VR, and a fix for the aim camera being pulled back to the head each physics tick (a bug the 0.5.0 VR build has). **The APK in `out/quest/` is still the 0.5.0 build** and has none of this: it was not rebuilt for 0.6.0 because the focus moved to PC. The controls table below describes the 0.5.0 APK; in 0.6.0 sources the item is drawn from a hip holster with the grip, the trigger of the item hand fires and the left trigger no longer aims. Rebuild with the steps below. Belt and gun handling are tested only with simulated hands (`tests/arms.gd`).
+
 > **Status: built, never run on a headset.** The Quest APK was produced and inspected (manifest, native libraries, signature), and the VR logic (controller mapping, locomotion, turning, room-scale walking, menu laser, wrist HUD) is covered by an automated test that drives the game with *simulated* controller input (`tests/vr.gd`). Nobody has put the APK on a Quest 3 yet, so OpenXR start-up, tracking, rendering in the headset, comfort and **frame rate are unverified**. Expect to adjust things on the first real run (see "Known risks").
 
 Impact Lab 0.5.0 runs the same sandbox in VR: Concrete Works, the medical wing, ragdolls, fractures, the physics tools, all in first person with tracked hands. It is one Godot project: the same code also builds the Windows and phone versions, which are unchanged.

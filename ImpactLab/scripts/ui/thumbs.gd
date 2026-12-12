@@ -128,13 +128,11 @@ func _make(id: String) -> Node3D:
 				app["dummy"] = true
 			rig.build(app, null)
 			return holder
-		"rope", "weapon", "medical", "tool":
+		"rope", "weapon", "medical", "tool", "gear":
 			var m := Models.build(id)
 			if m == null:
 				return null
-			if str(def.get("kind", "")) in ["weapon"] and id == "pistol":
-				m.rotation_degrees = Vector3(0, 90, 0)
-			elif id == "knife" or id == "bat":
+			if str(def.get("kind", "")) in ["weapon", "gear"]:
 				m.rotation_degrees = Vector3(0, 90, 0)
 			return m
 	return null

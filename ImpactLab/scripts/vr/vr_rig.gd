@@ -30,13 +30,15 @@ var aims := {}           # "left" / "right" -> XRNode3D (aim pose, points where 
 var turn_yaw := 0.0      # accumulated snap / smooth turning
 var comfort := 0.0       # current vignette strength 0..1
 var fade := 0.0          # full-screen black (knocked out)
-var chord := false       # off-hand grip held: second layer of buttons
+var chord := false       # free-hand grip held: second layer of buttons
+var item_hand := ""      # the hand the drawn item is in (set when it is drawn from the belt)
 var pointer_hand := "right"
 var debug_comfort := -1.0   # screenshots: force a vignette strength
 
 var _stick := {"left": Vector2.ZERO, "right": Vector2.ZERO}
 var _trig := {"left": false, "right": false}
 var _grip := {"left": false, "right": false}
+var _grip_mode := {}     # hand -> "belt" | "grab" | "chord" | "steady" while its grip is squeezed
 var _down := {}          # "role_button" -> action that was pressed (so release matches)
 var _snap_ready := true
 var _flick_ready := true
@@ -112,6 +114,7 @@ func setup(p: PlayerController) -> void:
 			var sx := -0.22 if h == "left" else 0.22
 			(hands[h] as Node3D).transform = Transform3D(Basis.IDENTITY, Vector3(sx, 1.15, -0.3))
 			(aims[h] as Node3D).transform = Transform3D(Basis.IDENTITY, Vector3(sx, 1.15, -0.3))
+	item_hand = dom()
 	player.enter_vr()
 	Game.ui_state_changed.connect(_on_ui_state)
 	_place_origin()
@@ -122,6 +125,30 @@ func dom() -> String:
 
 func off() -> String:
 	return "right" if bool(Settings.g("vr_lefty", false)) else "left"
+
+## The hand that holds (and aims) the drawn item; the dominant hand when nothing is drawn.
+func aim_hand() -> String:
+	if Game.holstered or item_hand == "":
+		return dom()
+	return item_hand
+
+func other_hand() -> String:
+	return "left" if aim_hand() == "right" else "right"
+
+func hand_pos(hand: String) -> Vector3:
+	return (hands[hand] as Node3D).global_position
+
+## True while a two-handed weapon is held with the free hand steadying it.
+func two_hand_aiming() -> bool:
+	if Game.holstered or Game.ui_blocking:
+		return false
+	if not bool(ItemDB.get_def(Game.current_item()).get("two_handed", false)):
+		return false
+	var oh := other_hand()
+	if str(_grip_mode.get(oh, "")) != "steady":
+		return false
+	var d := hand_pos(oh).distance_to((aims[aim_hand()] as Node3D).global_position)
+	return d > 0.08 and d < 0.8
 
 func _role(hand: String) -> String:
 	return "dom" if hand == dom() else "off"
@@ -158,20 +185,35 @@ func _on_trigger(hand: String, down: bool) -> void:
 		if down:
 			pointer_hand = hand
 		return
-	if _role(hand) == "dom":
+	if hand == aim_hand():
 		player.press("attack", down)
-	else:
-		player.press("aim", down)
 
+## Grip: near a holster it draws / holsters; with the item hand it grabs objects; with the
+## free hand it steadies a two-handed weapon, otherwise it holds the button-chord layer.
 func _on_grip(hand: String, down: bool) -> void:
 	if Game.ui_blocking:
 		if down and _role(hand) == "off" and Vr.ui:
 			Vr.ui.recentre_menu()
 		return
-	if _role(hand) == "dom":
-		player.press("grab", down)
+	if down:
+		if Vr.belt and Vr.belt.try_grip(hand):
+			_grip_mode[hand] = "belt"
+			return
+		if hand == aim_hand():
+			_grip_mode[hand] = "grab"
+			player.press("grab", true)
+		elif not Game.holstered and bool(ItemDB.get_def(Game.current_item()).get("two_handed", false)):
+			_grip_mode[hand] = "steady"
+		else:
+			_grip_mode[hand] = "chord"
+			chord = true
 	else:
-		chord = down
+		var mode := str(_grip_mode.get(hand, ""))
+		_grip_mode.erase(hand)
+		if mode == "grab":
+			player.press("grab", false)
+		elif mode == "chord":
+			chord = false
 
 const PLAIN := {"dom_ax_button": "jump", "dom_by_button": "interact", "dom_primary_click": "crouch",
 	"off_ax_button": "reload", "off_primary_click": "sprint"}
@@ -230,6 +272,7 @@ func stick(hand: String, v: Vector2) -> void:
 
 func _on_ui_state(blocking: bool) -> void:
 	_down.clear()
+	_grip_mode.clear()
 	chord = false
 	_snap_ready = true
 	if blocking:
@@ -298,10 +341,18 @@ func _place_origin() -> void:
 	pos.y = feet.y - drop
 	origin.global_position = pos
 
-## The player's aim camera is the dominant hand: all rays start there.
+## The player's aim camera is the hand holding the item: all rays start there. With a
+## two-handed weapon steadied by the other hand the aim runs along both hands.
 func _update_cam() -> void:
-	var xf: Transform3D = (aims[dom()] as Node3D).global_transform
-	player.cam.global_transform = Transform3D(xf.basis.orthonormalized(), xf.origin)
+	var xf: Transform3D = (aims[aim_hand()] as Node3D).global_transform
+	var b := xf.basis.orthonormalized()
+	var two := two_hand_aiming()
+	if two:
+		var dir := hand_pos(other_hand()) - xf.origin
+		if dir.length() > 0.05:
+			b = Basis.looking_at(dir.normalized(), b.y)
+	player.two_handed = two
+	player.cam.global_transform = Transform3D(b, xf.origin)
 
 func _update_yaw() -> void:
 	var src: Basis = head.global_basis
@@ -354,7 +405,7 @@ func _update_comfort(rd: float) -> void:
 func _update_pointer(rd: float) -> void:
 	var ui_mode := Game.ui_blocking
 	var ph := pointer_hand
-	var dh := dom()
+	var dh := aim_hand()
 	var from: Transform3D = (aims[ph] as Node3D).global_transform if ui_mode else (aims[dh] as Node3D).global_transform
 	var dist := 3.0
 	var hit_pos := Vector3.ZERO
@@ -380,7 +431,7 @@ func _update_pointer(rd: float) -> void:
 			dist = 8.0
 	for h in ["left", "right"]:
 		var l: MeshInstance3D = _laser[h]
-		var show: bool = (ui_mode and h == ph) or (not ui_mode and h == dh and bool(Settings.g("vr_laser", true)) and player.viewmodel.item_node != null)
+		var show: bool = (ui_mode and h == ph) or (not ui_mode and h == dh and bool(Settings.g("vr_laser", true)) and player.viewmodel.item_node != null and not player.two_handed)
 		l.visible = show
 		if show:
 			l.scale = Vector3(1, 1, dist)

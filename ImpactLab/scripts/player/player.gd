@@ -166,6 +166,9 @@ func _ready() -> void:
 
 ## Set by VrRig: the aim camera becomes the controller and the 2D look input is ignored.
 var vr := false
+## True while a two-handed weapon is steadied with the second hand (set by VrRig).
+var two_handed := false
+var _flash_on := false
 
 func _apply_camera_settings() -> void:
 	var tp := is_third_person()
@@ -192,6 +195,10 @@ func is_third_person() -> bool:
 ## Switches the player to headset play: the camera node is driven by the dominant controller.
 func enter_vr() -> void:
 	vr = true
+	# The third-person SpringArm3D rewrites the global transform of its children every
+	# physics tick, which would throw the aim camera back to the head between frames.
+	if cam.get_parent() != self:
+		cam.reparent(self, false)
 	cam.top_level = true
 	cam.current = false
 	viewmodel.vr = true
@@ -212,6 +219,23 @@ func shift_body(d: Vector3) -> Vector3:
 func visual_position() -> Vector3:
 	var a := clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
 	return _prev_pos.lerp(_cur_pos, a) + Vector3(0, _cam_y_off, 0)
+
+## Flashlight item: the light lives on the held model (node "light").
+func toggle_flashlight() -> void:
+	_flash_on = not _flash_on
+	_apply_flashlight()
+	Sfx.play2d("ui_click", -8.0)
+
+func _apply_flashlight() -> void:
+	var n := viewmodel.item_node
+	if n == null:
+		return
+	var l := n.get_node_or_null("light") as Light3D
+	var lens := n.get_node_or_null("lens") as MeshInstance3D
+	if l:
+		l.visible = _flash_on
+	if lens:
+		lens.material_override = Mats.emissive(Color(1.0, 0.95, 0.75), 3.0) if _flash_on else Mats.m("glass_clear")
 
 func eye_height() -> float:
 	return _eye_h
@@ -553,7 +577,7 @@ func haptic(ms: int, strength: float) -> void:
 	if not bool(Settings.g("haptics", true)):
 		return
 	if vr and Vr.rig:
-		Vr.rig.pulse(Vr.rig.dom(), strength, ms / 1000.0)
+		Vr.rig.pulse(Vr.rig.aim_hand(), strength, ms / 1000.0)
 		return
 	if DisplayServer.is_touchscreen_available() and OS.has_feature("mobile"):
 		Input.vibrate_handheld(ms, strength)
@@ -819,10 +843,11 @@ func is_threatening(npc: Node3D) -> bool:
 		return false
 	var to := npc.global_position + Vector3(0, 1.2, 0) - cam_origin()
 	var d := to.length()
-	var limit := 25.0 if item == "pistol" else 4.0
+	var gun := bool(def.get("gun", false))
+	var limit := 25.0 if gun else 4.0
 	if d > limit:
 		return false
-	return cam_forward().dot(to / d) > (0.96 if item == "pistol" else 0.7)
+	return cam_forward().dot(to / d) > (0.96 if gun else 0.7)
 
 # ------------------------------------------------------------------ equipment
 
@@ -844,6 +869,7 @@ func equip(id: String) -> void:
 	Sfx.play2d("ui_click", -14.0)
 
 func _on_swapped() -> void:
+	_apply_flashlight()
 	if _tp_model:
 		_tp_model.queue_free()
 		_tp_model = null
@@ -1003,7 +1029,7 @@ func _update_body(rd: float) -> void:
 	var kind: String = ItemDB.get_def(item).get("kind", "")
 	if kind == "weapon" or kind == "tool":
 		var aim_pitch := _pitch + PI / 2.0
-		if item == "knife" or item == "bat":
+		if ItemDB.get_def(item).has("melee"):
 			var t := viewmodel.progress() if viewmodel.anim == "swing" else 0.0
 			ua.rotation = Vector3(1.0 + sin(t * PI) * 1.2, 0, 0.2 - sin(t * PI) * 0.6)
 			la.rotation = Vector3(0.8, 0, 0)

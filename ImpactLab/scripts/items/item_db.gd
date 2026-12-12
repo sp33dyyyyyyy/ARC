@@ -28,11 +28,29 @@ const BASE := {
 	"target_popper": {"name": "Popper", "category": "dummies", "kind": "target", "target": "popper", "desc": "Falls when hit, then stands back up."},
 	# ---------------------------------------------------------- weapons
 	"pistol": {"name": "Semi-auto pistol", "category": "weapons", "kind": "weapon", "desc": "15-round semi-automatic pistol.",
-		"mag": 15, "damage": 34.0, "impulse": 6.0, "range": 120.0, "fire_delay": 0.14, "reload_time": 1.5, "model": "res://assets/models/pistol.glb"},
-	"knife": {"name": "Knife", "category": "weapons", "kind": "weapon", "desc": "Fixed-blade knife. Causes bleeding.",
+		"gun": true, "mag": 15, "damage": 34.0, "impulse": 6.0, "range": 120.0, "fire_delay": 0.14, "reload_time": 1.5, "sound": "gunshot", "model": "res://assets/models/pistol.glb"},
+	"revolver": {"name": "Revolver", "category": "weapons", "kind": "weapon", "desc": "Six-shot double-action revolver. Heavy, slow, hits hard.",
+		"gun": true, "mag": 6, "damage": 62.0, "impulse": 10.0, "range": 140.0, "fire_delay": 0.42, "reload_time": 2.4, "spread": 0.006, "recoil": 1.8, "sound": "shot_revolver", "grip": Vector3.ZERO},
+	"smg": {"name": "Submachine gun", "category": "weapons", "kind": "weapon", "desc": "30-round compact full-auto. Hold the trigger; use two hands to steady it.",
+		"gun": true, "auto": true, "mag": 30, "damage": 19.0, "impulse": 3.0, "range": 90.0, "fire_delay": 0.065, "reload_time": 1.8, "spread": 0.02, "recoil": 0.7, "sound": "shot_smg", "two_handed": true, "grip": Vector3.ZERO},
+	"shotgun": {"name": "Pump shotgun", "category": "weapons", "kind": "weapon", "desc": "Eight shells, nine pellets each. Devastating up close. Two hands.",
+		"gun": true, "mag": 8, "damage": 13.0, "pellets": 9, "impulse": 2.4, "range": 45.0, "fire_delay": 0.8, "reload_time": 2.8, "spread": 0.055, "recoil": 2.6, "sound": "shot_shotgun", "two_handed": true, "grip": Vector3.ZERO},
+	"rifle": {"name": "Assault rifle", "category": "weapons", "kind": "weapon", "desc": "30-round full-auto rifle. Hold the trigger; two hands for accuracy.",
+		"gun": true, "auto": true, "mag": 30, "damage": 29.0, "impulse": 5.0, "range": 220.0, "fire_delay": 0.085, "reload_time": 2.1, "spread": 0.012, "recoil": 1.1, "sound": "shot_rifle", "two_handed": true, "grip": Vector3.ZERO},
+	"sniper": {"name": "Bolt-action rifle", "category": "weapons", "kind": "weapon", "desc": "Five rounds, one shot each. Long range, steady hands.",
+		"gun": true, "mag": 5, "damage": 96.0, "impulse": 14.0, "range": 500.0, "fire_delay": 1.1, "reload_time": 3.0, "spread": 0.002, "recoil": 2.2, "sound": "shot_sniper", "two_handed": true, "grip": Vector3.ZERO},
+	"knife": {"name": "Knife", "category": "weapons", "kind": "weapon", "melee": "slash", "desc": "Fixed-blade knife. Causes bleeding.",
 		"damage": 16.0, "impulse": 2.0, "range": 1.7, "fire_delay": 0.38, "model": "res://assets/models/knife.glb"},
-	"bat": {"name": "Baseball bat", "category": "weapons", "kind": "weapon", "desc": "Ash wood bat. Heavy blunt impacts.",
+	"bat": {"name": "Baseball bat", "category": "weapons", "kind": "weapon", "melee": "blunt", "desc": "Ash wood bat. Heavy blunt impacts.",
 		"damage": 24.0, "impulse": 16.0, "range": 2.1, "fire_delay": 0.6, "model": "res://assets/models/bat.glb"},
+	"crowbar": {"name": "Crowbar", "category": "weapons", "kind": "weapon", "melee": "blunt", "desc": "Forged steel crowbar. Swing it.",
+		"damage": 22.0, "impulse": 14.0, "range": 1.7, "fire_delay": 0.5, "grip": Vector3.ZERO},
+	"machete": {"name": "Machete", "category": "weapons", "kind": "weapon", "melee": "slash", "desc": "Long slashing blade. Causes heavy bleeding.",
+		"damage": 30.0, "impulse": 5.0, "range": 1.9, "fire_delay": 0.45, "grip": Vector3.ZERO},
+	"axe": {"name": "Fire axe", "category": "weapons", "kind": "weapon", "melee": "slash", "desc": "Heavy two-edged axe head on a long haft.",
+		"damage": 42.0, "impulse": 12.0, "range": 2.0, "fire_delay": 0.7, "grip": Vector3.ZERO},
+	"sledge": {"name": "Sledgehammer", "category": "weapons", "kind": "weapon", "melee": "blunt", "desc": "Slow, enormous blunt force.",
+		"damage": 48.0, "impulse": 32.0, "range": 2.1, "fire_delay": 0.9, "grip": Vector3.ZERO},
 	# ---------------------------------------------------------- medical
 	"heal_inj": {"name": "Healing injection", "category": "medical", "kind": "medical", "desc": "Restores health and reduces pain.", "color": Color(0.2, 0.85, 0.35)},
 	"recovery_inj": {"name": "Recovery injection", "category": "medical", "kind": "medical", "desc": "Fictional: wakes an unconscious person and revives a recently downed one.", "color": Color(0.25, 0.55, 1.0)},
@@ -59,6 +77,7 @@ const BASE := {
 	"pallet": {"name": "Pallet", "category": "construction", "kind": "prop", "desc": "Wooden shipping pallet.", "mass": 12.0, "surface": "wood", "box": Vector3(1.2, 0.14, 0.8), "pbr": "floor_rough"},
 	"steel_plate": {"name": "Steel plate", "category": "construction", "kind": "prop", "desc": "Diamond-plate sheet, 1.2 x 1.2 m.", "mass": 45.0, "surface": "metal", "box": Vector3(1.2, 0.06, 1.2), "pbr": "diamond_plate"},
 	# ---------------------------------------------------------- tools
+	"flashlight": {"name": "Flashlight", "category": "tools", "kind": "gear", "desc": "Hand torch. Pull the trigger to switch it on and off.", "grip": Vector3.ZERO},
 	"physgun": {"name": "Physics tool", "category": "tools", "kind": "tool", "desc": "Grab, move, rotate, throw or freeze objects and bodies."},
 	"remover": {"name": "Removal tool", "category": "tools", "kind": "tool", "desc": "Removes the object or NPC you aim at. Undo restores it."},
 	"ropetool": {"name": "Rope tool", "category": "tools", "kind": "tool", "desc": "Tap two points to tie a rope between them."},
@@ -102,7 +121,7 @@ static func search(text: String) -> Array:
 
 static func is_equipment(id: String) -> bool:
 	var k: String = get_def(id).get("kind", "")
-	return k == "weapon" or k == "medical" or k == "tool"
+	return k == "weapon" or k == "medical" or k == "tool" or k == "gear"
 
 static func is_placeable(id: String) -> bool:
 	var k: String = get_def(id).get("kind", "")

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.6.0 — More weapons and items, VR belt, PC focus
+
+Main target is Windows PC again (flat play). Everything from 0.5.0 still works; saves still load.
+
+### Weapons and items (all platforms)
+- Guns are data driven (`gun`, `auto`, `pellets`, `recoil`, `sound`, `two_handed`, `reload_time`) and **every gun keeps its own magazine**.
+- New guns: revolver, SMG, pump shotgun, assault rifle, bolt-action sniper. New melee: crowbar, machete, fire axe, sledgehammer. New gear: flashlight (real spot light, the attack button toggles it).
+- All models are procedural (`ArmsModels`), first-person poses for each, hotbar line icons, thumbnails, and five new synthesised gunshots (`shot_revolver/smg/shotgun/rifle/sniper`).
+- Automatic guns fire while the button is held, the shotgun fires nine pellets per shell, aiming down sights tightens the spread.
+- NPC threat checks and the third-person arm use the item definition instead of hard-coded pistol / knife / bat.
+
+### VR (source only, no new APK)
+- New `VrBelt`: H3VR-style holsters for the hotbar around the waist; reach + grip draws into that hand, grip near a holster puts it back, either hand can hold the item (`VrRig.item_hand` / `aim_hand()`). Start holstered.
+- Swing melee in VR (tip sweep, damage follows swing speed), two-handed aiming with the free hand's grip, per-hand trigger. The off-hand "aim" trigger is gone in VR.
+- **Fix:** in VR the aim camera was a child of the third-person `SpringArm3D`, which reset its transform every physics tick, so shots could leave from the head instead of the hand. The camera is now reparented when VR starts. (The 0.5.0 Quest APK still has this bug.)
+- The Quest APK in `out/quest/` is **not** rebuilt and is still 0.5.0.
+
+### Tests
+- New `tests/guns.gd` (37 checks, flat play) and `tests/arms.gd` (91 checks, simulated VR). `tests/vr.gd` updated for the new hand roles and now checks the camera survives a physics tick.
+
 ## 0.5.0 — Meta Quest 3 (standalone VR)
 
 Same game, new headset build. Nothing was removed; the PC and phone builds behave as before (the VR code only runs when a headset session starts). Saves still load.

@@ -630,7 +630,7 @@ func _draw_hotbar(op: float) -> void:
 	for i in n:
 		var r := Rect2(Vector2(x0 + i * (sw + gap), y), Vector2(sw, sw))
 		_slot_rects.append(r)
-		var sel := i == Game.hotbar_index
+		var sel := i == Game.hotbar_index and not Game.holstered
 		draw_style_box(UIKit.flat(Color(1, 1, 1, 0.9) if sel else Color(0, 0, 0, 0.36 * op + 0.08), 3, Color(1, 1, 1, 0.3 * op + 0.1), 1, 0), r)
 		var id: String = Game.hotbar[i]
 		UIKit.item_icon(self, id, r.get_center() + Vector2(0, 2), sw * 0.32, Color(0, 0, 0, 0.9) if sel else Color(1, 1, 1, 0.9))

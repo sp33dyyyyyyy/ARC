@@ -122,7 +122,7 @@ func _go() -> void:
 	check("trigger release stops attack", not pl.attack_held)
 	rig.analog(off, "trigger", 1.0)
 	await frames(3)
-	check("left trigger = aim", bool(pl._state.get("aim", false)))
+	check("free-hand trigger does not fire", not pl.attack_held and not bool(pl._state.get("aim", false)))
 	rig.analog(off, "trigger", 0.0)
 	await frames(3)
 	rig.analog(dom, "grip", 1.0)
@@ -191,6 +191,7 @@ func _go() -> void:
 	aim.position = Vector3(0.3, 1.25, -0.4)
 	aim.rotation = Vector3(deg_to_rad(-20.0), deg_to_rad(15.0), 0)
 	await frames(3)
+	await physics(3)      # a physics tick must not move the camera (SpringArm3D used to)
 	check("aim camera sits at the controller", pl.cam_origin().distance_to(aim.global_position) < 0.002, "%.4f" % pl.cam_origin().distance_to(aim.global_position))
 	check("aim direction is the controller direction", pl.cam_forward().distance_to(-aim.global_basis.z) < 0.002)
 	check("item is in the hand", pl.viewmodel.item_node != null and pl.viewmodel.item_node.global_position.distance_to(aim.global_position) < 0.2, "%.3f" % pl.viewmodel.item_node.global_position.distance_to(aim.global_position))
@@ -335,6 +336,8 @@ func _go() -> void:
 	check("toast caption floats in the world", ui.toast_label.visible and ui.toast_label.text == "Hello headset")
 
 	# ---------------- left-handed swap
+	Game.holster()
+	await frames(2)
 	Settings.data["vr_lefty"] = true
 	check("left-handed play swaps the dominant hand", rig.dom() == "left")
 	rig.analog("left", "trigger", 1.0)

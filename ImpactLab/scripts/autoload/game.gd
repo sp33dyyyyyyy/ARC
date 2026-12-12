@@ -40,8 +40,11 @@ var _ui_owners: Dictionary = {}
 var selected: Node3D = null
 var spawn_point := Vector3(0, 0.15, 22)
 var undo_stack: Array = []          # {"type": "spawn", "node": Node} | {"type": "remove", "data": Dictionary}
+const DEFAULT_HOTBAR: Array[String] = ["pistol", "knife", "bat", "bandage", "physgun"]
 var hotbar: Array[String] = ["pistol", "knife", "bat", "bandage", "physgun"]
 var hotbar_index := 0
+## True while nothing is drawn (VR belt: the item sits in its holster).
+var holstered := false
 
 var _kill_timer := 0.0
 
@@ -439,6 +442,7 @@ func add_to_hotbar(id: String) -> void:
 			hotbar.append(id)
 			i = hotbar.size() - 1
 	hotbar_index = i
+	holstered = false
 	hotbar_changed.emit()
 
 func remove_from_hotbar(index: int) -> void:
@@ -450,10 +454,18 @@ func remove_from_hotbar(index: int) -> void:
 func select_slot(i: int) -> void:
 	if i >= 0 and i < hotbar.size():
 		hotbar_index = i
+		holstered = false
 		hotbar_changed.emit()
 
+## Puts the drawn item back into its belt holster.
+func holster() -> void:
+	if holstered:
+		return
+	holstered = true
+	hotbar_changed.emit()
+
 func current_item() -> String:
-	if hotbar.is_empty():
+	if hotbar.is_empty() or holstered:
 		return ""
 	return hotbar[clampi(hotbar_index, 0, hotbar.size() - 1)]
 
