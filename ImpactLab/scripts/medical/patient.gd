@@ -64,6 +64,7 @@ var fatigue: Dictionary = {}         # 0..1 per region
 var strength_cap: Dictionary = {}    # 0..1 conditioning (reduced by disuse, raised by rehab)
 var stiffness: Dictionary = {}       # joint id -> 0..1
 var numb: Dictionary = {}            # region -> temporary numbness 0..1
+var sci_level := ""                  # spinal cord injury level: "", "lumbar", "thoracic", "cervical"
 var rehab_total := 0.0
 
 # ---- vitals
@@ -287,6 +288,9 @@ func _thorax_injuries(dmg: float, kind: String, res: Dictionary) -> void:
 		if rng.randf() < 0.4:
 			_fracture("ribs_" + side, 2)
 			res["fracture"] = true
+		if rng.randf() < 0.08:
+			spinal_injury("thoracic", rng.randf_range(0.4, 1.0))
+			res["fracture"] = true
 		consciousness = maxf(0.0, consciousness - 12.0)
 	elif kind == "slash":
 		if dmg > 14.0 and rng.randf() < 0.18:
@@ -303,6 +307,9 @@ func _thorax_injuries(dmg: float, kind: String, res: Dictionary) -> void:
 				_internal_bleed("thorax", 40.0)
 		if dmg > 45.0 and rng.randf() < 0.1:
 			set_i("heart", i("heart") - 0.25)
+		if dmg > 50.0 and rng.randf() < 0.07:
+			spinal_injury("thoracic", rng.randf_range(0.2, 0.6))
+			res["fracture"] = true
 
 func _abdomen_injuries(region: String, dmg: float, kind: String, res: Dictionary) -> void:
 	var organs := _ids(region, "organ")
@@ -319,6 +326,13 @@ func _abdomen_injuries(region: String, dmg: float, kind: String, res: Dictionary
 			var d2 := rng.randf_range(0.1, 0.4)
 			set_i(o2, i(o2) - d2)
 			_internal_bleed(region, 90.0 * d2)
+	if region == "abdomen":
+		if kind == "bullet" and rng.randf() < 0.1:
+			spinal_injury("lumbar", rng.randf_range(0.4, 1.0))
+			res["fracture"] = true
+		elif (kind == "blunt" or kind == "impact") and dmg > 46.0 and rng.randf() < 0.06:
+			spinal_injury("lumbar", rng.randf_range(0.2, 0.6))
+			res["fracture"] = true
 	if region == "pelvis" and (kind == "blunt" or kind == "impact") and dmg > 34.0 and rng.randf() < 0.35:
 		_fracture("pelvic_bone", 2 if dmg < 48.0 else 3)
 		res["fracture"] = true
@@ -356,8 +370,10 @@ func _neck_injuries(dmg: float, kind: String, res: Dictionary) -> void:
 		if rng.randf() < 0.2:
 			set_i("trachea", i("trachea") - 0.4)
 	elif dmg > 40.0 and rng.randf() < 0.2:
-		_fracture("cervical_spine", 2)
-		set_i("spinal_cord", i("spinal_cord") - rng.randf_range(0.2, 0.6))
+		spinal_injury("cervical", rng.randf_range(0.2, 0.6))
+		res["fracture"] = true
+	if (kind == "bullet" or (kind == "slash" and dmg > 20.0)) and rng.randf() < 0.1:
+		spinal_injury("cervical", rng.randf_range(0.5, 1.0))
 		res["fracture"] = true
 
 func _add_wound(region: String, depth: int, rate: float, kind: String, size: float) -> void:
@@ -894,16 +910,52 @@ func motor(region: String) -> float:
 	f *= 1.0 - 0.45 * float(fatigue.get(region, 0.0))
 	f *= 1.0 - 0.2 * clampf(pain / 100.0, 0.0, 1.0)
 	f *= 1.0 - 0.7 * float(numb.get(region, 0.0))
-	var sc := i("spinal_cord")
-	if sc < 1.0 and (LIMB_REGIONS.has(region) and region.begins_with("leg") or region == "abdomen" or region == "pelvis"):
-		f *= clampf(sc * 1.3, 0.0, 1.0)
+	f *= cord_factor(region)
 	return clampf(f, 0.0, 1.0)
+
+## Which regions a cord injury at each level takes away: a cervical injury leaves nothing below
+## the neck working (tetraplegia), a thoracic one the legs, pelvis and abdomen (paraplegia), a
+## lumbar one the legs and pelvis.
+static func cord_affects(level: String, region: String) -> bool:
+	if level == "":
+		return false
+	if region.begins_with("leg") or region == "pelvis":
+		return true
+	if region == "abdomen":
+		return level != "lumbar"
+	if region.begins_with("arm") or region == "thorax":
+		return level == "cervical"
+	return false
+
+## 1 = cord supplies the region normally, 0 = completely cut off.
+func cord_factor(region: String) -> float:
+	var sc := i("spinal_cord")
+	if sc >= 0.999:
+		return 1.0
+	var lvl := sci_level if sci_level != "" else "thoracic"     # saves from before levels existed
+	if not cord_affects(lvl, region):
+		return 1.0
+	return clampf((sc - 0.1) / 0.8, 0.0, 1.0)     # below 10 % of the cord left nothing gets through
+
+## Injures the spinal cord at a level (the highest level seen wins) and breaks that part of the spine.
+func spinal_injury(level: String, severity: float) -> void:
+	var rank := {"": 0, "lumbar": 1, "thoracic": 2, "cervical": 3}
+	if not rank.has(level):
+		return
+	if int(rank[level]) >= int(rank[sci_level]):
+		sci_level = level
+	set_i("spinal_cord", i("spinal_cord") - clampf(severity, 0.0, 1.0))
+	var bone := str({"cervical": "cervical_spine", "thoracic": "thoracic_spine", "lumbar": "lumbar_spine"}[level])
+	if int(frac.get(bone, 0)) == 0:
+		_fracture(bone, 2)
+	log_event("Spinal cord injury at the %s level" % level)
+	pain_spike = minf(100.0, pain_spike + 25.0)
+	_dirty_visual = true
 
 func sensation(region: String) -> float:
 	var nmin := _nerve_min(region)
 	var f := clampf(nmin * 1.2, 0.0, 1.0) * (1.0 - float(numb.get(region, 0.0)))
-	if i("spinal_cord") < 1.0 and (region.begins_with("leg") or region == "pelvis"):
-		f *= clampf(i("spinal_cord") * 1.3, 0.0, 1.0)
+	f *= cord_factor(region)
 	return clampf(f, 0.0, 1.0)
 
 func circulation(region: String) -> float:
@@ -944,9 +996,71 @@ func weight_bearing(side: String) -> float:
 		f *= lerpf(0.35, 1.0, joint_stability(jn))
 		if disloc.get(jn, false):
 			f = minf(f, 0.12)
-	f *= lerpf(0.3, 1.0, (motor(ru) + motor(rl)) * 0.5)
+	var leg_motor := (motor(ru) + motor(rl)) * 0.5
+	if leg_motor < 0.12:
+		return 0.0         # a paralysed leg cannot hold the body up at all
+	f *= lerpf(0.3, 1.0, leg_motor)
 	f *= lerpf(0.55, 1.0, 1.0 - clampf(pain / 100.0, 0.0, 1.0) * (1.0 - analgesia))
 	return clampf(f, 0.0, 1.0)
+
+## Why a region has lost movement, in words ("" when it has not).
+func motor_cause(regions: Array) -> String:
+	for r in regions:
+		if cord_factor(str(r)) < 0.6:
+			var lvl := sci_level if sci_level != "" else "thoracic"
+			return "Spinal cord injury (%s level)" % lvl
+	for r in regions:
+		for n in _ids(str(r), "nerve"):
+			if i(n) < 0.65:
+				return str(AnatomyDB.get_def(n).get("name", "Nerve injury"))
+		var up := str(r)
+		if up.ends_with("_f") or (up.begins_with("leg") and up.ends_with("_l")):
+			for n2 in _ids(up.substr(0, up.length() - 2) + "_u", "nerve"):
+				if i(n2) < 0.65:
+					return str(AnatomyDB.get_def(n2).get("name", "Nerve injury"))
+	for r in regions:
+		for t in _ids(str(r), "tendon"):
+			if i(t) < 0.5:
+				return "Cut tendon: " + str(AnatomyDB.get_def(t).get("name", ""))
+	for r in regions:
+		if fracture_grade(str(r)) >= 2:
+			return "Fracture"
+	for jn in AnatomyDB.JOINTS:
+		if disloc.get(jn, false) and regions.has(str(AnatomyDB.JOINTS[jn]["region"])):
+			return "Dislocated " + str(AnatomyDB.JOINTS[jn]["name"]).to_lower()
+	return "Muscle injury, pain or fatigue"
+
+## Everything that is currently disabled and why: paralysed or weak limbs, legs that cannot bear
+## weight, and dislocated joints. Each entry {limb, state, function 0..1, cause}.
+func disabilities() -> Array:
+	var out: Array = []
+	var cf := cord_factor("leg_l_u")
+	if i("spinal_cord") < 0.999:
+		var lvl := sci_level if sci_level != "" else "thoracic"
+		var arms_gone := cord_factor("arm_l_u") < 0.2
+		var legs_gone := cf < 0.15
+		var nm := "tetraplegia" if lvl == "cervical" else "paraplegia"
+		out.append({"limb": "Spinal cord (%s)" % lvl, "state": ("Complete " if legs_gone else "Incomplete ") + nm,
+			"function": cf, "cause": "Spinal cord injury" + (", arms affected" if arms_gone else "")})
+	for side in ["l", "r"]:
+		var sname := "Left" if side == "l" else "Right"
+		var arm_regions := ["arm_%s_u" % side, "arm_%s_f" % side]
+		var am := (motor(arm_regions[0]) + motor(arm_regions[1])) * 0.5
+		var af := arm_function(side)
+		var amin := minf(am, af)
+		if amin < 0.5:
+			out.append({"limb": sname + " arm", "state": "Paralysed" if amin < 0.15 else "Weak", "function": amin, "cause": motor_cause(arm_regions)})
+		var leg_regions := ["leg_%s_u" % side, "leg_%s_l" % side]
+		var wb := weight_bearing(side)
+		var lmo := (motor(leg_regions[0]) + motor(leg_regions[1])) * 0.5
+		if lmo < 0.15:
+			out.append({"limb": sname + " leg", "state": "Paralysed", "function": lmo, "cause": motor_cause(leg_regions)})
+		elif wb < 0.5:
+			out.append({"limb": sname + " leg", "state": "Cannot bear weight" if wb < 0.05 else "Weak", "function": wb, "cause": motor_cause(leg_regions)})
+	for jn in AnatomyDB.JOINTS:
+		if disloc.get(jn, false):
+			out.append({"limb": str(AnatomyDB.JOINTS[jn]["name"]), "state": "Dislocated", "function": 0.2, "cause": "Joint out of place"})
+	return out
 
 func arm_function(side: String) -> float:
 	var f := (motor("arm_%s_u" % side) + motor("arm_%s_f" % side)) * 0.5
@@ -1367,6 +1481,7 @@ func fully_heal() -> void:
 	oxygen_flow = 0.0
 	iv_active = false
 	iv_ml = 0.0
+	sci_level = ""
 	for j in disloc:
 		disloc[j] = false
 		stiffness[j] = 0.0
@@ -1414,7 +1529,7 @@ func serialize() -> Dictionary:
 		"integ": integ.duplicate(), "frac": fr, "disloc": disloc.duplicate(), "bruise": bruise.duplicate(), "swell": swell.duplicate(),
 		"wounds": w2, "dressing": dressing.duplicate(true), "splint": splint.duplicate(), "collar": collar, "aid": aid, "frag": fragments.duplicate(true),
 		"internal": internal.duplicate(), "pneumo": pneumo.duplicate(), "tamp": tamponade, "wid": _wound_id,
-		"tone": tone.duplicate(), "fatigue": fatigue.duplicate(), "str": strength_cap.duplicate(), "stiff": stiffness.duplicate(), "numb": numb.duplicate(),
+		"tone": tone.duplicate(), "fatigue": fatigue.duplicate(), "str": strength_cap.duplicate(), "stiff": stiffness.duplicate(), "numb": numb.duplicate(), "sci": sci_level,
 		"blood": blood_ml, "blood0": blood_ml0, "hr": hr, "sbp": sbp, "dbp": dbp, "rr": rr, "spo2": spo2, "temp": temp, "rhythm": rhythm,
 		"arrest": arrest, "arrest_t": arrest_t, "bd": brain_dead, "cons": consciousness, "conc": concussion, "sed": sedation, "ana": analgesia,
 		"pain": pain, "stress": stress, "o2": oxygen_flow, "iv": iv_active, "iv_ml": iv_ml, "sim_t": sim_t, "heal_t": heal_t,
@@ -1505,6 +1620,7 @@ func deserialize(d: Dictionary) -> void:
 		stiffness[k] = float(d["stiff"][k])
 	for k in (d.get("numb", {}) as Dictionary):
 		numb[k] = float(d["numb"][k])
+	sci_level = str(d.get("sci", ""))
 	blood_ml0 = float(d.get("blood0", blood_ml0))
 	blood_ml = float(d.get("blood", blood_ml0))
 	hr = float(d.get("hr", 72.0))

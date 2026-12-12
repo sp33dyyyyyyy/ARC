@@ -307,6 +307,92 @@ func _capsule_shape(r: float, h: float) -> CapsuleShape3D:
 
 # ------------------------------------------------------------------ animation
 
+# ------------------------------------------------------------------ gait
+
+## Smooth periodic bump centred at c (cycle 0..1) with width w, so a joint curve can have a peak
+## wherever the real gait has one.
+static func _bump(u: float, c: float, w: float) -> float:
+	var d := absf(fposmod(u - c + 0.5, 1.0) - 0.5)
+	return exp(-(d * d) / (2.0 * w * w))
+
+## One leg's hip and knee angle at gait cycle position u (0..1, 0 = heel strike), in radians.
+## Hip: flexed at heel strike, extends through stance, swings forward. Knee: slight bend at
+## loading, nearly straight in mid stance, bends at push-off and folds in swing (never backwards).
+## Returns Vector2(hip_flexion, knee_flexion).
+static func leg_cycle(u: float, running: bool, amp: float = 1.0) -> Vector2:
+	var hip: float
+	var knee: float
+	if running:
+		hip = 0.1 + 0.75 * amp * (0.82 * cos(u * TAU) + 0.18 * cos(2.0 * u * TAU - 0.7))
+		knee = 0.15 + 0.6 * amp * _bump(u, 0.08, 0.06) + 1.75 * amp * _bump(u, 0.7, 0.13)
+	else:
+		hip = 0.05 + 0.42 * amp * (0.85 * cos(u * TAU) + 0.15 * cos(2.0 * u * TAU - 0.6))
+		knee = 0.05 + 0.25 * amp * _bump(u, 0.08, 0.06) + 1.0 * amp * _bump(u, 0.72, 0.13)
+	return Vector2(hip, knee)
+
+## Whole-body walking or running pose at cycle position u (0..1; the left foot strikes at 0, the
+## right at 0.5). `la` / `ra` scale each leg (injured legs take shorter steps), `amp` scales the
+## stride with speed. Returns {bone: Vector3 euler, "pelvis_y": vertical pelvis offset in metres}.
+static func gait_pose(u: float, running: bool, amp: float = 1.0, la: float = 1.0, ra: float = 1.0) -> Dictionary:
+	var l := leg_cycle(u, running, amp * la)
+	var r := leg_cycle(u + 0.5, running, amp * ra)
+	var out := {}
+	out["thigh_l"] = Vector3(l.x, 0, 0)
+	out["thigh_r"] = Vector3(r.x, 0, 0)
+	out["shin_l"] = Vector3(-l.y, 0, 0)
+	out["shin_r"] = Vector3(-r.y, 0, 0)
+	# arms swing against the legs; the elbow bends more on the forward swing and much more when running
+	var ka := 1.15 if running else 0.85
+	var al := -(l.x - 0.05) * ka
+	var ar := -(r.x - 0.05) * ka
+	var eb := 1.25 if running else 0.3
+	out["upper_arm_l"] = Vector3(al, 0, -0.1)
+	out["upper_arm_r"] = Vector3(ar, 0, 0.1)
+	out["lower_arm_l"] = Vector3(eb + 0.35 * maxf(al, 0.0) * (1.4 if running else 1.0), 0, 0)
+	out["lower_arm_r"] = Vector3(eb + 0.35 * maxf(ar, 0.0) * (1.4 if running else 1.0), 0, 0)
+	# the pelvis turns about the vertical axis towards the swinging leg and the shoulders turn against it
+	var yaw := (0.17 if running else 0.1) * amp
+	var lean := -0.24 if running else -0.05
+	out["pelvis"] = Vector3(0, -yaw * cos(u * TAU), 0.045 * sin(u * TAU))
+	out["spine"] = Vector3(lean, 1.3 * yaw * cos(u * TAU), -0.03 * sin(u * TAU))
+	out["head"] = Vector3(-lean * 0.55, -0.5 * yaw * cos(u * TAU), 0)
+	# vertical movement of the hips: lowest when both feet are down while walking, lowest at mid stance
+	# and highest in the flight phase while running
+	if running:
+		out["pelvis_y"] = -0.05 * amp * (0.5 - 0.5 * cos(4.0 * PI * u))
+	else:
+		out["pelvis_y"] = -0.03 * amp * (0.5 + 0.5 * cos(4.0 * PI * u))
+	return out
+
+## Arms thrown out and legs scissoring while airborne. t is a running clock in seconds.
+static func fall_pose(t: float, spin: float = 1.0) -> Dictionary:
+	var f := sin(t * 11.0) * 0.45 * spin
+	return {
+		"upper_arm_l": Vector3(1.0 + f, 0, -1.3), "upper_arm_r": Vector3(1.0 - f, 0, 1.3),
+		"lower_arm_l": Vector3(0.5, 0, 0), "lower_arm_r": Vector3(0.5, 0, 0),
+		"thigh_l": Vector3(0.35 + f * 0.7, 0, -0.12), "thigh_r": Vector3(0.35 - f * 0.7, 0, 0.12),
+		"shin_l": Vector3(-0.55 - maxf(f, 0.0), 0, 0), "shin_r": Vector3(-0.55 - maxf(-f, 0.0), 0, 0),
+		"spine": Vector3(-0.12, 0, 0), "head": Vector3(0.15, 0, 0), "pelvis_y": 0.0}
+
+## Absorbing a landing: knees, hips and trunk fold and the body drops, then straightens.
+## p is progress 0..1, depth 0..1 how hard the landing is.
+static func land_pose(p: float, depth: float) -> Dictionary:
+	var k := sin(clampf(p, 0.0, 1.0) * PI) * clampf(depth, 0.0, 1.0)
+	return {
+		"thigh_l": Vector3(1.15 * k, 0, -0.1 * k), "thigh_r": Vector3(1.15 * k, 0, 0.1 * k),
+		"shin_l": Vector3(-1.9 * k, 0, 0), "shin_r": Vector3(-1.9 * k, 0, 0),
+		"spine": Vector3(-0.45 * k, 0, 0), "head": Vector3(0.3 * k, 0, 0),
+		"upper_arm_l": Vector3(0.7 * k, 0, -0.35 * k), "upper_arm_r": Vector3(0.7 * k, 0, 0.35 * k),
+		"lower_arm_l": Vector3(0.6 * k, 0, 0), "lower_arm_r": Vector3(0.6 * k, 0, 0),
+		"pelvis_y": -0.4 * k}
+
+func _apply_pose(pose: Dictionary) -> void:
+	for b in pose:
+		if b == "pelvis_y":
+			_pelvis_offset_target = Vector3(0, float(pose[b]) * hs, 0)
+		elif targets.has(b):
+			targets[b] = pose[b]
+
 ## Locomotion and stance. mode: idle, walk, run, limp, crawl, cower, hands_up,
 ## block, punch, crouch, sit_up, stagger. inj: {"leg_l": bool, "leg_r": bool, "arm_l": bool, "arm_r": bool}
 func animate(mode: String, phase: float, speed: float, inj: Dictionary, t: float, breath_rate: float, delta: float) -> void:
@@ -322,28 +408,24 @@ func animate(mode: String, phase: float, speed: float, inj: Dictionary, t: float
 	targets["lower_arm_r"] = Vector3(0.12, 0, 0)
 	match mode:
 		"walk", "run", "limp":
-			var amp := 0.5 if mode == "walk" else 0.85
+			var running := mode == "run"
+			var amp := clampf(speed / (4.3 if running else 1.6), 0.55, 1.2) if speed > 0.1 else (1.0 if running else 0.8)
 			if mode == "limp":
-				amp = 0.4
-			var la := amp * (0.35 if inj.get("leg_l", false) else 1.0)
-			var ra := amp * (0.35 if inj.get("leg_r", false) else 1.0)
-			targets["thigh_l"] = Vector3(sw * la, 0, 0)
-			targets["thigh_r"] = Vector3(-sw * ra, 0, 0)
-			targets["shin_l"] = Vector3(-maxf(0.0, -cw) * la * 1.4 - 0.08, 0, 0)
-			targets["shin_r"] = Vector3(-maxf(0.0, cw) * ra * 1.4 - 0.08, 0, 0)
-			targets["upper_arm_l"] = Vector3(-sw * amp * 0.7, 0, -0.1)
-			targets["upper_arm_r"] = Vector3(sw * amp * 0.7, 0, 0.1)
-			var elbow := 0.35 if mode == "walk" else 1.2
-			targets["lower_arm_l"] = Vector3(elbow, 0, 0)
-			targets["lower_arm_r"] = Vector3(elbow, 0, 0)
-			targets["spine"] = Vector3(-0.08 if mode == "walk" else -0.22, sw * 0.08, 0)
-			_pelvis_offset_target = Vector3(0, -absf(cw) * 0.03 * amp, 0)
+				amp = 0.6
+			var la := 0.35 if inj.get("leg_l", false) else 1.0
+			var ra := 0.35 if inj.get("leg_r", false) else 1.0
+			var pose := gait_pose(phase / PI * 0.5, running, amp, la, ra)
+			_apply_pose(pose)
 			if mode == "limp":
 				var bad_left: bool = inj.get("leg_l", false)
 				var dip := maxf(0.0, sw if bad_left else -sw)
 				_pelvis_offset_target.y -= dip * 0.07
 				targets["spine"] += Vector3(-0.1, 0, (0.12 if bad_left else -0.12) * dip)
-				targets["head"] = Vector3(0.05, 0, 0)
+				targets["head"] += Vector3(0.05, 0, 0)
+		"fall":
+			_apply_pose(fall_pose(t))
+		"land":
+			_apply_pose(land_pose(phase, speed))
 		"crawl":
 			_pelvis_offset_target = Vector3(0, -0.72 * hs, 0)
 			targets["pelvis"] = Vector3(-1.45, 0, 0)
@@ -506,7 +588,15 @@ func _apply_med(mode: String, sw: float, t: float) -> void:
 		return
 	var fn: Dictionary = med.get("func", {})
 	var moving := mode in ["walk", "run", "limp"]
+	var par: Dictionary = med.get("paralysed", {})
 	for s in ["l", "r"]:
+		if par.get("leg_" + s, false) and mode == "crawl":
+			# a paralysed leg is dragged: no swing, hanging straight with a little roll
+			targets["thigh_" + s] = Vector3(0.08, 0, -0.12 if s == "l" else 0.12)
+			targets["shin_" + s] = Vector3(-0.05, 0, 0)
+		if par.get("arm_" + s, false) and mode == "crawl":
+			targets["upper_arm_" + s] = Vector3(0.3, 0, -0.25 if s == "l" else 0.25)
+			targets["lower_arm_" + s] = Vector3(0.1, 0, 0)
 		var af := float(fn.get("arm_" + s, 1.0))
 		if af < 0.97 and mode != "crawl":
 			var hang_u := Vector3(sin(t * 0.8 + (0.0 if s == "l" else 1.7)) * 0.03, 0, -0.1 if s == "l" else 0.1)

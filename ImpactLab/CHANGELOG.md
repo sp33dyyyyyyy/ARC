@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.7.0 — Walking, running, falling and paralysis
+
+Windows PC. Saves still load (old saves with a spinal cord injury are treated as a thoracic-level injury, as before: legs only).
+
+### Gait
+- New walk and run animation built from joint curves (`NpcRig.gait_pose`, `leg_cycle`): hip flexed at heel strike and extending through stance, knee bending slightly on loading, straight at mid stance and folding in swing (about 57° walking, 100° running), pelvis turning against the shoulders, arms swinging against the legs with the elbow bending more when running, trunk lean and head counter-pitch, hips bobbing twice per cycle (lowest in double support when walking, highest in flight when running). Stride scales with speed; injured legs take shorter steps.
+- All curves stay inside the anatomical ranges in `AnatomyDB.BONE_LIMITS`, and the knee never bends backwards (tested).
+- This is procedural animation with no foot or ankle bones and no inverse kinematics: feet can still slide a little on the ground and stairs are not matched by the legs.
+
+### Falling and landing
+- Airborne characters throw their arms out and scissor their legs (`fall_pose`); a landing from a small drop plays a knee-and-hip absorbing crouch scaled by the impact speed (`land_pose`) with a footstep sound. Hard falls still injure the legs and ragdoll as before.
+
+### Where people get disabled or paralysed
+- **Spinal cord injury has a level** (`Patient.sci_level`): cervical = tetraplegia (both arms, both legs, trunk), thoracic = paraplegia (legs, pelvis, abdomen), lumbar = legs and pelvis. Severity is how much of the cord is left; below 10% nothing gets through. The vertebra at that level fractures. The highest level wins.
+- Where it happens: neck (blunt fractures; bullets and deep cuts), chest (bullets, very hard blows or falls), lower back (bullets, very hard blows or falls). Probabilities are game values, not medical statistics.
+- Sensation follows the same level. A leg with almost no motor function (cord, nerve, or both) **cannot bear weight at all** (before, it still held 30%).
+- New `Patient.disabilities()` list: paralysed / weak arms and legs, legs that cannot bear weight, dislocated joints, with the cause (cord level, the named nerve, a cut tendon, fracture, dislocation). It is shown as "Disabled or paralysed" in the medical chart overview.
+- Characters whose legs stop working while standing or walking **collapse** (ragdoll fall in the direction they were moving) and then crawl; paralysed legs are dragged without swinging; **a character with no working arms cannot crawl and lies where they fell.**
+
+### Tests
+- `anatomy` flaky test: probable cause (level aim over the head of a short random character) fixed in the test. `fracture` test updated because broken legs now collapse first.
+- New `tests/gait.gd` (40 checks): joint ranges, knee never backwards, hip and knee curves, left/right half-cycle symmetry, hip bob, run versus walk, arm and pelvis counter-rotation, fall and landing poses, spinal cord level effects, weight bearing, disability report, nerve and dislocation causes, save and load, collapse, crawling, lying still, and a real landing.
+
 ## 0.6.0 — PC: more items, better sound, blood, broken bones and ragdolls
 
 Windows PC (keyboard and mouse) is the target. Everything from 0.5.0 still works; saves still load. No new Quest or phone APK was built (the Quest APK in `out/quest/` is still 0.5.0).

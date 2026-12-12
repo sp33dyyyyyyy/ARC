@@ -776,6 +776,13 @@ func _fill_findings() -> void:
 				_find_box.add_child(l)
 		if not any:
 			_find_box.add_child(UIKit.label("No injuries found.", 15, UIKit.DIM))
+		var dis := p.disabilities()
+		if not dis.is_empty():
+			_find_box.add_child(UIKit.label("Disabled or paralysed", 18))
+			for dd in dis:
+				var dl := UIKit.label("   %s: %s (%d%% function), %s" % [dd["limb"], dd["state"], int(float(dd["function"]) * 100.0), dd["cause"]], 14, Color(1.0, 0.55, 0.3))
+				dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				_find_box.add_child(dl)
 		_extra_findings(_find_box)
 		return
 	_find_box.add_child(UIKit.label(MedActions.region_label(sel_region), 20))

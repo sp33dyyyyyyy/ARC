@@ -1,6 +1,18 @@
-# Test results — Impact Lab 0.6.0 (PC: items, sound, blood, bones, ragdolls)
+# Test results — Impact Lab 0.7.0 (PC: gait, falling, paralysis; builds on 0.6.0 below)
 
 All automated tests run **headless on Godot 4.7.2 on Linux x86-64 in a software-rendered container** (no GPU). **Nothing was run on a physical Windows PC, a Quest, a phone, Wine or an emulator.** Logic and physics results transfer; frame rates, GPU time, how the effects look on a real GPU, and the feel of the controls do not. The Windows exe and installer were built here but **never started**; only the file headers and package contents were checked.
+
+## 0.7.0 additions
+`gait` (new, 40 checks): see the changelog. Not verified: how the new walk and run look in motion. Frozen poses were looked at in one low-resolution side-on screenshot (knees fold forward, arms swing, the runner leans with bent elbows); the animation itself was not watched. The collapse and landing checks only confirm that the states happen. 
+
+### 0.7.0 re-run (all suites, run one after another, settings file cleared before each)
+`loadall` 71 scripts 0 failed · `settings` 85/0 · `medical` 64/0 · `anatomy` 36/0 · `fracture` 71/0 · `ragdoll` 22/0 · `pc` 50/0 · `gameplay` 65/0 · `guns` 37/0 · `items` 13/0 · `sfx` 20/0 · `blood` 12/0 · `bones` 16/0 · `gait` 40/0 · `walk` 41 legs/0 · `soak` 11/0 · `vr` 83/0 · `arms` 89/0 · `perf` 1/0.
+
+Two suites failed on the first 0.7.0 pass and were changed, not just re-run:
+- `fracture` ("a bent thigh carries the lower leg", "rig bone rotation state"): a character with broken legs now **collapses into a ragdoll** instead of switching straight to crawling, and the test measured the rig while it was ragdolled. The test now waits until the character crawls. This is a real behaviour change, not a test glitch.
+- `anatomy` ("equipment aimed at patient" and the three checks that depend on it): this was the flaky test mentioned in the 0.6.0 notes. A probable cause: characters are randomly up to 12 % shorter and the test aimed level at head height, so the ray could pass over a short character. The test now aims slightly downward and passed 4 times in a row (it had failed in 2 of the last ~4 runs before). Probable, not proven.
+
+The full-suite table below is the 0.6.0 run.
 
 ## 0.6.0 run (final code, settings file cleared before each suite, run one after another)
 | Suite | Result |
@@ -24,7 +36,7 @@ All automated tests run **headless on Godot 4.7.2 on Linux x86-64 in a software-
 | `arms` (simulated VR belt and weapons, `--vrsim`) | 89 / 0 |
 | `perf` | 1 / 0 |
 
-**Flaky test:** earlier in this work `anatomy` ("equipment aimed at patient", "stethoscope reading", "oximeter used", "gauze used") failed in roughly 1 of 3 runs; the NPC aim ray sometimes missed. The cause was not found. It passed 36/0 in the final run above. `fuzz` was not re-run.
+**Flaky test (fixed in 0.7.0, see above):** earlier in this work `anatomy` ("equipment aimed at patient", "stethoscope reading", "oximeter used", "gauze used") failed in roughly 1 of 3 runs; the NPC aim ray sometimes missed. The cause was not found. It passed 36/0 in the final run above. `fuzz` was not re-run.
 
 ## What these new tests do not show
 - The sounds are checked as data (length, level, not silent). **Nobody listened to them**; how they sound is unknown.

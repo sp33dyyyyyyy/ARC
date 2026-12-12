@@ -141,7 +141,7 @@ func _go() -> void:
 	var pl: PlayerController = Game.player
 	pl.global_position = Vector3(-12, 0.15, 22)
 	pl.velocity = Vector3.ZERO
-	pl.set_look(0, 0)
+	pl.set_look(0, -0.14)     # slightly down: random characters are up to 12% shorter, and a level aim can pass over a short one's head
 	var tgt := _spawn_npc("npc_neutral", Vector3(-12, 0.2, 19.6))
 	tgt.exam_hold = true
 	await frames(40)

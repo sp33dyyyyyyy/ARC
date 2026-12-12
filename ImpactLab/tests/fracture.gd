@@ -321,7 +321,11 @@ func _go() -> void:
 	check("fragment budget limits loose fragments", small < big, "%d vs %d vertices" % [small, big])
 	v.detach()
 
-	# visible deformity
+	# visible deformity (the broken legs make the character collapse first; wait until they crawl)
+	for _i in 900:
+		if n.state == Npc.S.CRAWL:
+			break
+		await get_tree().physics_frame
 	n.rig.set_deform(pt, false)
 	await frames(90)
 	var shin_split := n.rig._dist.has("shin_r")

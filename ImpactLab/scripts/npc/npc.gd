@@ -89,6 +89,10 @@ var _attack_cd := 0.0
 var _punch_t := -1.0
 var _punch_hit := false
 var _fall_speed := 0.0
+var _land_t := 0.0            # >0 while absorbing a landing (seconds left)
+var _land_depth := 0.0
+var _air_t := 0.0             # seconds spent off the ground
+const LAND_TIME := 0.42
 var _stuck_t := 0.0
 var _last_pos := Vector3.ZERO
 var _treated_t := 0.0
@@ -368,6 +372,9 @@ func _pick_state(player_dist: float) -> void:
 		return
 	var crawl := not health.can_stand()
 	if crawl and state != S.CRAWL:
+		if is_on_floor() and kind != "mannequin" and kind != "dummy" and state in [S.IDLE, S.WANDER, S.FLEE, S.ATTACK, S.SEEK, S.ASSIST, S.HELP, S.COWER, S.SURRENDER]:
+			_collapse()
+			return
 		_set_state(S.CRAWL)
 	if state == S.CRAWL:
 		if health.can_stand():
@@ -629,6 +636,9 @@ func _move(delta: float) -> void:
 			desired = Vector3.ZERO
 			if state == S.WANDER:
 				_pick_wander_target()
+	if state == S.CRAWL and health.patient.arm_function("l") < 0.15 and health.patient.arm_function("r") < 0.15:
+		speed = 0.0                 # nothing left to pull with: lies where they fell
+		desired = Vector3.ZERO
 	var target_v := desired * speed
 	var accel := 10.0 if is_on_floor() else 1.5
 	velocity.x = move_toward(velocity.x, target_v.x, accel * delta * maxf(speed, 2.0))
@@ -644,7 +654,14 @@ func _move(delta: float) -> void:
 		if col is RigidBody3D:
 			(col as RigidBody3D).apply_central_impulse(-c.get_normal() * 0.6)
 	# Landing damage
+	if not is_on_floor():
+		_air_t += delta
 	if is_on_floor():
+		if _fall_speed > 3.0 and _fall_speed <= 8.5 and _air_t > 0.15:
+			_land_t = LAND_TIME
+			_land_depth = clampf((_fall_speed - 3.0) / 4.5, 0.25, 1.0)
+			Sfx.play3d("step_" + _surface_below(), global_position, -6.0 + _land_depth * 4.0)
+		_air_t = 0.0
 		if _fall_speed > 8.5:
 			var dmg := (_fall_speed - 8.5) * 9.0
 			var leg := "leg_l" if randf() < 0.5 else "leg_r"
@@ -732,12 +749,20 @@ func _animate(delta: float) -> void:
 				mode = "limp" if limp else "run"
 			elif move_speed > 0.15:
 				mode = "limp" if limp else "walk"
+	if _land_t > 0.0:
+		_land_t = maxf(0.0, _land_t - delta)
+		if state != S.CRAWL and state != S.POSED:
+			mode = "land"
+	elif state in [S.IDLE, S.WANDER, S.FLEE, S.ATTACK, S.SEEK, S.ASSIST, S.HELP, S.COWER] and not is_on_floor() and _fall_speed > 2.5:
+		mode = "fall"
 	var stride := 1.5 if mode == "run" else 1.1
 	if mode == "crawl":
 		stride = 0.5
 	var prev := phase
 	if mode == "punch":
 		phase = _punch_t / 0.45 * PI
+	elif mode == "land":
+		phase = 1.0 - _land_t / LAND_TIME
 	else:
 		phase += delta * move_speed / stride * PI
 		if mode in ["walk", "run", "limp"] and int(prev / PI) != int(phase / PI):
@@ -747,7 +772,7 @@ func _animate(delta: float) -> void:
 	var inj := {"leg_l": health.fractured["leg_l"], "leg_r": health.fractured["leg_r"], "arm_l": health.fractured["arm_l"], "arm_r": health.fractured["arm_r"]}
 	var breath := 1.7 + fear * 0.035 + (move_speed * 0.4) + health.pain * 0.02
 	breath = maxf(breath, health.patient.rr / 60.0 * TAU * 0.9)
-	rig.animate(mode, phase, move_speed, inj, anim_t, breath, delta)
+	rig.animate(mode, phase, _land_depth if mode == "land" else move_speed, inj, anim_t, breath, delta)
 	# Expression
 	var e := "neutral"
 	if _treated_t > 0.0:
@@ -873,6 +898,19 @@ func on_external_hit(bone: String, vel: Vector3, energy: float, _from: Vector3) 
 			say("pain_big" if dmg > 20.0 else "pain_small")
 		if health.dead and state != S.DEAD:
 			_die()
+
+## The legs stop working while standing or walking: the body crumples and falls instead of
+## switching to crawling in one frame. After it settles the NPC gets up into a crawl.
+var collapses := 0
+
+func _collapse() -> void:
+	collapses += 1
+	var fwd := -global_basis.z
+	fwd.y = 0.0
+	var push := fwd.normalized() * clampf(Vector2(velocity.x, velocity.z).length() * 0.5, 0.2, 2.5) if fwd.length() > 0.01 else Vector3.ZERO
+	if health.is_conscious() and fear > 5.0:
+		say("leg", true)
+	go_ragdoll(push + Vector3(0, 0.0, 0), "pelvis", Vector3.INF)
 
 ## Ragdoll limb hit something hard (fall, wall, floor).
 func on_ragdoll_impact(part: RagdollPart, dv: float) -> void:
@@ -1724,6 +1762,8 @@ func _rig_med() -> Dictionary:
 	var p := health.patient
 	var d := {}
 	d["func"] = {"arm_l": p.arm_function("l"), "arm_r": p.arm_function("r"), "leg_l": p.weight_bearing("l"), "leg_r": p.weight_bearing("r")}
+	d["paralysed"] = {"arm_l": p.arm_function("l") < 0.15, "arm_r": p.arm_function("r") < 0.15,
+		"leg_l": (p.motor("leg_l_u") + p.motor("leg_l_l")) * 0.5 < 0.15, "leg_r": (p.motor("leg_r_u") + p.motor("leg_r_l")) * 0.5 < 0.15}
 	d["rom"] = {"head": p.joint_rom("neck"), "spine": p.joint_rom("lumbar"), "upper_arm_l": p.joint_rom("shoulder_l"), "upper_arm_r": p.joint_rom("shoulder_r"),
 		"lower_arm_l": p.joint_rom("elbow_l"), "lower_arm_r": p.joint_rom("elbow_r"), "thigh_l": p.joint_rom("hip_l"), "thigh_r": p.joint_rom("hip_r"),
 		"shin_l": p.joint_rom("knee_l"), "shin_r": p.joint_rom("knee_r")}

@@ -1,9 +1,9 @@
 ; Impact Lab Windows installer (NSIS 3). Build on any OS:
-;   makensis -DVERSION=0.6.0 -DSRC=<folder with ImpactLab.exe, ImpactLab.console.exe, README-WINDOWS.txt> -DOUT=<setup.exe> tools/installer.nsi
+;   makensis -DVERSION=0.7.0 -DSRC=<folder with ImpactLab.exe, ImpactLab.console.exe, README-WINDOWS.txt> -DOUT=<setup.exe> tools/installer.nsi
 ; Per-user install (no administrator prompt). Saves in %APPDATA%\Godot\app_userdata\Impact Lab are NOT removed on uninstall.
 Unicode true
 !ifndef VERSION
-  !define VERSION "0.6.0"
+  !define VERSION "0.7.0"
 !endif
 !ifndef SRC
   !define SRC "build\windows"

@@ -120,6 +120,25 @@ func _open_ui(what: String) -> void:
 			pp.oxygen_flow = 10.0
 			pp.iv_active = true
 			pp._dirty_visual = true
+		"gait":
+			# gait:<mode>,<mode>... shows each mode frozen at a few phases, side by side (for review)
+			await get_tree().create_timer(0.8).timeout
+			var pl4: Node3D = Game.player
+			var modes: PackedStringArray = (parts[1] if parts.size() > 1 else "walk,run,fall,land").split(",")
+			var x0 := -float(modes.size() - 1) * 0.6
+			for mi in modes.size():
+				for ph in [0.0, 0.25, 0.5, 0.75]:
+					if modes[mi] in ["fall", "land"] and ph > 0.0 and ph != 0.5:
+						continue
+					var pos4 := pl4.global_position + Vector3(x0 + mi * 1.2, 0, -2.6 - float(ph) * 3.0)
+					var n4 := Game.spawn("npc_neutral", Transform3D(Basis(Vector3.UP, -PI * 0.5), pos4), false) as Npc
+					if n4 == null:
+						continue
+					n4.set_physics_process(false)
+					n4.set_process(false)
+					var cyc := float(ph) * TAU if modes[mi] in ["walk", "run"] else (float(ph) * 2.0 if modes[mi] == "land" else 0.4)
+					n4.rig.animate(modes[mi], cyc, 0.8 if modes[mi] == "land" else 3.0, {}, 0.4, 1.0, 1.0)
+					n4.rig.animate(modes[mi], cyc, 0.8 if modes[mi] == "land" else 3.0, {}, 0.4, 1.0, 1.0)
 		"wounds":
 			var pl3: Node3D = Game.player
 			var n3 := Game.spawn("mannequin_standing", Transform3D(Basis(Vector3.UP, PI), pl3.global_position + Vector3(0, 0, -1.6)), false) as Npc

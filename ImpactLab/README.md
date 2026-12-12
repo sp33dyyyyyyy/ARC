@@ -2,7 +2,7 @@
 
 An offline 3D physics, anatomy and medical sandbox set in **Concrete Works**, a large brutalist concrete complex. Spawn NPCs, test dummies, weapons, medical items, physics props and building blocks, then experiment with ragdolls, gravity, slow motion and injuries.
 
-- Version **0.6.0**, engine Godot 4.7.2, Mobile renderer (Vulkan), Jolt physics. **Windows 10/11 64-bit is the main target** (installer or portable zip). The project still contains the Quest 3 VR layer (now with a virtual belt, see below) and a phone preset, but **no new Quest or phone APK was built for 0.6.0**; the Quest APK in `out/quest/` is the 0.5.0 build.
+- Version **0.7.0**, engine Godot 4.7.2, Mobile renderer (Vulkan), Jolt physics. **Windows 10/11 64-bit is the main target** (installer or portable zip). The project still contains the Quest 3 VR layer (now with a virtual belt, see below) and a phone preset, but **no new Quest or phone APK was built for 0.6.0**; the Quest APK in `out/quest/` is the 0.5.0 build.
 - Build instructions: `docs/BUILD_WINDOWS.md` (PC), `docs/BUILD_QUEST.md`, `docs/BUILD_ANDROID.md`. Change history: `CHANGELOG.md`. What was tested (and what was not): `docs/TEST_RESULTS.md`. Third-party assets: `ASSET_LICENCES.md`.
 
 ## Quest 3 (standalone VR) — 0.5.0
@@ -13,6 +13,11 @@ An offline 3D physics, anatomy and medical sandbox set in **Concrete Works**, a 
 - **Right hand:** trigger = use / fire, grip = grab, A = jump, B = interact, stick = turn (snap or smooth) and item switch, stick click = crouch. **Left hand:** stick = walk (follows your head), trigger = aim, X = reload, Y = spawn menu, menu button = pause, stick click = sprint, **hold the left grip** for the second layer (A reset object, B undo, X cycle tool, Y pause simulation). Left-handed mode swaps hands.
 - Your ray (shots, grab, interact, tools, placement) comes from the controller. You can walk around the real room (walls stop you). Menus float on a panel in front of you, operated with a laser; the HUD is a small panel above the left controller and pops out for medical readings.
 - Comfort options (Settings → VR): snap / smooth turn, vignette, walk direction, foveation, refresh rate. First start applies the **Quest** graphics preset (no real-time shadows, 2 lights, MSAA 2×, reduced character / ragdoll / debris limits). These values are estimates, not measurements.
+
+## New in 0.7.0: walking, running, falling, paralysis
+- **Gait:** walking and running now use joint curves (hip, knee, pelvis rotation, counter-swinging arms, forward lean when running, hips bobbing); the knee never bends backwards. No foot bones or IK, so feet can slide a little.
+- **Falling:** characters throw their arms out in the air and absorb small landings with bent knees; big falls still injure and ragdoll them.
+- **Paralysis:** spinal cord injuries now have a level. Neck = tetraplegia (arms and legs), chest = paraplegia (legs, trunk), lower back = legs. A paralysed leg cannot bear weight; the person collapses, then drags themselves along by their arms (or lies still if the arms are paralysed too). The medical chart's overview lists everything disabled and why (cord level, a named nerve, a cut tendon, fracture, dislocation).
 
 ## New in 0.6.0: items, sound, blood, bones, ragdolls
 Open the spawn menu (**Tab**) → *Weapons*, *Tools* or *Props*, spawn / equip, then number keys or the mouse wheel switch between hotbar slots (up to 8).
