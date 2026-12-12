@@ -4,6 +4,8 @@
 
 Impact Lab 0.5.0 runs the same sandbox in VR: Concrete Works, the medical wing, ragdolls, fractures, the physics tools, all in first person with tracked hands. It is one Godot project: the same code also builds the Windows and phone versions, which are unchanged.
 
+The repository holds the APK as two parts in `out/quest/` (it is 127.8 MB); join them with `cat ImpactLab-Quest3.apk.part00 ImpactLab-Quest3.apk.part01 > ImpactLab-Quest3.apk` (Windows: `copy /b part00 + part01 ImpactLab-Quest3.apk`) and check the SHA-256 in `out/quest/README.txt`.
+
 ## What you need on the Quest
 1. A Quest 3 (also declared for Quest 2, Quest Pro and Quest 3S; those are untested too).
 2. **Developer mode** on: create a (free) developer organisation at developer.oculus.com, then in the Meta Horizon phone app → Devices → Headset settings → Developer mode → on.
