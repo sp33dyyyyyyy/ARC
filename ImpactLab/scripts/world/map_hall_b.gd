@@ -41,6 +41,12 @@ static func _shell(b: MapBuilder, f: Facility) -> void:
 		[{"from": 35.0, "to": 38.5, "bottom": 0.0, "top": 3.2, "kind": "door"}, {"from": 45.0, "to": 48.0, "bottom": 0.0, "top": 3.2, "kind": "door"},
 		 {"from": 39.5, "to": 44.0, "bottom": 6.0, "top": 9.0, "kind": "window"}, {"from": 50.0, "to": 58.0, "bottom": 6.0, "top": 9.0, "kind": "window"}])
 	f.door(Vector3(0, 1.8, 62.0), Vector3(5.2, 3.6, 0.25), "slide", 0.0)
+	# the south door used to open onto nothing (a walk straight out of it fell out of the world):
+	# a small walled service yard now lies behind it
+	b.slab(-9.0, 62.8, 9.0, 71.0, 0.0, 0.6, "paving")
+	b.wall(false, -9.0, 62.8, 71.2, 0.0, 3.5, 0.5, "wall_dark", [], {"dirt": 0.3})
+	b.wall(false, 9.0, 62.8, 71.2, 0.0, 3.5, 0.5, "wall_dark", [], {"dirt": 0.3})
+	b.wall(true, 71.0, -9.25, 9.25, 0.0, 3.5, 0.5, "wall_dark", [], {"dirt": 0.3})
 	# structural columns down both sides + roof beams
 	for z in [36.0, 46.0, 56.0]:
 		for sx in [-1.0, 1.0]:

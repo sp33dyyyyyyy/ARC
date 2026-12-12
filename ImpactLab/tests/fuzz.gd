@@ -23,7 +23,7 @@ func _go() -> void:
 		await get_tree().physics_frame
 	var pl: PlayerController = Game.player
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 12345
+	rng.seed = int(DevTools.arg("seed", "12345"))
 	var only: String = DevTools.arg("only")
 	for name in STARTS:
 		if only != "" and name != only:
@@ -68,7 +68,7 @@ func _go() -> void:
 				idle = 0.0
 			last = pl.global_position
 			min_y = minf(min_y, pl.global_position.y)
-			if DevTools.arg("trace") != "" and pl.global_position.y < -5.0 and pl.global_position.y > -9.5 and int(t * 60.0) % 3 == 0:
+			if DevTools.arg("trace") != "" and pl.global_position.y < -0.3 and pl.global_position.y > -9.5 and int(t * 60.0) % 3 == 0:
 				print("TEST   trace t=%.2f pos=%s floor=%s" % [t, str(pl.global_position), pl.is_on_floor()])
 			if pl.global_position.y < -8.0 and last_report < t - 1.0 and name != "sublevel_R1":
 				last_report = t

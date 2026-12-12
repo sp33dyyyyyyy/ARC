@@ -1,6 +1,6 @@
 # Building the Impact Lab APK (Godot 4.7 on Windows)
 
-> Version 0.3.0 (`version/code=3`). To install over an existing build the package (`com.evan.impactlab`) and the signing key must match. `signing/debug.keystore` is the debug key the earlier APKs were signed with. Godot's export reads its debug keystore from Editor Settings → Export → Android → *Debug Keystore* (it does not read the preset), so point that setting at `signing/debug.keystore` (user `androiddebugkey`, password `android`) to keep the same signature; switching keys later means everyone must uninstall first. The exports exclude `docs/`, `tests/`, `tools/`, `signing/` and `*.md` from the APK.
+> Version 0.4.0 (`version/code=4`). The same project also exports a Windows build: see `docs/BUILD_WINDOWS.md`. To install over an existing build the package (`com.evan.impactlab`) and the signing key must match. `signing/debug.keystore` is the debug key the earlier APKs were signed with. Godot's export reads its debug keystore from Editor Settings → Export → Android → *Debug Keystore* (it does not read the preset), so point that setting at `signing/debug.keystore` (user `androiddebugkey`, password `android`) to keep the same signature; switching keys later means everyone must uninstall first. The exports exclude `docs/`, `tests/`, `tools/`, `signing/` and `*.md` from the APK.
 
 The project is ready to export. You only need the Android tools once.
 

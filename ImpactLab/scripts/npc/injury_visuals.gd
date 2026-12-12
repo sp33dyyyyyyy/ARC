@@ -54,7 +54,7 @@ func update(delta: float, patient: Patient) -> void:
 	rebuild(patient)
 
 func _settings_stamp() -> int:
-	return hash([snappedf(float(Settings.g("injury_detail", 1.0)), 0.05), bool(Settings.g("show_wounds", true)), snappedf(float(Settings.g("blood_amount", 1.0)), 0.1)])
+	return hash([snappedf(float(Settings.g("injury_detail", 1.0)), 0.05), bool(Settings.g("show_wounds", true)), bool(Settings.g("visual_injuries", true)), snappedf(float(Settings.g("blood_amount", 1.0)), 0.1)])
 
 func clear() -> void:
 	for n in _nodes:
@@ -69,7 +69,10 @@ func rebuild(p: Patient) -> void:
 	var detail := clampf(float(Settings.g("injury_detail", 1.0)), 0.0, 1.0)
 	var show_wounds := bool(Settings.g("show_wounds", true))
 	var blood := float(Settings.g("blood_amount", 1.0)) > 0.05
+	var skin_fx := bool(Settings.g("visual_injuries", true))  # bruises, swelling, dressings, casts and splints
 	for region in GEO:
+		if not skin_fx:
+			break
 		var g: Array = GEO[region]
 		# bruising and swelling
 		var br := float(p.bruise.get(region, 0.0)) * detail

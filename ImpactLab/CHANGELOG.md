@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.4.0 — Medical Sandbox: Advanced Physics & PC Update
+
+Continues 0.3.0: nothing was removed. Saves from 0.2.0 and 0.3.0 still load (fractures migrate to the new per-bone model). The Android build is kept (versionCode 4).
+
+### Fractures
+- New `BoneMech`: per-bone properties (strength, toughness, size, healing rate) and five fracture types: partial, complete, spiral, compression, comminuted. Type is chosen from the force, the bone and the bone's condition; it can also be set directly (scenarios, tools).
+- New `BoneGeo`: each fracture is built as real fragment geometry (wedges, spiral ends, butterfly pieces, crushed vertebra). Fragments are displaced and angled independently inside anatomical limits, and the limb shows a visible deformity (`NpcRig.set_deform`) until reduced. Fracture progression: inflammatory, soft callus, hard callus, remodelling.
+- Persistence: fractures survive until healed or the patient is reset, and are part of the save file (older saves migrate).
+- Settings → Medical: fracture system, fragility, displacement, fragment count, open fractures, visible deformity, X-ray highlight, fragment budget.
+- X-ray view highlights fractures and lists type, location and displacement; clinical view shows the pieces.
+- New tools: *Examine fracture*, *Cast* / *Remove cast* (plaster sleeve on the limb, holds a reduced fracture). New scenarios: fracture showcase room and presets (partial forearm, spiral tibia, comminuted femur, spinal compression, multi-fracture set).
+
+### Character physics
+- New `RagdollGuard`: anatomical joint limits on every ragdoll joint (soft torques, knees/elbows one-way, cones for head, spine, shoulder, hip), anti-explosion clamps, floor-escape recovery (rebuilds a broken body from the rig pose), sleeping when still, waking on hit or grab.
+- Joints far past their limit get a progressively stronger correction.
+- Part mass follows the patient's weight; limbs now collide with the body and each other (excluding joint neighbours and start-pose overlaps); continuous collision on fast parts (all parts at physics accuracy 2+).
+- Ragdoll limit (oldest unconscious / dummy ragdolls sleep first). Better standing ⇄ ragdoll ⇄ get-up transitions. Fixed hinge limits (sign and start-pose offset).
+- Physics accuracy setting: 30 / 60 / 90 / 120 Hz and collision quality.
+
+### Windows PC build
+- Windows 10/11 64-bit export preset (`ImpactLab.exe`, embedded data, plus `ImpactLab.console.exe` that shows a log). S3TC/BC textures.
+- Controls: WASD, mouse look, LMB primary, RMB secondary, E interact, F grab/release, Q tool select, R reset object, Space jump, Shift sprint, Tab spawn menu, Esc pause, N frame step, F3 overlay, F11 fullscreen. Full key rebinding page, adjustable sensitivity, reset-to-default.
+- Window mode (windowed / fullscreen / borderless), resolution, VSync, FPS limit 30/60/120/144/unlimited. MSAA 4×, render scale up to 1.5× (2.0 internal clamp).
+- Optional Xbox and PlayStation controller support with matching button labels; touch UI is drawn only on touch devices.
+- Graphics presets Low / Medium / High / **Ultra** + individual settings (shadows, AA, textures, particles, physics accuracy, fragment / character / ragdoll limits, visual injuries, dynamic resolution). Hardware detection (GPU name, CPU threads, RAM) picks a preset on first start and offers *Apply recommended settings* afterwards.
+
+### Tools
+- Pause and **frame-by-frame stepping** (`N` / button): exactly one physics tick per press. R reset for the held / selected / aimed object (characters are healed and returned to spawn). F grab/release, Q tool cycling. *Heal and reset characters* button; ragdoll and fragment limit sliders in the Environment panel.
+- **Developer overlay (F3):** FPS current / average / 1 % low, frame time, main-thread script+physics time, GPU time (when the driver reports it), RAM, physics bodies and contacts, characters, ragdolls, bone fragments, physics step time, draw calls, nodes, orphans, frame graph.
+
+### Performance and stability
+- Pooled debris (no allocation when glass or crates break); idle doors sleep; ~130 idle medical props no longer process every frame; light culling refreshes only when needed; dynamic resolution supports unlimited FPS and super-sampling.
+- **Fixed a leak:** barrels, chairs and tables built a throw-away procedural model each time and orphaned it (about 150 orphan nodes after each reset, +12 MB per 10 spawn/reset cycles). Now 0 orphans and +0.2 MB per 10 cycles.
+- Fixed an error when breaking glass after the debris pool had been trimmed.
+- Hall B's south door opened onto empty space and a player could walk out of the world; it now leads to a small walled service yard.
+- Visual injury effects setting now switches bruising / swelling / dressings / casts off.
+
+### Tests added
+`fracture` (71 checks), `ragdoll` (22), `pc` (50), `soak` (11), plus new checks in `settings`. See `docs/TEST_RESULTS.md`.
+
 ## 0.3.0 — Update 02: Anatomy & Medical Simulation
 
 Continues 0.2.0: map, movement, weapons, touch controls, sandbox tools and menus are kept. Saves from 0.2.0 still load (NPC health migrates to the patient model).

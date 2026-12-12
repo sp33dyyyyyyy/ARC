@@ -81,19 +81,23 @@ func _apply_limits() -> void:
 		var lims := [lim[0], lim[1], lim[2]]
 		var tq := Vector3.ZERO
 		var hit := false
+		var worst := 0.0
 		for i in 3:
 			var l: Vector2 = lims[i]
 			var over: float = ang[i] - clampf(ang[i], l.x, l.y)
 			if absf(over) > 0.03:
 				hit = true
+				worst = maxf(worst, absf(over))
 				tq -= (axes[i] as Vector3) * over
 		if not hit:
 			continue
 		limit_hits += 1
-		var k := 40.0 * c.mass
+		# a joint far past its limit (violent throw) gets a progressively stronger correction
+		var boost := 1.0 + clampf((worst - 0.5) * 4.0, 0.0, 3.0)
+		var k := 40.0 * c.mass * boost
 		var relw := c.angular_velocity - pr.angular_velocity
-		var t := tq * k - relw * (2.5 * c.mass)
-		var cap := 90.0 * c.mass
+		var t := tq * k - relw * (2.5 * c.mass * boost)
+		var cap := 90.0 * c.mass * boost
 		if t.length() > cap:
 			t = t.normalized() * cap
 		c.apply_torque(t)

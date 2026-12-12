@@ -151,7 +151,11 @@ func _go() -> void:
 	var got: Array = []
 	var cb := func(r): got.append(r)
 	Game.reading.connect(cb)
-	check("equipment aimed at patient", pl.aimed_npc(2.8) == tgt, str(pl.aimed_npc(2.8)))
+	for _w in 90:
+		if pl.aimed_npc(2.8) == tgt:
+			break
+		await get_tree().physics_frame
+	check("equipment aimed at patient", pl.aimed_npc(2.8) == tgt, "%s aim_target=%s dist=%s tgt_pos=%s player=%s look=%s" % [str(pl.aimed_npc(2.8)), str(pl.aim_target), str(pl.aim_dist), str(tgt.global_position), str(pl.global_position), str(pl.cam_forward())])
 	pl.press("attack", true)
 	await frames(3)
 	pl.press("attack", false)

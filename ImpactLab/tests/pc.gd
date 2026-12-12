@@ -182,6 +182,23 @@ func _go() -> void:
 	await frames(5)
 	check("overlay hides again", not ov.visible)
 
+	# ---------------- visual injury effects setting
+	var vn := Game.spawn("npc_neutral", Transform3D(Basis.IDENTITY, base + Vector3(-7, 0.1, 6)), false) as Npc
+	await frames(10)
+	var vp: Patient = vn.health.patient
+	vp.bruise["arm_l_f"] = 0.8
+	vp.swell["arm_l_f"] = 0.6
+	vp.cast["arm_l_f"] = true
+	Settings.data["visual_injuries"] = true
+	vn.inj.rebuild(vp)
+	var on_nodes: int = vn.inj._nodes.size()
+	Settings.data["visual_injuries"] = false
+	vn.inj.rebuild(vp)
+	var off_nodes: int = vn.inj._nodes.size()
+	Settings.data["visual_injuries"] = true
+	check("visual injury effects draw bruise / swelling / cast meshes", on_nodes > 0, str(on_nodes))
+	check("turning visual injury effects off removes them", off_nodes < on_nodes, "%d -> %d" % [on_nodes, off_nodes])
+
 	# ---------------- HUD on desktop
 	check("touch controls are hidden without a touch screen", not Game.hud.touch_ui() or DisplayServer.is_touchscreen_available())
 	Settings.data["touch_ui"] = 1

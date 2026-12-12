@@ -1,9 +1,9 @@
-# Impact Lab — Concrete Sandbox (Godot 4, Android)
+# Impact Lab — Concrete Sandbox (Godot 4, Windows PC and Android)
 
-An offline 3D physics and damage sandbox set in **Concrete Works**, a large brutalist concrete complex. Spawn NPCs, test dummies, weapons, medical items, physics props and building blocks, then experiment with ragdolls, gravity, slow motion and injuries.
+An offline 3D physics, anatomy and medical sandbox set in **Concrete Works**, a large brutalist concrete complex. Spawn NPCs, test dummies, weapons, medical items, physics props and building blocks, then experiment with ragdolls, gravity, slow motion and injuries.
 
-- Version **0.3.0** (versionCode 3), package `com.evan.impactlab`, engine Godot 4.7.2, Mobile renderer, Jolt physics.
-- Build instructions: `docs/BUILD_ANDROID.md`. Change history: `CHANGELOG.md`. What was tested (and what was not): `docs/TEST_RESULTS.md`. Third-party assets: `ASSET_LICENCES.md`.
+- Version **0.4.0** (Android versionCode 4), package `com.evan.impactlab`, engine Godot 4.7.2, Mobile renderer (Vulkan), Jolt physics. Ships as a **Windows 10/11 64-bit** build and an **Android arm64** APK from the same project.
+- Build instructions: `docs/BUILD_WINDOWS.md`, `docs/BUILD_ANDROID.md`. Change history: `CHANGELOG.md`. What was tested (and what was not): `docs/TEST_RESULTS.md`. Third-party assets: `ASSET_LICENCES.md`.
 
 ## The map: Concrete Works
 All geometry is built from code by `MapBuilder` (about 3,200 boxes merged into ~400 meshes and 28 collision bodies, built in roughly 0.3 s). Collision is the exact set of boxes that is drawn, plus invisible smooth ramp hulls on stairs so the player glides up them.
@@ -20,6 +20,64 @@ All geometry is built from code by `MapBuilder` (about 3,200 boxes merged into ~
 | **Medical Wing** | South of the range, east of Hall B: ambulance bay, emergency department, exam rooms, radiology, theatre, rehab, ward, anatomy lab, observation rooms. |
 
 Also: breakable glass windows and skylights, industrial doors (interact to open), metal railings, ~86 industrial lights with a ceiling-lamp, wall-lamp and floodlight mix, overcast HDRI sky, time of day, and per-zone ambience (outdoor wind, indoor hum with reverb).
+
+## Update 03: Advanced physics & PC (0.4.0)
+> **Fictional game simulation.** Not medical advice or training.
+
+**Windows install.** Unzip `ImpactLab-0.4.0-windows-x64.zip` anywhere and run `ImpactLab.exe` (single file, the game data is embedded; no installer, no emulator). `ImpactLab.console.exe` is the same game with a console window that prints the log, useful if something does not start. Saves and settings live in `%APPDATA%\Godot\app_userdata\Impact Lab\`. Needs a Vulkan-capable GPU driver. On its first start the game reads the GPU name, CPU threads and RAM and applies a matching graphics preset once (Settings → Graphics shows what was detected; *Apply recommended settings* re-applies it, and every value can be changed individually).
+
+**Fractures** (`BoneMech`, `BoneGeo`): every bone has its own strength, toughness, size and healing rate. Five fracture types: **partial** (crack, bone still carries load), **complete** (clean break), **spiral** (twisting break), **compression** (vertebrae and short bones crushing) and **comminuted** (several fragments). Fragments are real pieces that are displaced and angled; the limb shows a visible deformity until the fracture is reduced. A fracture persists, and progresses through inflammation, soft callus, hard callus and remodelling, until it heals or the patient is reset. Settings → Medical: fracture system on/off, fragility, displacement, fragment count, open fractures, visible deformity, X-ray highlight, fragment budget. **X-ray view** highlights fractures with markers and a classification list (bone, type, displacement, location). Tools: **Examine fracture** (Diagnose tab: classification, displacement, visible deformity, crepitus), **Splint**, **Cast** and **Remove cast** (Treat tab; a cast holds a reduced fracture and draws a plaster sleeve), reduction, surgery, healing (time acceleration) and *Heal and reset characters* (Environment panel). Medical scenarios added: *Fracture types* showcase room, plus presets partial forearm, spiral tibia, comminuted femur, compression of the spine, and a multi-fracture set.
+
+**Character physics** (`RagdollGuard`): ragdolls follow anatomical joint limits (soft torques from `AnatomyDB.BONE_LIMITS`: knees and elbows bend one way, the head and spine have cones), part mass follows the patient's weight, arms and legs collide with the body and each other, ragdolls fall asleep when still and wake on a hit or grab, a safety layer clamps runaway speeds and rebuilds or lifts a body that has fallen through the floor, and an oldest-first **ragdoll limit** keeps many bodies cheap. Standing ⇄ ragdoll ⇄ get-up transitions keep momentum. Physics accuracy (Settings → Graphics) selects 30/60/90/120 Hz and continuous collision.
+
+**Sandbox tools:** gravity, slow motion, **pause and frame-by-frame stepping** (`N`, or the *Pause / step one frame* button: one physics tick per press), **R** resets the held / selected / aimed object (a character is healed and stood up at its spawn point), **F** grab and release, **Q** cycles tools, character spawning, object manipulation, six saved sandbox slots (older saves still load).
+
+**Developer overlay (F3):** FPS (current, average, 1 % low), frame time, main-thread script + physics time ("CPU main"), GPU render time *when the driver reports it*, process RAM, active physics bodies and contacts, characters, ragdolls, bone fragments (total / moving), physics step time, draw calls, node count, render scale. A frame-time graph is drawn under the numbers. Note: "CPU main" is the main thread's script+physics time, not an operating-system CPU percentage.
+
+**Performance work:** pooled debris (no allocation when glass or crates break, 40 bodies pre-built at start), idle doors and ~130 idle medical props no longer run per-frame scripts, light culling refreshes only when the player moves, ragdoll sleeping and limit, fragment and character caps, dynamic resolution (now up to 2× supersample and unlimited-FPS aware), fixed a leak that left ~150 orphan nodes after every reset.
+
+### Controls (PC)
+Click the window to capture the mouse. Every key below can be changed in **Settings → Controls** (click a binding, press the new key; `Esc` cancels; a key already in use is taken from its old action). *Reset key bindings* restores these.
+
+| Input | Action |
+|---|---|
+| `W A S D` | Move |
+| Mouse | Look (sensitivity and invert in Settings) |
+| Left mouse | Primary action (use / fire / place / punch) |
+| Right mouse | Secondary action (aim / alternate) |
+| `E` | Interact (open the medical chart, doors, devices) |
+| `F` | Grab / release (physics tool) |
+| `Q` | Select tool (cycles the tools) |
+| `R` | Reset the held, selected or aimed object |
+| `Space` / `Shift` / `C` or `Ctrl` | Jump / sprint / crouch |
+| `Tab` | Spawn / sandbox menu |
+| `Esc` | Pause menu |
+| `B` | Reload |
+| `P` | Freeze / unfreeze the simulation |
+| `N` | Step one physics frame (pauses first) |
+| `U` | Undo spawn / removal |
+| `Z` / `X`, `1`–`9`, wheel | Previous / next item, hotbar, item or push-pull |
+| `,` / `.` | Rotate the placement ghost |
+| `V` | First / third person |
+| `F3` | Developer overlay |
+| `F11` | Fullscreen toggle |
+
+**Xbox / PlayStation controllers** (optional): left stick move, right stick look, RT/R2 primary, LT/L2 secondary, A/Cross jump, B/Circle crouch, X/Square reload, Y/Triangle interact, R3 grab, D-pad right tool, D-pad left reset object, D-pad up freeze, D-pad down undo, LB/RB (L1/R1) previous/next item, L3 sprint, Start pause, Back/Select menu, Share/Misc frame step. Button names in the help text follow the controller style setting (Xbox / PlayStation). Touch controls are drawn only on touch devices (or when forced on in Settings → Controls); the PC build needs none of them.
+
+### Graphics settings
+Presets **Low / Medium / High / Ultra** (+ *Custom* once anything is changed) and every value individually: window mode (windowed / fullscreen / borderless), resolution, VSync, FPS limit (30 / 60 / 120 / 144 / unlimited), render resolution (0.4–1.5×), dynamic resolution, shadow quality, anti-aliasing (off / FXAA / MSAA 2× / MSAA 4×), texture quality, particle density, physics accuracy, visual injury effects, and limits for characters, ragdolls, bone fragments, lights, decals and debris. First start detects the GPU, core count and RAM and applies a recommended preset once (a rough guess from the adapter name, not a benchmark: an unrecognised or software GPU gets *Low*).
+
+### Estimated PC requirements
+> **These are estimates, not measured results.** The game could only be run in this project's build container (4 shared Xeon cores at 2.1 GHz, software Vulkan, no GPU). It has not been run on a physical Windows PC, so no frame rate on real hardware is claimed. The numbers below come from how much work the game does per frame in that container (see `docs/TEST_RESULTS.md`) and from typical Godot Vulkan requirements.
+
+| | Minimum (aim: Low preset, 30 FPS) | Recommended (aim: High preset, 60 FPS) |
+|---|---|---|
+| OS | Windows 10 64-bit | Windows 10 / 11 64-bit |
+| CPU | 4 cores, about 2.5 GHz | 6 cores, about 3.5 GHz or faster |
+| RAM | 4 GB | 8 GB |
+| GPU | Vulkan 1.0 capable (for example an Intel UHD 620 class integrated GPU) | Dedicated GPU of the GTX 1650 / RX 580 class or better |
+| Disk | 500 MB | 500 MB |
+Process memory measured headless in the container: about 226 MB of script/engine memory after loading the map and repeated spawn/reset cycles; GPU memory use was not measurable there.
 
 ## Update 02: Anatomy & medical simulation (0.3.0)
 > **Fictional game simulation.** Vitals, injuries, diagnoses and treatments are simplified for play. It is not medical advice and not medical training.
@@ -44,7 +102,7 @@ Also: breakable glass windows and skylights, industrial doors (interact to open)
 
 ## Controls
 
-### Touch
+### Touch (Android)
 Multi-touch with a separate record per finger.
 - **Left:** floating (or fixed) joystick. Push the stick to its edge to auto-sprint (can be turned off); a sprint button is also provided.
 - **Right:** drag anywhere on the free area to look. Buttons: **fire**, **aim**, **reload**, **jump**, **crouch**, and a context **interact** button that appears only when there is something to interact with. Reload only appears with a weapon that can reload.
@@ -55,10 +113,10 @@ Multi-touch with a separate record per finger.
 - **Layout editor** (Settings → Controls → *Edit button layout*; *Reset layout* restores defaults): drag any button, change its size, reset to default. Opacity, joystick size, button scale and the sensitivity sliders are in Settings → Controls.
 
 ### Keyboard and mouse
-Click the game to capture the mouse. `W A S D` move, mouse look, left click or `F` fire, right click or `G` aim, `R` reload, `Space` jump, `C` / `Ctrl` crouch, `Shift` sprint, `E` interact, `V` camera, `Tab` sandbox menu, `Esc` pause, `P` freeze, `U` undo (spawn/removal), `Z` / `X` previous/next item, `1`–`9` hotbar, mouse wheel switches item (or pushes/pulls a held object), `Q` / `T` rotate while placing.
+See the PC controls table above (every key is rebindable in Settings → Controls).
 
-### Bluetooth controller
-Left stick move, right stick look, RT fire, LT aim, A jump, B crouch, X reload, Y interact, LB/RB previous/next item, L3 sprint, D-pad up freeze, D-pad down undo, Back camera, Start menu. Dead zone and vibration are in Settings → Controls.
+### Controller (Bluetooth on Android, USB / Bluetooth on PC)
+Left stick move, right stick look, RT primary, LT secondary, A jump, B crouch, X reload, Y interact, R3 grab, D-pad right tool, D-pad left reset object, D-pad up freeze, D-pad down undo, LB/RB previous/next item, L3 sprint, Start pause, Back menu, Guide camera. Dead zone and vibration are in Settings → Controls.
 
 ## Gameplay systems
 - **Player:** acceleration and momentum, camera-relative movement, sprint, smooth crouch, jump with coyote time and jump buffering, real step-up on stairs, slope handling, head bob (adjustable), footsteps that depend on the surface, real-time speed even during slow motion.
@@ -84,28 +142,28 @@ Spawning opens a **placement preview**: a ghost of the item snaps to the surface
 **Saved setups:** six slots with save, load and delete. v1 saves migrate automatically.
 
 ## Settings
-Graphics (preset Low / Medium / High / Custom, render resolution, dynamic resolution, shadows, anti-aliasing, level of detail, textures, particles, debris, decals, NPC and light limits, FPS target 30/60, battery saver, FPS counter), Controls, Gameplay (FOV, ADS zoom, head bob, camera shake, weapon sway, auto-reload, crosshair), Audio (master, effects, weapons, voices, ambient, UI, indoor reverb), Accessibility (blood amount, reduce flashes, screen shake, subtitles, UI scale, high contrast), Sandbox (limits, defaults) and Save management. Everything persists.
+Graphics (preset Low / Medium / High / Ultra / Custom, display mode, resolution, VSync, FPS limit, render resolution, dynamic resolution, shadows, anti-aliasing, level of detail, textures, particles, physics accuracy, visual injuries, limits for characters / ragdolls / fragments / lights / decals / debris, battery saver, FPS counter and the F3 overlay), Controls (key rebinding, controller style, touch layout), Controls, Gameplay (FOV, ADS zoom, head bob, camera shake, weapon sway, auto-reload, crosshair), Audio (master, effects, weapons, voices, ambient, UI, indoor reverb), Accessibility (blood amount, reduce flashes, screen shake, subtitles, UI scale, high contrast), Sandbox (limits, defaults) and Save management. Everything persists.
 
 ## Performance
-Presets set render scale, shadows, AA, LOD bias, particle and debris caps, light budget, physics quality and NPC limit. Further measures: batched map meshes with occluders, frustum and occlusion culling, textures compressed for mobile GPUs (ETC2 in the APK), physics sleeping, pooled decals and debris, tiered NPC animation LOD (distant or off-screen NPCs animate every 2nd/4th frame), dynamic resolution to hold the FPS target, battery saver (30 FPS, reduced resolution, no ambient particles).
+Presets set render scale, shadows, AA, LOD bias, particle and debris caps, light budget, physics quality, fragment and ragdoll caps and the NPC limit. Further measures: batched map meshes with occluders, frustum and occlusion culling, textures compressed for the GPU (ETC2 in the APK, S3TC/BC in the Windows build), physics sleeping, pooled decals and debris, tiered NPC animation LOD (distant or off-screen NPCs animate every 2nd/4th frame), dynamic resolution to hold the FPS target, battery saver (30 FPS, reduced resolution, no ambient particles).
 
 > Frame rates on real phones have **not** been measured. See `docs/TEST_RESULTS.md`.
 
 ## Project layout
 ```
 project.godot            engine settings (Jolt, Mobile renderer, autoloads, input)
-export_presets.cfg       Android preset (arm64, debug-signed)
+export_presets.cfg       Android preset (arm64, debug-signed) and Windows Desktop preset (x86_64, embedded pck)
 scenes/main.tscn         single scene; the rest is built from code
 scripts/main.gd          builds the world, player, UI and ambience; back/pause handling
 scripts/autoload/        Settings, Game (sandbox state, undo, UI-block stack), Sfx, SaveSystem
 scripts/core/            MeshKit, Mats, Layers, Perf, ModelLib
 scripts/world/           Facility, MapBuilder + map_*.gd, glass, industrial doors, range targets
 scripts/items/           ItemDB, Prop, Placement, Rope, Models
-scripts/npc/             Npc, NpcRig, NpcHealth, NpcMind, NpcVoice, InjuryVisuals, RagdollPart, Hitbox
-scripts/medical/         AnatomyDB, Patient, AnatomyView, MedActions, MedItems, MedModels, MedProp, MedScenario, VitalsTrace
+scripts/npc/             Npc, NpcRig, NpcHealth, NpcMind, NpcVoice, InjuryVisuals, RagdollPart, RagdollGuard, Hitbox
+scripts/medical/         AnatomyDB, Patient, BoneMech, BoneGeo, AnatomyView, MedActions, MedItems, MedModels, MedProp, MedScenario, VitalsTrace
 scripts/player/          PlayerController, Viewmodel, PlayerCombat, PlayerTools
 scripts/fx/              BloodSystem, Fx, Debris, AmbientDust
-scripts/ui/              UIKit, Hud, MedPanel, SandboxMenu, EnvPanel, SavesPanel, SettingsPanel, PauseMenu, Thumbs
+scripts/ui/              UIKit, Hud, PerfOverlay, MedPanel, SandboxMenu, EnvPanel, SavesPanel, SettingsPanel, PauseMenu, Thumbs
 scripts/dev/             DevTools (screenshot / test harness; inert unless started with flags)
 assets/                  Poly Haven textures, models, sky; Barlow fonts (see ASSET_LICENCES.md)
 tests/                   headless test scripts (see docs/TEST_RESULTS.md)
@@ -121,6 +179,10 @@ godot --headless --path . -- --test=settings   # persistence, presets, input bin
 godot --headless --path . -- --test=perf       # 150 props + 12 NPCs
 godot --headless --path . -- --test=medical    # patient simulation, treatments, NPC integration
 godot --headless --path . -- --test=anatomy    # inspection views, chart, equipment, scenarios
+godot --headless --path . -- --test=fracture   # bone mechanics, fracture types, casts, X-ray, saves
+godot --headless --path . -- --test=ragdoll    # joint limits, mass, sleeping, safety layer, piles
+godot --headless --path . -- --test=pc         # input actions, frame step, reset, grab, overlay, pooling
+godot --headless --path . -- --test=soak --cycles=10   # repeated spawn / break / reset: leaks and spawn times
 godot --headless --path . -- --test=loadall    # compile every script
 ```
 Screenshots: `godot --path . -- --shot=out.png --pos=0,1.7,20 --yaw=0 --pitch=0 --open=menu` (needs a display or xvfb).
@@ -131,4 +193,4 @@ Screenshots: `godot --path . -- --shot=out.png --pos=0,1.7,20 --yaw=0 --pitch=0 
 - **Map changes:** edit `scripts/world/map_*.gd`; run `--test=walk` and `--test=fuzz` afterwards.
 
 ## Known limits
-See `docs/TEST_RESULTS.md` → *Known issues*. In short: not run on a real device yet, the first-person arms and weapons are blocky procedural models, and the APK is signed with the Android debug key.
+See `docs/TEST_RESULTS.md` → *Known issues*. In short: neither the Windows build nor the APK has been run on real hardware, the first-person arms and weapons are blocky procedural models, the anatomy is procedural low-poly, and the APK is signed with the Android debug key. The Windows exe is not code-signed, so Windows SmartScreen may warn on first start (*More info → Run anyway*).
