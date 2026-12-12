@@ -20,6 +20,7 @@ Continues 0.3.0: nothing was removed. Saves from 0.2.0 and 0.3.0 still load (fra
 - Physics accuracy setting: 30 / 60 / 90 / 120 Hz and collision quality.
 
 ### Windows PC build
+- `ImpactLab-0.4.0-Setup.exe`: per-user installer (Start menu / desktop shortcuts, uninstaller), built from `tools/installer.nsi`; the portable zip is still provided.
 - Windows 10/11 64-bit export preset (`ImpactLab.exe`, embedded data, plus `ImpactLab.console.exe` that shows a log). S3TC/BC textures.
 - Controls: WASD, mouse look, LMB primary, RMB secondary, E interact, F grab/release, Q tool select, R reset object, Space jump, Shift sprint, Tab spawn menu, Esc pause, N frame step, F3 overlay, F11 fullscreen. Full key rebinding page, adjustable sensitivity, reset-to-default.
 - Window mode (windowed / fullscreen / borderless), resolution, VSync, FPS limit 30/60/120/144/unlimited. MSAA 4×, render scale up to 1.5× (2.0 internal clamp).

@@ -50,7 +50,7 @@ Fracture set in the X-ray chart (highlight markers and classification list), Set
 ## Windows build
 - Exported with `godot --headless --export-release "Windows Desktop" build/windows/ImpactLab.exe` using the official 4.7.2 templates. No export warnings.
 - Checked: file starts `MZ`, PE signature present, machine `0x8664` (x86-64), PE32+ optional header, ends with the embedded `GDPC` pack; textures are S3TC/BC variants, no ETC2; `tests/` and `docs/` are not in the pack; the overlay script is. `ImpactLab.console.exe` is produced next to it.
-- Size: `ImpactLab.exe` 175 MB, zipped package 85 MB.
+- Size: `ImpactLab.exe` 175 MB, zipped package 85 MB, installer 68 MB (valid PE, 32-bit NSIS stub; its file list was checked with 7-Zip: game exe, console exe, readme, uninstaller). **The installer was never run**, so shortcuts, the uninstall entry and the per-user install path are untested.
 - **Never run on Windows**: not started, not tested with a controller, fullscreen / borderless / resolution changes unobserved, SmartScreen behaviour unknown (the exe is unsigned). Vulkan driver compatibility on real PCs is unverified; whether the engine falls back when Vulkan is missing was not tested.
 
 ## APK build

@@ -21,8 +21,15 @@ Needs `windows_release_x86_64.exe` and `windows_release_x86_64_console.exe` from
 - Excluded from the package: `docs/`, `*.md`, `tests/`, `tools/`, `signing/`, `build/`.
 - No icon, version resource or code signing is applied (`rcedit` is not required). Windows SmartScreen may therefore warn about an unrecognised publisher; choose *More info → Run anyway*. To sign the exe, use your own certificate with `signtool` after exporting.
 
+## Installer (`ImpactLab-0.4.0-Setup.exe`)
+`tools/installer.nsi` is an NSIS 3 script (works from Linux, macOS or Windows):
+```
+makensis -DVERSION=0.4.0 -DSRC=<folder holding ImpactLab.exe, ImpactLab.console.exe, README-WINDOWS.txt> -DOUT=ImpactLab-0.4.0-Setup.exe tools/installer.nsi
+```
+It installs per user (no UAC prompt) to `%LOCALAPPDATA%\Programs\Impact Lab`, creates Start menu and desktop shortcuts, registers an uninstaller under Settings → Apps and leaves saves alone on uninstall. It is a 32-bit NSIS stub, which runs on 64-bit Windows 10/11. It is unsigned, so SmartScreen may warn; sign it with your own certificate (`signtool`) if you distribute it widely. Building takes a few minutes (LZMA over 175 MB).
+
 ## Distributing
 Zip `ImpactLab.exe` and `ImpactLab.console.exe` together with `README-WINDOWS.txt`. No installer, no runtime redistributable is added by this project; the game needs a graphics driver with Vulkan support.
 
 ## Not verified
-The exe was exported and its headers inspected on Linux. It has **not been started on Windows** (no Windows machine or Wine was available), so start-up, controller behaviour and frame rates on real PCs are untested.
+The exe and installer were built and inspected on Linux (the installer's contents were listed with 7-Zip; it was not executed). It has **not been started on Windows** (no Windows machine or Wine was available), so start-up, controller behaviour and frame rates on real PCs are untested.
