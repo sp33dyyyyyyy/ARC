@@ -1,13 +1,23 @@
-# Test results — Impact Lab 0.4.0
+# Test results — Impact Lab 0.5.0 (Quest 3 VR layer on top of the 0.4.0 test base)
 
 All automated tests are in `tests/` and run **headless on Godot 4.7.2 on Linux x86-64 in a software-rendered container** (4 shared Xeon cores at 2.1 GHz, 16 GB RAM, no GPU). They drive the real game through its input actions. **Nothing was run on a physical Windows PC, a physical Android phone, or an emulator.** Physics, input and logic results transfer; frame rates, GPU time, controller feel and the look of effects on a real GPU do not. The Windows exe could not be started here (no Windows or Wine), so only its file headers and package contents were checked.
 
 Everything below was run in this session on the final code unless noted. The medical simulation is a fictional game simulation; "tested" means the game's own rules behave as designed.
 
-## Summary (0.4.0)
+## Quest 3 / VR (0.5.0): what was and was not verified
+**Not verified (the important part):** the Quest APK was **never installed or run on a Quest, an emulator or any OpenXR runtime**. OpenXR start-up, controller tracking and bindings on a real Touch controller, stereo rendering, the comfort vignette on a real headset, text legibility, and **frame rate** are all unknown. The container has no headset and no Android device, and software rendering says nothing about a Quest GPU.
+
+**Verified here:**
+- `tests/vr.gd` (**83 checks, 0 failed**, run with `--vrsim`, which builds the VR rig without a headset): the player is wired to the rig; the head stays above the capsule at the right height; left stick walks where the head looks and strafes relative to it; snap turn (once per push, both directions) and smooth turn; the head stays over the body after turning; trigger / grip / A / X / stick-click mapping with trigger hysteresis, the left-grip second layer (reset, undo), stick flicks switch the item, and release matches the action that was pressed; the aim camera, aim ray and held item follow the controller; physical walking of 1 m moves the body 1 m, a wall stops it and the comfort vignette rises; the wrist HUD alpha follows whether it faces the head, a medical reading pops it out about 0.7 m ahead and it returns; the menu panel is about 1.35 m away, faces the player, maps a controller ray to panel pixels to ±1.5 px, hover and trigger click reach a button, the other trigger switches the pointer hand, B / Y / menu button close, open and pause; the VR settings page exists; toasts appear as world text; left-handed swap (dominant hand and wrist panel); the Quest preset values; haptic calls are safe without a runtime; knocked-out fade and recovery. **These tests call the same functions the OpenXR controller signals call; they do not test the signals, the runtime or real tracking data.**
+- The rest of the suites were re-run on the 0.5.0 code with the settings file cleared before each: `loadall` 68 scripts 0 errors, `settings` 85/0, `medical` 64/0, `anatomy` 36/0, `fracture` 71/0, `ragdoll` 22/0, `pc` 50/0, `gameplay` 65/0, `walk` 41 legs/0, `soak` 11/0 (10 cycles). `fuzz` was not re-run for 0.5.0 (no map or movement change outside VR).
+- Screenshots (software Vulkan, simulated head): the world seen through the tracked camera with the laser sight, the spawn menu drawn on the floating panel, and the comfort vignette (corner brightness fell by roughly 45 % at strength 0.7, measured before a final tweak that made the vignette stronger; the stronger version was not re-photographed). The wrist panel and pop-out were not reviewed visually, only by the test above.
+- Quest APK (`build/ImpactLab-Quest3.apk`, gradle release export): `aapt` shows package `com.evan.impactlab.quest`, versionCode 5 / 0.5.0, arm64-v8a only; native libraries `libgodot_android.so`, `libgodotopenxrvendors.so` (Meta OpenXR Vendors 5.2.1), `libopenxr_loader.so`; `android.hardware.vr.headtracking`, Khronos OpenXR permissions, `com.oculus.supportedDevices` = quest2 / questpro / quest3 / quest3s, `com.oculus.vr.focusaware`; launcher categories include `com.oculus.intent.category.VR` and `org.khronos.openxr.intent.category.IMMERSIVE_HMD`; the Godot command line contains `--xr_mode_openxr`; the OpenXR action map and `scripts/vr/*` are in the package; v2 signature verifies (Android Debug certificate). Size 127.8 MB (does not fit one git file; stored as two parts). A package inspection, not a run.
+- Not tested at all in VR: hand-off between the Quest system menu and the game (pause on `session_visible`), recentre, haptics, refresh-rate and foveation changes, the Settings → VR sliders in a headset, every sandbox feature in stereo (X-ray chart, placement ghost, spawn thumbnails), sustained play, thermals, battery.
+
+## Summary (0.4.0 baseline, re-run for 0.5.0 as listed above)
 | Suite | Result |
 |---|---|
-| `loadall` — every script under `scripts/` compiles | 65 scripts, **0 script errors** |
+| `loadall` — every script under `scripts/` compiles | 68 scripts, **0 script errors** |
 | `fracture` — bone properties, five fracture types, fragment geometry, deformity, healing stages, casts, X-ray highlight, classification, scenarios, JSON save / reset | 71 checks, **0 failed** |
 | `ragdoll` — joint limits, weight-based mass, limb collisions, sleeping / waking, runaway clamp, floor-escape recovery, falls from height, a pile of six ragdolls, ragdoll limit, standing → ragdoll → get-up, reset | 22 checks, **0 failed** |
 | `pc` — input actions, frame-by-frame stepping, pause / slow motion / gravity, R reset (props and a character), F grab / release, Q tool cycling, LMB routing, debris pooling and limit, F3 overlay fields, fragment counts, visual-injury setting, touch UI toggles | 50 checks, **0 failed** |
@@ -18,8 +28,10 @@ Everything below was run in this session on the final code unless noted. The med
 | `gameplay` — combat, UI, spawning, tools, saves, multi-touch | 65 checks, **0 failed** |
 | `walk` — real-input traversal | 41 legs, **0 failed** |
 | `fuzz` — random sprint / jump / crouch walking, 25 s per area | 18 areas (12 older + 6 in the Medical Wing), **0 fell through or escaped** after one fix (below); Hall B was additionally run with 4 different random seeds |
-| Windows export | exported; headers and contents checked; **never run** (see *Windows build*) |
-| APK export | rebuilt; package fields and signature checked; **never run** (see *APK build*) |
+| `vr` — simulated-headset test of the VR layer (new in 0.5.0) | 83 checks, **0 failed** |
+| Windows export | exported (0.5.0); headers and contents checked; **never run** (see *Windows build*) |
+| Phone APK export | rebuilt (0.5.0); package fields and signature checked; **never run** (see *APK build*) |
+| Quest APK export | built (gradle, release); manifest, libraries and signature checked; **never run** |
 
 ## What was found and fixed while testing
 - **Leak (found by the soak test):** the first soak run failed three checks: +1,737 orphan nodes and +2,088 objects over 10 cycles, +12 MB. Cause: barrel, chair and table props built a procedural model and then replaced it with a library model without freeing the first, so every spawn (including the facility's ~150 default props at start-up and on every reset) orphaned a mesh tree. Fixed; now 1 orphan throughout, +31 objects and +0.7 MB from cycle 1 to cycle 10. This also removes ~150 orphan nodes at start-up.
@@ -50,12 +62,12 @@ Fracture set in the X-ray chart (highlight markers and classification list), Set
 ## Windows build
 - Exported with `godot --headless --export-release "Windows Desktop" build/windows/ImpactLab.exe` using the official 4.7.2 templates. No export warnings.
 - Checked: file starts `MZ`, PE signature present, machine `0x8664` (x86-64), PE32+ optional header, ends with the embedded `GDPC` pack; textures are S3TC/BC variants, no ETC2; `tests/` and `docs/` are not in the pack; the overlay script is. `ImpactLab.console.exe` is produced next to it.
-- Size: `ImpactLab.exe` 175 MB, zipped package 85 MB, installer 68 MB (valid PE, 32-bit NSIS stub; its file list was checked with 7-Zip: game exe, console exe, readme, uninstaller). **The installer was never run**, so shortcuts, the uninstall entry and the per-user install path are untested.
+- Size (0.5.0): `ImpactLab.exe` 175 MB, zipped package about 85 MB, installer about 68 MB (valid PE, 32-bit NSIS stub; its file list was checked with 7-Zip: game exe, console exe, readme, uninstaller). **The installer was never run**, so shortcuts, the uninstall entry and the per-user install path are untested.
 - **Never run on Windows**: not started, not tested with a controller, fullscreen / borderless / resolution changes unobserved, SmartScreen behaviour unknown (the exe is unsigned). Vulkan driver compatibility on real PCs is unverified; whether the engine falls back when Vulkan is missing was not tested.
 
 ## APK build
 - Built with `build.sh` (import, texture patch, import, `--export-debug Android`, Godot 4.7.2 templates, build-tools 34.0.0).
-- Verified with `aapt` and `apksigner`: package `com.evan.impactlab`, versionCode 4, versionName 0.4.0, minSdk 24, signature verifies, signed with the same Android Debug certificate as earlier APKs (SHA-256 `218dc245…c11c9`), ETC2 textures, overlay script included. Size about 94 MB.
+- Verified with `aapt` and `apksigner`: package `com.evan.impactlab`, versionCode 5, versionName 0.5.0, minSdk 24, signature verifies, signed with the same Android Debug certificate as earlier APKs (SHA-256 `218dc245…c11c9`), ETC2 textures, overlay script included. Size about 94.5 MB.
 - The install-over upgrade was not tried. **Never installed or launched on a device or emulator.**
 
 # Earlier results (0.3.0), kept for reference

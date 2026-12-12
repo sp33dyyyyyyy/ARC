@@ -1,0 +1,77 @@
+# Impact Lab on Meta Quest 3 (standalone VR)
+
+> **Status: built, never run on a headset.** The Quest APK was produced and inspected (manifest, native libraries, signature), and the VR logic (controller mapping, locomotion, turning, room-scale walking, menu laser, wrist HUD) is covered by an automated test that drives the game with *simulated* controller input (`tests/vr.gd`). Nobody has put the APK on a Quest 3 yet, so OpenXR start-up, tracking, rendering in the headset, comfort and **frame rate are unverified**. Expect to adjust things on the first real run (see "Known risks").
+
+Impact Lab 0.5.0 runs the same sandbox in VR: Concrete Works, the medical wing, ragdolls, fractures, the physics tools, all in first person with tracked hands. It is one Godot project: the same code also builds the Windows and phone versions, which are unchanged.
+
+## What you need on the Quest
+1. A Quest 3 (also declared for Quest 2, Quest Pro and Quest 3S; those are untested too).
+2. **Developer mode** on: create a (free) developer organisation at developer.oculus.com, then in the Meta Horizon phone app → Devices → Headset settings → Developer mode → on.
+3. A way to install the APK: **Meta Quest Developer Hub** (drag and drop the APK onto the device), or `adb`:
+   ```
+   adb devices                       # the headset must list as "device"; accept the prompt inside the headset
+   adb install -r ImpactLab-Quest3.apk
+   ```
+4. Start it from **Library → Unknown Sources** in the headset. (The APK is signed with a debug key, which is fine for sideloading; it cannot be published to the Meta store as is.)
+
+The APK is `com.evan.impactlab.quest`, versionCode 5 / 0.5.0, arm64-v8a only. It installs next to the phone and PC versions without touching them.
+
+## Controls
+| Input | Action |
+|---|---|
+| Right trigger | Use item / fire / click a menu |
+| Right grip | Grab / release an object (physics tool) |
+| **A** / **B** | Jump / interact (doors, pick up, open the patient chart) |
+| Right stick left / right | Turn (snap by default, or smooth) |
+| Right stick up / down | Next / previous item (while holding an object: push / pull it) |
+| Right stick click | Crouch |
+| Left stick | Walk (the direction follows your head; optionally your left hand) |
+| Left stick click | Sprint |
+| Left trigger | Aim |
+| **X** / **Y** | Reload / spawn menu |
+| Left menu button | Pause |
+| Left grip held + A / B / X / Y | Reset object / undo / cycle tool / pause the simulation |
+| Left grip held + right stick click | Step one physics frame |
+
+In a menu: point with either controller and pull its trigger; move a stick up/down to scroll; **B** closes the menu; the left grip brings the panel back in front of you. Settings → **VR** lists this table and the comfort options.
+
+Left-handed mode swaps the roles of the two controllers (Settings → VR).
+
+## How it works in VR
+- You walk in the real room: the capsule follows your head, and walls stop it (the view is pulled back to the wall and the comfort vignette appears). The stick moves you in addition.
+- The aim ray, the physics grab, the interact ray and shots all come out of your **dominant hand** (the aim pose of the controller). The held item sits in that hand; a laser sight and dot show where you point (can be turned off).
+- Menus are drawn on a flat panel about 1.35 m in front of you; the laser is the mouse.
+- The HUD (health, hotbar, medical readings) is a small panel above your **left controller**; look at it (tilt the controller towards your face) to see it. A medical reading pops it out in front of you while the reading is up. Toasts and the "[B] Open door" prompt are floating text.
+- Comfort: snap turn (30°, adjustable) or smooth turn, a vignette while moving or turning, no camera shake or bob, the view fades to black when your character is knocked out, foveated rendering (Settings → VR).
+- The game pauses when you open the Quest system menu.
+
+## Quest performance profile (all estimates)
+The first start on a headset applies the **Quest** preset: no real-time shadows, 2 lights, MSAA 2×, render target 0.8× of the runtime's recommended size, fog / bloom / ambient dust off, 4 active characters, 3 active ragdolls, 6 bone fragments, 20 debris, 72 Hz target, fixed foveation level Medium. These numbers are educated guesses for a mobile GPU in stereo, not measurements. The scene is heavy for a standalone headset (about 3,400 boxes in ~480 meshes, 100 lights in the facility, ragdolls). If it stutters:
+1. Settings → VR → Refresh rate stays at 72 Hz; foveation High.
+2. Settings → Graphics → drop *Render resolution*, characters, lights, debris.
+3. Stay out of the busiest areas (Hall B with many props) or spawn fewer characters.
+Dynamic resolution scaling is disabled in VR (the headset render size is fixed for a session).
+
+## Building the APK yourself (Windows, macOS or Linux)
+This is a Godot **gradle build** (needed for the Meta OpenXR plugin).
+1. Godot 4.7.2 with its Android export templates, JDK 17+, the Android SDK (platform 36, build-tools 36.1 and NDK 29 are downloaded by gradle on first use), and an internet connection for Maven (`org.godotengine:godot-openxr-vendors-meta:5.2.1-stable` and `org.khronos.openxr:openxr_loader_for_android`).
+2. The template is already in the project (`android/build`, installed from Godot's `android_source.zip`; `tools/quest_template.sh` restores the generated parts after a clean checkout).
+3. Editor Settings → Export → Android: Java SDK path, Android SDK path, debug keystore.
+4. Project → Export → **Quest 3** (the third preset: gradle build, OpenXR mode on, custom features `quest,vr`). Command line:
+   ```
+   godot --headless --export-release "Quest 3" build/ImpactLab-Quest3.apk
+   ```
+   (set `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `..._USER`, `..._PASSWORD` for a release build, or use `--export-debug`).
+Notes from getting the build to work:
+- Meta's own loader AAR conflicts with the vendors plugin's manifest, so the build uses the Khronos loader (`libopenxr_loader.so`) as a normal dependency.
+- Horizon OS opens an app as a flat window unless its launcher activity has the `com.oculus.intent.category.VR` category. Godot regenerates its manifest on every export, so `android/build/build.gradle` has a small task that adds the category (and the Khronos immersive category) to the merged manifest.
+- OpenXR is started at runtime by `Vr.start()` (not by a project setting) so the PC and phone builds never try it.
+
+## Known risks (things to check first on a real headset)
+- OpenXR start-up on this Godot + Meta plugin combination has not been run. If the app opens as a 2D window or crashes at launch, collect `adb logcat -s godot` and check whether `Vr: OpenXR failed to initialise` appears.
+- Frame rate. 72 Hz is the target; the scene was not measured on Quest hardware.
+- Physics runs at 60 Hz while the display runs at 72 Hz; props may show slight judder.
+- Hand-and-arm models are replaced by the controllers and the held item (no hand tracking, no arm IK in VR).
+- Melee weapons play their normal swing animation when you pull the trigger; they do not use your arm motion.
+- The wrist panel and menu placement are designed from the OpenXR controller pose conventions; their comfort distances may need tuning.
+- Text size on the menu panel is roughly 0.85° tall at 16 px (an estimate), readable but small; Settings has no UI scale slider in VR yet.

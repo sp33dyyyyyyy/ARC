@@ -1,6 +1,6 @@
 # Building the Impact Lab Windows version (Godot 4.7.2)
 
-Version 0.4.0. The project has a ready-made **Windows Desktop** export preset (x86_64, 64-bit, data pack embedded in the exe, S3TC/BC textures). Windows 10 and 11, 64-bit only.
+Version 0.5.0. The project has a ready-made **Windows Desktop** export preset (x86_64, 64-bit, data pack embedded in the exe, S3TC/BC textures). Windows 10 and 11, 64-bit only.
 
 ## From the editor (Windows, macOS or Linux)
 1. Install Godot 4.7.2 and its export templates (**Editor → Manage Export Templates → Download and Install**, the version must match).
@@ -21,10 +21,10 @@ Needs `windows_release_x86_64.exe` and `windows_release_x86_64_console.exe` from
 - Excluded from the package: `docs/`, `*.md`, `tests/`, `tools/`, `signing/`, `build/`.
 - No icon, version resource or code signing is applied (`rcedit` is not required). Windows SmartScreen may therefore warn about an unrecognised publisher; choose *More info → Run anyway*. To sign the exe, use your own certificate with `signtool` after exporting.
 
-## Installer (`ImpactLab-0.4.0-Setup.exe`)
+## Installer (`ImpactLab-0.5.0-Setup.exe`)
 `tools/installer.nsi` is an NSIS 3 script (works from Linux, macOS or Windows):
 ```
-makensis -DVERSION=0.4.0 -DSRC=<folder holding ImpactLab.exe, ImpactLab.console.exe, README-WINDOWS.txt> -DOUT=ImpactLab-0.4.0-Setup.exe tools/installer.nsi
+makensis -DVERSION=0.5.0 -DSRC=<folder holding ImpactLab.exe, ImpactLab.console.exe, README-WINDOWS.txt> -DOUT=ImpactLab-0.5.0-Setup.exe tools/installer.nsi
 ```
 It installs per user (no UAC prompt) to `%LOCALAPPDATA%\Programs\Impact Lab`, creates Start menu and desktop shortcuts, registers an uninstaller under Settings → Apps and leaves saves alone on uninstall. It is a 32-bit NSIS stub, which runs on 64-bit Windows 10/11. It is unsigned, so SmartScreen may warn; sign it with your own certificate (`signtool`) if you distribute it widely. Building takes a few minutes (LZMA over 175 MB).
 

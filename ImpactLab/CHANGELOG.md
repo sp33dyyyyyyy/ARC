@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.5.0 — Meta Quest 3 (standalone VR)
+
+Same game, new headset build. Nothing was removed; the PC and phone builds behave as before (the VR code only runs when a headset session starts). Saves still load.
+
+> The Quest APK has **not** been run on a headset. See `docs/BUILD_QUEST.md` for what was and was not verified.
+
+### VR
+- New `Vr` / `VrRig` / `VrUi` (`scripts/vr/`): OpenXR session started at run time, XR origin with tracked head and two controllers (grip and aim poses), simple controller models, laser sight and dot.
+- Room-scale: the player capsule follows the tracked head, walls stop it, the view is pulled back and a vignette shows when your head is pushed into a wall. Stick locomotion follows your head (or the left hand). Snap turn (default 30°) or smooth turn, comfort vignette while moving or turning, no camera shake or bob, black fade when knocked out.
+- The player's aim camera is the dominant controller, so shots, grab, interact, tools and placement all come from your hand. Held items sit in the hand; recoil and use animations still play.
+- Full controller mapping (see `docs/BUILD_QUEST.md`): triggers, grips, A/B/X/Y, sticks, left grip as a second layer for reset / undo / tool / pause-sim / step. Left-handed mode.
+- 2D interface in VR: menus on a floating panel with a controller laser (hover, click, scroll); HUD panel above the left controller that appears when you look at it, and pops out in front of you for medical readings; toasts and interact prompts are floating text. Pause when the Quest system menu opens.
+- Settings: **Quest** preset (shadows off, 2 lights, MSAA 2×, 4 characters, 3 ragdolls, 6 fragments, 20 debris, 72 Hz), a **VR** settings page (turning, snap angle, vignette, walk direction, foveation, refresh rate, handedness, laser, recenter, controller list). Dynamic resolution is off in VR; render size uses the OpenXR render-target multiplier.
+
+### Build
+- Android gradle template in `android/build`, Quest export preset (OpenXR mode, `quest`/`vr` feature tags, `com.evan.impactlab.quest`), Meta OpenXR Vendors plugin (`godot-openxr-vendors-meta` 5.2.1 from Maven Central) and the Khronos OpenXR loader as gradle dependencies, a build step that adds the Horizon OS VR launch category to the manifest, `tools/quest_template.sh`.
+- `openxr_action_map.tres` (Godot's default action map, includes the Oculus Touch profile) and `[xr]` project settings (local-floor reference space, foveation).
+
+### Tests
+- New `tests/vr.gd` (83 checks) driving the game with simulated controllers and head movement.
+
 ## 0.4.0 — Medical Sandbox: Advanced Physics & PC Update
 
 Continues 0.3.0: nothing was removed. Saves from 0.2.0 and 0.3.0 still load (fractures migrate to the new per-bone model). The Android build is kept (versionCode 4).
