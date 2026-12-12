@@ -1,5 +1,5 @@
 .godot/
-build/
+/ImpactLab/build/
 export/
 *.exe
 *.pck
