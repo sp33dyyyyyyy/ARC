@@ -34,6 +34,9 @@ static func build(id: String) -> Node3D:
 		"axe": return ArmsModels.axe()
 		"sledge": return ArmsModels.sledge()
 		"flashlight": return ArmsModels.flashlight()
+		"hammer": return PropModels.hammer()
+		"wrench": return PropModels.wrench()
+		"pipe": return PropModels.pipe()
 	if MedActions.EQUIPMENT.has(id):
 		return MedModels.handheld(id)
 	var n := Node3D.new()

@@ -443,6 +443,14 @@ static func item_icon(ci: CanvasItem, id: String, c: Vector2, r: float, col: Col
 				ci.draw_rect(Rect2(c + Vector2(-r * 0.1, -r * 0.5), Vector2(r * 0.5, r * 0.18)), col, false, w)
 			else:
 				ci.draw_line(c + Vector2(r * 0.15, -r * 0.1), c + Vector2(r * 0.4, -r * 0.18), col, w * 2.6, true)
+		"hammer":
+			ci.draw_line(c + Vector2(-r * 0.6, r * 0.65), c + Vector2(r * 0.35, -r * 0.4), col, w * 1.4, true)
+			ci.draw_rect(Rect2(c + Vector2(r * 0.0, -r * 0.7), Vector2(r * 0.7, r * 0.3)), col, false, w)
+		"wrench":
+			ci.draw_line(c + Vector2(-r * 0.65, r * 0.65), c + Vector2(r * 0.3, -r * 0.3), col, w * 1.4, true)
+			ci.draw_arc(c + Vector2(r * 0.45, -r * 0.45), r * 0.28, 0.6, TAU - 0.6, 12, col, w, true)
+		"pipe":
+			ci.draw_line(c + Vector2(-r * 0.75, r * 0.7), c + Vector2(r * 0.7, -r * 0.7), col, w * 2.2, true)
 		"crowbar":
 			ci.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.7, r * 0.65), c + Vector2(r * 0.4, -r * 0.45), c + Vector2(r * 0.7, -r * 0.4), c + Vector2(r * 0.55, -r * 0.2)]), col, w * 1.4, true)
 		"machete":

@@ -230,6 +230,7 @@ func _limb_injuries(region: String, dmg: float, kind: String, res: Dictionary) -
 			var inten := dmg / float(BoneMech.props(bid)["strength"])
 			_fracture(bid, BoneMech.GRADE[ftype], ftype, inten, kind)
 			res["fracture"] = true
+			res["ftype"] = ftype
 	# vessels (arterial bleed)
 	var vp := 0.30 if kind == "bullet" else (0.14 if kind == "slash" else (0.04 if dmg > 30.0 else 0.0))
 	if rng.randf() < vp:

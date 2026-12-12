@@ -337,7 +337,9 @@ func apply_hit(hit: Dictionary, dir: Vector3, impulse: float, damage: float, kin
 					Game.fx.dust(pos, 0.45)
 					if kind == "bullet":
 						Game.fx.sparks(pos, nrm)
-	Sfx.impact(surface, pos, 10.0 if kind == "bullet" else 6.0)
+	if kind == "bullet":
+		Sfx.bullet_impact(surface, pos)
+	Sfx.impact(surface, pos, 5.0 if kind == "bullet" else 6.0)
 	if kind == "bullet" and Game.blood and not (col is GlassWindow) and surface != "glass" and not (col is RangeTarget and (col as RangeTarget).kind != "paper"):
 		Game.blood.bullet_hole(pos, nrm, col)
 

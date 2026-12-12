@@ -96,6 +96,34 @@ func get_stream(name: String) -> AudioStream:
 		return null
 	return arr[_rng.randi() % arr.size()]
 
+## Bullet strike on a surface: a sharper, shorter sound than a dropped object, with a
+## ricochet whine on metal about half of the time.
+func bullet_impact(surface: String, pos: Vector3) -> void:
+	var nm := ""
+	match surface:
+		"metal":
+			nm = "bullet_metal"
+		"wood":
+			nm = "bullet_wood"
+		"concrete":
+			nm = "bullet_concrete"
+		"flesh":
+			nm = "bullet_flesh"
+	if nm != "":
+		play3d(nm, pos, -2.0, 1.0, "Weapons")
+
+## A bone breaking: a sharp crack for a hairline or partial break, a double snap for the rest.
+func bone_break(pos: Vector3, ftype: String) -> void:
+	var heavy := ftype in ["complete", "spiral", "comminuted", "compression"]
+	play3d("bone_snap" if heavy else "bone_crack", pos, 2.0 if heavy else -1.0, 1.0, "Voices")
+
+## A body (or limb) landing, scaled by the speed change.
+func body_impact(pos: Vector3, dv: float) -> void:
+	if dv < 3.0:
+		return
+	var vol := clampf(linear_to_db(clampf(dv / 12.0, 0.08, 1.0)), -22.0, 3.0)
+	play3d("body_flop" if dv > 9.0 else "body_thud", pos, vol, clampf(1.2 - dv * 0.03, 0.8, 1.15))
+
 ## Impact sound for a surface type, scaled by impact speed.
 func impact(surface: String, pos: Vector3, speed: float) -> void:
 	if speed < 0.8:
@@ -232,6 +260,77 @@ func _generate(name: String) -> Array:
 				_tone(b, 0.0, [34.0, 60.0, 95.0], [7.0, 10.0, 16.0], [1.7, 1.0, 0.5], 2.0)
 				_noise(b, 0.1, 1.8, 0.4, 2.0, 0.08, 0.0)
 				return _norm(b, 1.0))
+		"bone_crack":
+			return _variants(3, func(i):
+				var b := _buf(0.3)
+				_noise(b, 0.0, 0.02, 1.4, 260.0, 1.0, 0.8)
+				_tone(b, 0.0, [1700.0 + i * 260.0, 3100.0 + i * 180.0], [150.0, 190.0], [0.5, 0.3])
+				_tone(b, 0.0, [95.0 + i * 8.0], [30.0], [0.8])
+				_noise(b, 0.01, 0.2, 0.25, 22.0, 0.15, 0.0)
+				return _norm(b, 0.85))
+		"bone_snap":
+			return _variants(3, func(i):
+				var b := _buf(0.5)
+				_noise(b, 0.0, 0.025, 1.5, 220.0, 1.0, 0.8)
+				_noise(b, 0.028 + i * 0.004, 0.02, 1.1, 260.0, 1.0, 0.85)
+				_tone(b, 0.0, [1300.0 + i * 200.0, 2500.0, 4100.0], [110.0, 150.0, 200.0], [0.5, 0.4, 0.25])
+				_tone(b, 0.0, [70.0 + i * 6.0, 140.0], [16.0, 28.0], [1.0, 0.5])
+				_noise(b, 0.02, 0.35, 0.3, 12.0, 0.12, 0.0)
+				return _norm(b, 0.95))
+		"body_thud":
+			return _variants(4, func(i):
+				var b := _buf(0.45)
+				_tone(b, 0.0, [52.0 + i * 5.0, 105.0 + i * 8.0], [16.0, 26.0], [1.0, 0.5], 0.8)
+				_noise(b, 0.0, 0.18, 0.55, 22.0, 0.1, 0.0)
+				_noise(b, 0.03, 0.25, 0.14, 14.0, 0.5, 0.25)
+				return _norm(b, 0.9))
+		"body_flop":
+			return _variants(3, func(i):
+				var b := _buf(0.7)
+				_tone(b, 0.0, [48.0 + i * 4.0, 95.0], [14.0, 22.0], [1.0, 0.45], 0.8)
+				_noise(b, 0.0, 0.2, 0.6, 20.0, 0.1, 0.0)
+				_tone(b, 0.16, [58.0 + i * 4.0], [18.0], [0.55])
+				_noise(b, 0.16, 0.14, 0.35, 24.0, 0.1, 0.0)
+				_noise(b, 0.05, 0.5, 0.1, 7.0, 0.5, 0.25)
+				return _norm(b, 0.9))
+		"bullet_flesh":
+			return _variants(4, func(i):
+				var b := _buf(0.25)
+				_noise(b, 0.0, 0.015, 1.0, 200.0, 0.9, 0.5)
+				_tone(b, 0.0, [80.0 + i * 7.0, 170.0], [30.0, 50.0], [1.0, 0.4], 0.9)
+				_noise(b, 0.005, 0.2, 0.55, 30.0, 0.13, 0.0)
+				return _norm(b, 0.8))
+		"bullet_metal":
+			return _variants(3, func(i):
+				var b := _buf(1.0)
+				var f: float = 1500.0 + i * 220.0
+				_noise(b, 0.0, 0.012, 1.3, 260.0, 1.0, 0.7)
+				_tone(b, 0.0, [f, f * 1.51, f * 2.4], [30.0, 40.0, 55.0], [0.5, 0.35, 0.2])
+				_tone(b, 0.01, [2200.0 + i * 300.0], [7.0], [0.25], -0.5)
+				_tone(b, 0.0, [240.0], [30.0], [0.5])
+				return _norm(b, 0.85))
+		"bullet_concrete":
+			return _variants(3, func(i):
+				var b := _buf(0.4)
+				_noise(b, 0.0, 0.02, 1.3, 200.0, 1.0, 0.6)
+				_tone(b, 0.0, [130.0 + i * 14.0], [28.0], [0.7])
+				for k in 5:
+					_noise(b, _rng.randf_range(0.02, 0.2), 0.02, _rng.randf_range(0.15, 0.4), 150.0, 0.9, 0.5)
+				return _norm(b, 0.85))
+		"bullet_wood":
+			return _variants(3, func(i):
+				var b := _buf(0.35)
+				_noise(b, 0.0, 0.015, 1.0, 180.0, 0.9, 0.4)
+				_tone(b, 0.0, [320.0 + i * 30.0, 740.0 + i * 40.0], [34.0, 50.0], [0.8, 0.4])
+				for k in 4:
+					_noise(b, _rng.randf_range(0.01, 0.15), 0.015, _rng.randf_range(0.1, 0.3), 160.0, 0.8, 0.3)
+				return _norm(b, 0.8))
+		"wound_squelch":
+			return _variants(3, func(i):
+				var b := _buf(0.3)
+				_tone(b, 0.0, [170.0 + i * 25.0, 260.0], [16.0, 24.0], [0.5, 0.3], 1.4)
+				_noise(b, 0.0, 0.25, 0.6, 14.0, 0.12 + i * 0.03, 0.0)
+				return _norm(b, 0.5))
 		"dry_fire":
 			return _variants(1, func(_i):
 				var b := _buf(0.12)

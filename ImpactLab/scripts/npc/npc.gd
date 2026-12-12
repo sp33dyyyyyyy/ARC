@@ -789,7 +789,20 @@ func on_hit(bone: String, point: Vector3, dir: Vector3, impulse: float, damage: 
 		Game.blood.spray(point, d, kind_hit, damage * amt)
 		if kind_hit == "bullet" or kind_hit == "slash":
 			rig.add_wound_mark(bone, point)
-	Sfx.play3d("impact_flesh", point, 0.0)
+	if kind_hit == "bullet":
+		Sfx.play3d("bullet_flesh", point, 0.0, 1.0, "Weapons")
+	elif kind_hit == "slash":
+		Sfx.play3d("stab", point, -2.0)
+	else:
+		Sfx.play3d("impact_flesh", point, 0.0)
+	if res["fracture"]:
+		Sfx.bone_break(point, str(res.get("ftype", "complete")))
+	elif damage > 8.0 and kind_hit != "slash" and randf() < 0.35:
+		Sfx.play3d("wound_squelch", point, -6.0)
+	if Game.blood and float(res.get("bleed", 0.0)) > 1.2 and rig.bones.has(bone):
+		# a cut artery spurts in time with the heart for a few seconds
+		var bn: Node3D = rig.bones[bone]
+		Game.blood.spurt(bn, bn.to_local(point), -d + Vector3(0, 0.4, 0), clampf(float(res["bleed"]) / 3.0, 0.5, 1.6), 4.0)
 	fear = clampf(fear + damage * 1.6, 0.0, 100.0)
 	anger += damage
 	if Game.player:
@@ -861,13 +874,15 @@ func on_external_hit(bone: String, vel: Vector3, energy: float, _from: Vector3) 
 
 ## Ragdoll limb hit something hard (fall, wall, floor).
 func on_ragdoll_impact(part: RagdollPart, dv: float) -> void:
-	Sfx.play3d("impact_flesh", part.global_position, clampf((dv - 5.0) * 2.0 - 10.0, -18.0, 2.0))
 	if kind == "dummy":
-		Sfx.play3d("impact_plastic", part.global_position, -6.0)
+		Sfx.play3d("impact_plastic", part.global_position, clampf((dv - 5.0) * 2.0 - 10.0, -18.0, 0.0))
 		return
+	Sfx.body_impact(part.global_position, dv)
 	if dv > 7.0:
 		var dmg := (dv - 7.0) * 6.0
 		var res := health.apply_bone(part.bone, dmg, "impact")
+		if res["fracture"]:
+			Sfx.bone_break(part.global_position, str(res.get("ftype", "complete")))
 		if health.is_conscious() and dmg > 8.0:
 			if res["fracture"]:
 				say("leg" if part.region.begins_with("leg") else "arm", true)

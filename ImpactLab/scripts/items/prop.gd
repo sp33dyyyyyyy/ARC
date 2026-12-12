@@ -72,7 +72,13 @@ static func tri_material(pbr_name: String) -> BaseMaterial3D:
 func _build_data(def: Dictionary) -> Node3D:
 	var vis := Node3D.new()
 	var model_id: String = str(def.get("visual", ""))
-	if def.has("box"):
+	if def.has("sphere"):
+		var sr: float = def["sphere"]
+		_size = Vector3.ONE * sr * 2.0
+		var sp := SphereShape3D.new()
+		sp.radius = sr
+		_shape(sp)
+	elif def.has("box"):
 		_size = def["box"]
 		_boxs(_size)
 	elif def.has("cyl"):
@@ -83,7 +89,9 @@ func _build_data(def: Dictionary) -> Node3D:
 		c.height = cd[1]
 		_shape(c)
 	var m: Node3D = ModelLib.make(model_id, _size, Vector3(0.5, 0.5, 0.5)) if model_id != "" and ModelLib.exists(model_id) else null
-	if m:
+	if def.has("proc"):
+		vis.add_child(PropModels.build(str(def["proc"]), _size))
+	elif m:
 		vis.add_child(m)
 	elif def.has("cyl"):
 		MeshKit.add(vis, MeshKit.cyl(_size.x * 0.5, _size.x * 0.5, _size.y), tri_material(str(def.get("pbr", "rust_metal"))))
@@ -102,7 +110,7 @@ func _build_data(def: Dictionary) -> Node3D:
 func _build(id: String) -> void:
 	var vis: Node3D
 	var def := ItemDB.get_def(id)
-	if def.has("box") or def.has("cyl"):
+	if def.has("box") or def.has("cyl") or def.has("sphere"):
 		vis = _build_data(def)
 		vis.name = "Visual"
 		add_child(vis)

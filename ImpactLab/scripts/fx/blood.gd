@@ -6,7 +6,7 @@ extends Node3D
 ## Everything is pooled and capped by Settings (max decals, blood amount).
 ## Wounds are shown as small dark marks only; no anatomy is ever shown.
 
-const MAX_DROPS_BY_QUALITY := [70, 150, 240]
+const MAX_DROPS_BY_QUALITY := [90, 200, 320]
 
 var _decals: Array[MeshInstance3D] = []
 var _decal_info: Array = []          # parallel: Dictionary per decal
@@ -23,6 +23,8 @@ var _max_drops := 150
 var _streaks: Array = []   # [decal, grow_time_left, target_len]
 var _pools: Array = []     # [decal, size, target]
 var _sound_cd := 0.0
+var _spurts: Array = []    # arterial wounds: [node, strength, time_left, phase]
+var _clock := 0.0
 
 func _ready() -> void:
 	name = "Blood"
@@ -230,7 +232,9 @@ func _physics_process(delta: float) -> void:
 	_sound_cd -= delta
 	if Game.frozen:
 		return
+	_clock += delta
 	_update_drops(delta)
+	_update_spurts(delta)
 	# Streaks grow downward over time
 	for st in _streaks:
 		var d: MeshInstance3D = st[0]
@@ -297,6 +301,7 @@ func _update_drops(delta: float) -> void:
 					place(hit["position"], n, size * 1.4, "streak", hit["collider"])
 				else:
 					place(hit["position"], n, size, "splat", hit["collider"])
+					_satellites(hit["position"], n, size, hit["collider"], v.length())
 				if _sound_cd <= 0.0:
 					_sound_cd = 0.08
 					Sfx.play3d("drip", hit["position"], -18.0)
@@ -329,6 +334,10 @@ func spray(point: Vector3, dir: Vector3, kind: String, amount: float) -> void:
 	var count := int(clampf(amount * 0.35, 3.0, 22.0) * clampf(a, 0.3, 2.0))
 	match kind:
 		"bullet":
+			# fine mist at the entry, bigger exit spray in the direction of travel
+			for i in int(count * 0.8):
+				var mv := (-d + Vector3(randf_range(-0.8, 0.8), randf_range(-0.4, 0.8), randf_range(-0.8, 0.8))).normalized() * randf_range(0.8, 2.2)
+				_spawn_drop(point, mv, randf_range(0.003, 0.007))
 			for i in count:
 				var forward := i < count * 0.65
 				var base := d if forward else -d
@@ -346,6 +355,50 @@ func spray(point: Vector3, dir: Vector3, kind: String, amount: float) -> void:
 	if _sound_cd <= 0.0:
 		_sound_cd = 0.1
 		Sfx.play3d("splat", point, -10.0)
+
+## A hard drop landing leaves a few tiny secondary spots around the main splat.
+func _satellites(pos: Vector3, n: Vector3, size: float, col: Object, speed: float) -> void:
+	if size < 0.07 or speed < 3.0:
+		return
+	var tang := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized()
+	var bit := n.cross(tang)
+	var k := int(clampf(size * 14.0, 1.0, 4.0))
+	for i in k:
+		var a := randf() * TAU
+		var r := size * randf_range(0.5, 1.1)
+		var p2 := pos + (tang * cos(a) + bit * sin(a)) * r
+		place(p2, n, size * randf_range(0.12, 0.25), "splat", col)
+
+## Arterial wound: a pulsing jet in time with the heart for a few seconds.
+## `node` is followed (so a moving character keeps spurting); pos is used when node is null.
+func spurt(node: Node3D, local_pos: Vector3, dir: Vector3, strength: float, seconds: float) -> void:
+	if _amount() <= 0.0 or _spurts.size() >= 6:
+		return
+	_spurts.append({"n": node, "lp": local_pos, "d": dir.normalized(), "s": strength, "t": seconds, "ph": 0.55})
+
+func _update_spurts(delta: float) -> void:
+	for sp in _spurts:
+		sp["t"] = float(sp["t"]) - delta
+		sp["ph"] = float(sp["ph"]) + delta
+		var raw: Variant = sp["n"]
+		if not is_instance_valid(raw):
+			sp["t"] = -1.0
+			continue
+		var node := raw as Node3D
+		# one pulse about every 0.55 s, fading as the time runs out
+		if float(sp["ph"]) >= 0.55:
+			sp["ph"] = 0.0
+			var fade := clampf(float(sp["t"]) / 2.0, 0.2, 1.0)
+			var pos := node.to_global(sp["lp"])
+			var d: Vector3 = sp["d"]
+			var cnt := int(8.0 * float(sp["s"]) * fade * clampf(_amount(), 0.3, 2.0))
+			for i in cnt:
+				var v := (d + Vector3(randf_range(-0.12, 0.12), randf_range(0.05, 0.25), randf_range(-0.12, 0.12))).normalized() * randf_range(2.5, 5.5) * float(sp["s"])
+				_spawn_drop(pos, v, randf_range(0.007, 0.014))
+			if _sound_cd <= 0.0:
+				_sound_cd = 0.1
+				Sfx.play3d("wound_squelch", pos, -12.0)
+	_spurts = _spurts.filter(func(sp): return float(sp["t"]) > 0.0)
 
 ## Single drip from a bleeding wound.
 func drip(pos: Vector3, vel: Vector3) -> void:

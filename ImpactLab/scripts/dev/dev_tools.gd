@@ -74,6 +74,15 @@ func _open_ui(what: String) -> void:
 			Vr.rig.debug_comfort = float(parts[1]) if parts.size() > 1 else 0.6
 		"place":
 			Game.placement.begin(parts[1])
+		"row":
+			# row:<id,id,...>  frozen props in a line in front of the player (model review)
+			var ids := parts[1].split(",")
+			var pl: Node3D = Game.player
+			for k in ids.size():
+				var at := pl.global_position + Vector3((k - (ids.size() - 1) * 0.5) * 0.75, 0.2, -2.6)
+				var n := Game.spawn(ids[k], Transform3D(Basis.IDENTITY.rotated(Vector3.UP, 0.5), at), false)
+				if n is RigidBody3D:
+					(n as RigidBody3D).freeze = false
 		"editor":
 			Game.hud.start_editing()
 		"item":
