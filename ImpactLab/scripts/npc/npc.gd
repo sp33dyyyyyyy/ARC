@@ -797,6 +797,8 @@ func on_hit(bone: String, point: Vector3, dir: Vector3, impulse: float, damage: 
 		Sfx.play3d("impact_flesh", point, 0.0)
 	if res["fracture"]:
 		Sfx.bone_break(point, str(res.get("ftype", "complete")))
+		if kind_hit == "bullet" or str(res.get("ftype", "")) == "comminuted":
+			Debris.bone_chips(point, dir, 3 + randi() % 3)
 	elif damage > 8.0 and kind_hit != "slash" and randf() < 0.35:
 		Sfx.play3d("wound_squelch", point, -6.0)
 	if Game.blood and float(res.get("bleed", 0.0)) > 1.2 and rig.bones.has(bone):
@@ -1055,7 +1057,7 @@ func _make_joint(b: String, p: String) -> void:
 		h.set_flag(HingeJoint3D.FLAG_USE_LIMIT, true)
 		# The joint's zero is the pose at creation, so the anatomical range is shifted by the
 		# flexion the limb already has (a ragdoll can start mid-stride with a bent knee).
-		var lim_x: Vector2 = AnatomyDB.BONE_LIMITS[b][0]
+		var lim_x: Vector2 = RagdollGuard.soften(AnatomyDB.BONE_LIMITS[b][0], RagdollGuard.softness(health.patient, b))
 		var th0 := RagdollGuard.joint_angles((rig.bones[p] as Node3D).global_basis, bb, false, true).x
 		var lo := minf(lim_x.x - th0, -0.02)
 		var hi := maxf(lim_x.y - th0, 0.02)

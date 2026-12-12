@@ -164,31 +164,92 @@ func _surface_point(g: Array, ang: float, along: float) -> Vector3:
 func _wound(region: String, w: Dictionary, blood: bool, detail: float) -> void:
 	var g: Array = GEO[region]
 	var id := int(w["id"])
-	var ang := fposmod(float(id) * 2.399, TAU)
-	if region.begins_with("arm") or region.begins_with("leg"):
-		ang = fposmod(ang, PI) - PI * 0.5 + PI * 0.0   # keep to the front half (towards -Z / outwards)
+	# wounds sit on the front arc of the segment (towards -Z) so they read from the front
+	var ang := fposmod(float(id) * 2.399, 2.2) - 1.1
 	var along := (fposmod(float(id) * 0.37, 1.0) - 0.5) * 1.1
 	var pos := _surface_point(g, ang, along)
-	var size := clampf(0.014 + float(w["size"]) * 0.03 + float(int(w["depth"])) * 0.006, 0.012, 0.06) * (0.6 + detail * 0.6)
+	var kind0 := str(w.get("kind", "bullet"))
+	var sk := float(w["size"])
+	var base := 0.016 + sk * 0.02 + float(int(w["depth"])) * 0.004
+	match kind0:
+		"bullet", "vessel":
+			base = 0.011 + sk * 0.012
+		"stab":
+			base = 0.009 + sk * 0.01
+		"slash", "laceration":
+			base = 0.011 + sk * 0.014
+		"open_fracture":
+			base = 0.022 + sk * 0.012
+	var size := base * (0.6 + detail * 0.6)
 	var bleeding := float(w["rate"]) > 1.0
-	var col: Color
-	if blood:
-		col = Color(0.55, 0.02, 0.02, 0.95) if bleeding else Color(0.32, 0.05, 0.05, 0.95)
-	else:
-		col = Color(0.8, 0.45, 0.42, 0.9) if bleeding else Color(0.65, 0.42, 0.4, 0.9)
+	var kind := str(w.get("kind", "bullet"))
+	var out := Vector3(sin(ang), 0.0, -cos(ang)).normalized()
+	var made: Array = []
+	var fresh := Color(0.55, 0.02, 0.02, 0.95) if bleeding else Color(0.32, 0.05, 0.05, 0.95)
+	var dark := Color(0.16, 0.0, 0.0, 0.98) if bleeding else Color(0.2, 0.03, 0.03, 0.98)
+	var rim := Color(0.62, 0.2, 0.16, 0.75)
+	if not blood:
+		fresh = Color(0.8, 0.45, 0.42, 0.9) if bleeding else Color(0.65, 0.42, 0.4, 0.9)
+		dark = Color(0.5, 0.3, 0.28, 0.95)
+		rim = Color(0.8, 0.55, 0.5, 0.6)
+	match kind:
+		"bullet", "vessel":
+			# a reddened ring of scorched skin around a small dark hole
+			made.append(_flat(str(g[0]), pos, out, rim, size * 1.9, size * 1.9, 0.25))
+			made.append(_flat(str(g[0]), pos, out, dark, size * 0.75, size * 0.75, 0.4))
+			if bleeding:
+				made.append(_flat(str(g[0]), pos + Vector3(0, -size * 0.9, 0), out, fresh, size * 0.45, size * 1.5, 0.3))
+		"slash", "laceration", "stab":
+			# a slit along the limb with paler lips; slashes are long, stab wounds short
+			var len_k := 1.2 if kind == "stab" else 2.6
+			made.append(_flat(str(g[0]), pos, out, rim, size * 0.9, size * len_k * 1.15, 0.25))
+			made.append(_flat(str(g[0]), pos, out, dark, size * 0.38, size * len_k, 0.35))
+			if bleeding:
+				made.append(_flat(str(g[0]), pos + Vector3(0, -size * len_k * 0.5, 0), out, fresh, size * 0.5, size * 1.2, 0.3))
+		"open_fracture":
+			# torn skin with the broken bone end showing through it
+			made.append(_flat(str(g[0]), pos, out, rim, size * 2.2, size * 2.0, 0.3))
+			made.append(_flat(str(g[0]), pos, out, dark, size * 1.25, size * 1.1, 0.4))
+			var cm := CylinderMesh.new()
+			cm.top_radius = size * 0.12
+			cm.bottom_radius = size * 0.5
+			cm.height = size * 2.3
+			cm.radial_segments = 6
+			cm.rings = 1
+			var bone_col := Color(0.88, 0.84, 0.72) if blood else Color(0.82, 0.78, 0.7)
+			var mi := _attach(str(g[0]), cm, _mat(bone_col), pos, Vector3.ZERO)
+			var yb := out.normalized()
+			var xb := Vector3.UP.cross(yb).normalized()
+			var zb := xb.cross(yb).normalized()
+			# the spur leans a little along the limb so it reads as a snapped end, not a peg
+			yb = (yb + Vector3(0, 0.35, 0)).normalized()
+			xb = Vector3.UP.cross(yb).normalized()
+			zb = xb.cross(yb).normalized()
+			mi.basis = Basis(xb, yb, zb)
+			mi.position = Vector3(pos.x, pos.y * rig.hs, pos.z) + out * size * 0.7
+			made.append(mi)
+			if bleeding:
+				made.append(_flat(str(g[0]), pos + Vector3(0, -size * 1.6, 0), out, fresh, size * 0.8, size * 1.8, 0.3))
+		_:
+			made.append(_flat(str(g[0]), pos, out, fresh, size, size * 0.7, 0.35))
+	if bool(w.get("dressed", false)):
+		for m in made:
+			(m as MeshInstance3D).visible = false
+
+## A flat blob lying on the skin (z = outwards), used for wound parts.
+func _flat(bone: String, pos: Vector3, out: Vector3, col: Color, sx: float, sy: float, sz: float) -> MeshInstance3D:
 	var sm := SphereMesh.new()
 	sm.radius = 1.0
 	sm.height = 2.0
 	sm.radial_segments = 8
 	sm.rings = 4
-	var out := Vector3(sin(ang), 0.0, -cos(ang)).normalized()
-	var xr := (g[2] as Vector2)
-	var mi := _attach(str(g[0]), sm, _mat(col), pos + out * 0.002, Vector3.ZERO, Vector3(size, size * 0.7, size * 0.35))
-	# orient the flat blob to lie on the surface
-	mi.look_at_from_position(mi.position, mi.position + Vector3(out.x / maxf(xr.x, 0.01), 0, out.z / maxf(xr.y, 0.01)), Vector3.UP)
-	mi.scale = Vector3(size, size * 0.7, size * 0.35)
-	if bool(w.get("dressed", false)):
-		mi.visible = false
+	var mi := _attach(bone, sm, _mat(col), pos + out * 0.002)
+	var xb := Vector3.UP.cross(out).normalized()
+	if xb.length() < 0.5:
+		xb = Vector3.RIGHT
+	var yb := out.cross(xb).normalized()
+	mi.basis = Basis(xb * sx, yb * sy, out.normalized() * sz * 0.35)
+	return mi
 
 func _dressing(region: String, g: Array, kind: String) -> void:
 	var bone: String = g[0]

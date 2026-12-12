@@ -120,5 +120,16 @@ func _open_ui(what: String) -> void:
 			pp.oxygen_flow = 10.0
 			pp.iv_active = true
 			pp._dirty_visual = true
+		"wounds":
+			var pl3: Node3D = Game.player
+			var n3 := Game.spawn("mannequin_standing", Transform3D(Basis(Vector3.UP, PI), pl3.global_position + Vector3(0, 0, -1.6)), false) as Npc
+			var p3 := n3.health.patient
+			p3._add_wound("thorax", 3, 60.0, "bullet", 0.6)
+			p3._add_wound("abdomen", 2, 30.0, "stab", 0.5)
+			p3._add_wound("arm_l_f", 2, 40.0, "slash", 0.7)
+			p3._add_wound("leg_l_u", 3, 40.0, "open_fracture", 0.6)
+			p3._add_wound("leg_r_l", 3, 60.0, "bullet", 0.5)
+			p3._add_wound("head", 1, 20.0, "laceration", 0.4)
+			p3._dirty_visual = true
 		"atlas":
 			m.med_panel.open_atlas(parts[1] if parts.size() > 1 else "combined")

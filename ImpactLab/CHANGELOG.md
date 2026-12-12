@@ -1,24 +1,35 @@
 # Changelog
 
-## 0.6.0 — More weapons and items, VR belt, PC focus
+## 0.6.0 — PC: more items, better sound, blood, broken bones and ragdolls
 
-Main target is Windows PC again (flat play). Everything from 0.5.0 still works; saves still load.
+Windows PC (keyboard and mouse) is the target. Everything from 0.5.0 still works; saves still load. No new Quest or phone APK was built (the Quest APK in `out/quest/` is still 0.5.0).
 
-### Weapons and items (all platforms)
+### Items
 - Guns are data driven (`gun`, `auto`, `pellets`, `recoil`, `sound`, `two_handed`, `reload_time`) and **every gun keeps its own magazine**.
-- New guns: revolver, SMG, pump shotgun, assault rifle, bolt-action sniper. New melee: crowbar, machete, fire axe, sledgehammer. New gear: flashlight (real spot light, the attack button toggles it).
-- All models are procedural (`ArmsModels`), first-person poses for each, hotbar line icons, thumbnails, and five new synthesised gunshots (`shot_revolver/smg/shotgun/rifle/sniper`).
-- Automatic guns fire while the button is held, the shotgun fires nine pellets per shell, aiming down sights tightens the spread.
-- NPC threat checks and the third-person arm use the item definition instead of hard-coded pistol / knife / bat.
+- New guns: revolver, SMG, pump shotgun, assault rifle, bolt-action sniper. New melee: crowbar, machete, fire axe, sledgehammer, **claw hammer, pipe wrench, steel pipe**. New gear: flashlight (real spot light, the attack button toggles it).
+- **18 new physics props with procedural models** (`PropModels`): traffic cone, fire extinguisher, jerry can, tyre, toolbox, bucket, cardboard box, office chair, stool, monitor, sandbag, road barricade, wheelie bin, anvil, dumbbell, kettlebell, bowling ball, brick. Props can now use `sphere` shapes and a `proc` model id in `ItemDB`.
+- All models are procedural (no downloaded assets); first-person poses, hotbar line icons and thumbnails for each.
+
+### Sound
+- New synthesised sounds: five gunshots (`shot_revolver/smg/shotgun/rifle/sniper`), bone crack and snap, body thud and flop, per-surface bullet impacts (flesh, metal, concrete, wood), wound squelch. Helpers `Sfx.bullet_impact`, `Sfx.bone_break` (varies with the fracture type), `Sfx.body_impact` (loudness follows impact speed).
+- Hits on characters now play a flesh sound by hit kind (bullet, stab, blunt); a fracture plays a bone sound; ragdolls make body sounds when they land and break bones on hard impacts.
+
+### Blood
+- **Arterial spurts:** a wound that bleeds heavily sprays in pulses for a few seconds, following the body if it moves (up to 6 at once; stops if the body is removed).
+- Landing drops leave small **satellite splatters** around the main stain; bullet hits also throw a fine mist backwards. Live-drop cap per quality level raised to 90 / 200 / 320.
+
+### Bones and ragdolls
+- **Broken limbs are loose in a ragdoll:** the physical knee/elbow hinge range opens by up to about 20 degrees each side and the soft joint limit is relaxed (`RagdollGuard.softness`, `soften`); a splint or cast holds the limb firm.
+- **Wounds look different by kind:** bullet holes (dark hole in a red ring), stab slits, long slash cuts with pale lips, and **open fractures with the bone end showing**; wounds are smaller and sit on the front of the body segment. Dressings hide them.
+- Shattered bones (a bullet fracture or a comminuted fracture) throw a few bone chips as pooled debris (setting `fx_bone_chips`).
 
 ### VR (source only, no new APK)
-- New `VrBelt`: H3VR-style holsters for the hotbar around the waist; reach + grip draws into that hand, grip near a holster puts it back, either hand can hold the item (`VrRig.item_hand` / `aim_hand()`). Start holstered.
-- Swing melee in VR (tip sweep, damage follows swing speed), two-handed aiming with the free hand's grip, per-hand trigger. The off-hand "aim" trigger is gone in VR.
-- **Fix:** in VR the aim camera was a child of the third-person `SpringArm3D`, which reset its transform every physics tick, so shots could leave from the head instead of the hand. The camera is now reparented when VR starts. (The 0.5.0 Quest APK still has this bug.)
-- The Quest APK in `out/quest/` is **not** rebuilt and is still 0.5.0.
+- `VrBelt`: H3VR-style holsters for the hotbar around the waist, swing melee, two-handed aiming. Tested only with simulated controllers; **never run on a headset**.
+- **Fix:** in VR the aim camera was a child of the third-person `SpringArm3D`, which reset its transform every physics tick. The camera is now reparented when VR starts. (The 0.5.0 Quest APK still has this bug.)
 
 ### Tests
-- New `tests/guns.gd` (37 checks, flat play) and `tests/arms.gd` (91 checks, simulated VR). `tests/vr.gd` updated for the new hand roles and now checks the camera survives a physics tick.
+- New `guns` (37), `arms` (89, simulated VR), `items` (13), `sfx` (20), `blood` (12), `bones` (16). `vr` updated for the new hand roles.
+- Known flaky test: `anatomy` ("equipment aimed at patient" and the three checks that depend on it) failed in about 1 of 3 runs earlier in this work; its cause was not found.
 
 ## 0.5.0 — Meta Quest 3 (standalone VR)
 

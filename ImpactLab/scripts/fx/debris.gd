@@ -87,6 +87,28 @@ static func _trim() -> void:
 		retire(_live[0])
 		extra -= 1
 
+static var _bone_mat: StandardMaterial3D
+
+## A few pale bone chips thrown out of a shattered bone. Counts against the same debris cap.
+static func bone_chips(at: Vector3, dir: Vector3, n: int = 4) -> int:
+	if Game.debris_root == null or not bool(Settings.g("fx_bone_chips", true)):
+		return 0
+	if _bone_mat == null:
+		_bone_mat = StandardMaterial3D.new()
+		_bone_mat.albedo_color = Color(0.88, 0.84, 0.72)
+		_bone_mat.roughness = 0.8
+	var made := 0
+	var d := dir.normalized() if dir.length() > 0.01 else Vector3.UP
+	for i in clampi(n, 0, 8):
+		var sz := Vector3(randf_range(0.008, 0.02), randf_range(0.008, 0.016), randf_range(0.012, 0.035))
+		var xf := Transform3D(Basis.from_euler(Vector3(randf() * TAU, randf() * TAU, randf() * TAU)), at + d * 0.03)
+		var b := _make_body(sz, _bone_mat, xf, 0.01, "bone")
+		b.linear_velocity = d * randf_range(1.2, 3.5) + Vector3(randf_range(-1, 1), randf_range(0.6, 2.0), randf_range(-1, 1))
+		b.angular_velocity = Vector3(randf_range(-12, 12), randf_range(-12, 12), randf_range(-12, 12))
+		b.set_meta("dies_at", Time.get_ticks_msec() + int(randf_range(6.0, 10.0) * 1000.0))
+		made += 1
+	return made
+
 ## Called a few times a second: retires expired debris.
 static func tick() -> void:
 	var now := Time.get_ticks_msec()

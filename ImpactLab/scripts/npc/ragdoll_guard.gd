@@ -64,6 +64,31 @@ static func joint_angles(parent_basis: Basis, child_basis: Basis, up: bool, hing
 	var twist := atan2(a.cross(bx).dot(v.normalized()), a.dot(bx))
 	return Vector3(flex, twist, abd)
 
+## How "loose" a limb segment is because its bone is broken: 0 intact (or held by a splint or
+## cast), up to 1 for a displaced, unsupported break. A broken shin hyperextends and folds
+## sideways at the break instead of acting like a clean hinge.
+static func softness(p: Patient, seg: String) -> float:
+	if p == null or p.fx.is_empty() or not NpcRig.DEFORM_MAP.has(seg):
+		return 0.0
+	var best := 0.0
+	for bid in NpcRig.DEFORM_MAP[seg]:
+		if not p.fx.has(bid) or int(p.frac.get(bid, 0)) <= 0:
+			continue
+		var region := str(AnatomyDB.get_def(bid).get("region", ""))
+		if p.immob(region):
+			continue
+		var fxr: Dictionary = p.fx[bid]
+		var v := 0.45 if str(fxr.get("type", "")) == "partial" else 0.8
+		if bool(p.displaced.get(bid, false)):
+			v = 1.0
+		best = maxf(best, v)
+	return best
+
+## Joint range of a broken limb: widened on both sides by up to ~20 degrees.
+static func soften(l: Vector2, soft: float) -> Vector2:
+	var w := 0.35 * clampf(soft, 0.0, 1.0)
+	return Vector2(l.x - w, l.y + w)
+
 static func is_hinge(b: String) -> bool:
 	return b.begins_with("lower") or b.begins_with("shin")
 
@@ -79,6 +104,10 @@ func _apply_limits() -> void:
 		var lim: Array = AnatomyDB.BONE_LIMITS[b]
 		var axes := [pb[0], c.global_basis.orthonormalized()[1], pb[2]]     # flexion, twist, abduction
 		var lims := [lim[0], lim[1], lim[2]]
+		var soft := softness(npc.health.patient, b)
+		if soft > 0.0:
+			for li in 3:
+				lims[li] = soften(lims[li], soft)
 		var tq := Vector3.ZERO
 		var hit := false
 		var worst := 0.0
@@ -94,7 +123,7 @@ func _apply_limits() -> void:
 		limit_hits += 1
 		# a joint far past its limit (violent throw) gets a progressively stronger correction
 		var boost := 1.0 + clampf((worst - 0.5) * 4.0, 0.0, 3.0)
-		var k := 40.0 * c.mass * boost
+		var k := 40.0 * c.mass * boost * (1.0 - 0.45 * soft)
 		var relw := c.angular_velocity - pr.angular_velocity
 		var t := tq * k - relw * (2.5 * c.mass * boost)
 		var cap := 90.0 * c.mass * boost

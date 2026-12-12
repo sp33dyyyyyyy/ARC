@@ -1,4 +1,43 @@
-# Test results — Impact Lab 0.5.0 (Quest 3 VR layer on top of the 0.4.0 test base)
+# Test results — Impact Lab 0.6.0 (PC: items, sound, blood, bones, ragdolls)
+
+All automated tests run **headless on Godot 4.7.2 on Linux x86-64 in a software-rendered container** (no GPU). **Nothing was run on a physical Windows PC, a Quest, a phone, Wine or an emulator.** Logic and physics results transfer; frame rates, GPU time, how the effects look on a real GPU, and the feel of the controls do not. The Windows exe and installer were built here but **never started**; only the file headers and package contents were checked.
+
+## 0.6.0 run (final code, settings file cleared before each suite, run one after another)
+| Suite | Result |
+|---|---|
+| `loadall` (every script compiles) | 71 scripts, 0 failed |
+| `settings` | 85 / 0 |
+| `medical` | 64 / 0 |
+| `anatomy` | 36 / 0 (see flaky note) |
+| `fracture` | 71 / 0 |
+| `ragdoll` | 22 / 0 |
+| `pc` | 50 / 0 |
+| `gameplay` | 65 / 0 |
+| `guns` (new: per-gun ammo, firing modes, pellets, melee, flashlight) | 37 / 0 |
+| `items` (new: the 18 props and 3 hand tools build, collide, have mass, spawn) | 13 / 0 |
+| `sfx` (new: every new sound generates, has length and is not silent or clipped; helpers) | 20 / 0 |
+| `blood` (new: spray, landing, satellite splatters, arterial pulses, caps, clean-up) | 12 / 0 |
+| `bones` (new: loose broken limbs, splint, wound shapes, bone spur, bone chips) | 16 / 0 |
+| `walk` | 41 legs / 0 |
+| `soak` (10 cycles) | 11 / 0 |
+| `vr` (simulated headset, `--vrsim`) | 83 / 0 |
+| `arms` (simulated VR belt and weapons, `--vrsim`) | 89 / 0 |
+| `perf` | 1 / 0 |
+
+**Flaky test:** earlier in this work `anatomy` ("equipment aimed at patient", "stethoscope reading", "oximeter used", "gauze used") failed in roughly 1 of 3 runs; the NPC aim ray sometimes missed. The cause was not found. It passed 36/0 in the final run above. `fuzz` was not re-run.
+
+## What these new tests do not show
+- The sounds are checked as data (length, level, not silent). **Nobody listened to them**; how they sound is unknown.
+- Blood, wounds, bone spurs and the new props were looked at in software-rendered screenshots at low resolution only. The wound shapes are small and were judged by eye at roughly 1.6 m.
+- Whether a broken limb "feels" right in a ragdoll is not measured; the tests check that the joint range is wider, the unbroken leg is unchanged, a splint restores firmness and the body stays together after a hard throw.
+- Performance with many blood drops, spurts and chips on a real GPU is unknown (caps exist and are tested).
+
+## VR belt (source only)
+`tests/arms.gd` and `tests/vr.gd` drive simulated controllers. The belt, two-handed aiming and the camera fix were **never run on a headset**, and the Quest APK in `out/quest/` is still 0.5.0 (it does not have them).
+
+---
+
+# Earlier: Impact Lab 0.5.0 (Quest 3 VR layer on top of the 0.4.0 test base)
 
 All automated tests are in `tests/` and run **headless on Godot 4.7.2 on Linux x86-64 in a software-rendered container** (4 shared Xeon cores at 2.1 GHz, 16 GB RAM, no GPU). They drive the real game through its input actions. **Nothing was run on a physical Windows PC, a physical Android phone, or an emulator.** Physics, input and logic results transfer; frame rates, GPU time, controller feel and the look of effects on a real GPU do not. The Windows exe could not be started here (no Windows or Wine), so only its file headers and package contents were checked.
 

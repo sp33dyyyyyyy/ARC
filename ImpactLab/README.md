@@ -14,8 +14,8 @@ An offline 3D physics, anatomy and medical sandbox set in **Concrete Works**, a 
 - Your ray (shots, grab, interact, tools, placement) comes from the controller. You can walk around the real room (walls stop you). Menus float on a panel in front of you, operated with a laser; the HUD is a small panel above the left controller and pops out for medical readings.
 - Comfort options (Settings → VR): snap / smooth turn, vignette, walk direction, foveation, refresh rate. First start applies the **Quest** graphics preset (no real-time shadows, 2 lights, MSAA 2×, reduced character / ragdoll / debris limits). These values are estimates, not measurements.
 
-## New in 0.6.0: more weapons and items
-Open the spawn menu (**Tab**) → *Weapons* or *Tools*, spawn / equip, then number keys or the mouse wheel switch between hotbar slots (up to 8).
+## New in 0.6.0: items, sound, blood, bones, ragdolls
+Open the spawn menu (**Tab**) → *Weapons*, *Tools* or *Props*, spawn / equip, then number keys or the mouse wheel switch between hotbar slots (up to 8).
 
 | Item | Notes |
 |---|---|
@@ -26,11 +26,15 @@ Open the spawn menu (**Tab**) → *Weapons* or *Tools*, spawn / equip, then numb
 | Assault rifle | 30 rounds, full-auto, 29 damage, long range |
 | Bolt-action sniper | 5 rounds, 96 damage, 500 m range, very loud |
 | Knife, bat | Existing melee |
-| Crowbar, machete, fire axe, sledgehammer | New melee weapons (blunt or slashing), swing with the attack button |
+| Crowbar, machete, fire axe, sledgehammer, claw hammer, pipe wrench, steel pipe | Melee weapons (blunt or slashing), swing with the attack button |
 | Flashlight | Attack button toggles a real spot light |
+| 18 props | Traffic cone, fire extinguisher, jerry can, tyre, toolbox, bucket, cardboard box, office chair, stool, monitor, sandbag, road barricade, wheelie bin, anvil, dumbbell, kettlebell, bowling ball, brick. All physics objects with their own mass and surface sound. |
 
 - Every gun keeps **its own magazine**: switching away and back does not refill it. **R** reloads (each gun has its own reload time); auto-reload still works. Right mouse aims down sights (tighter spread); automatic guns fire while the button is held.
-- The guns, melee weapons and flashlight are **procedural models** (no downloaded gun assets), the gunshots are synthesised, the numbers are game values, not real ballistics. Hotbar icons are simple line drawings.
+- All models are **procedural** (no downloaded assets), the sounds are synthesised, the numbers are game values, not real ballistics. Hotbar icons are simple line drawings.
+- **Sound:** per-surface bullet impacts, flesh hits by hit kind, bone cracks and snaps that vary with the fracture type, body thuds when a ragdoll lands.
+- **Blood:** heavy bleeders spray in arterial pulses, drops leave satellite splatters, bullet hits throw a mist.
+- **Bones and ragdolls:** a broken leg or arm is loose in a ragdoll (the knee or elbow bends further and the limb flops) until it is splinted; wounds are drawn per kind (bullet hole, stab, slash, open fracture with the bone showing); shattered bones throw bone chips.
 
 ### VR belt (Quest / VR build only)
 In VR the hotbar hangs on a belt of up to 8 holsters at your waist, H3VR style: reach a hand to a holster and squeeze the grip to draw into that hand, squeeze near a holster to put it back, steady long guns with the other hand's grip, swing melee weapons (damage follows swing speed). It is tested only with simulated controllers and **has never been run on a headset**; the 0.5.0 Quest APK does not contain it (see `docs/BUILD_QUEST.md`).
