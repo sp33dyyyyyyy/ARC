@@ -490,7 +490,7 @@ func _draw_joystick(op: float) -> void:
 		draw_arc(hint, 54, 0, TAU, 40, Color(1, 1, 1, 0.09 * op), 1.5, true)
 
 func _draw_crosshair() -> void:
-	if not bool(Settings.g("show_crosshair", true)):
+	if Vr.active or not bool(Settings.g("show_crosshair", true)):
 		return
 	var c := size * 0.5
 	var target_npc := player.aimed_npc(40.0)
@@ -550,8 +550,14 @@ func _draw_status(white: Color) -> void:
 		var nm: String = str(Game.selected.get("item_id")) if Game.selected.get("item_id") != null else str(Game.selected.name)
 		_text_center(str(ItemDB.get_def(nm).get("name", nm)), c + Vector2(0, 38), 14, Color(1, 1, 1, 0.65))
 
+## True while a medical reading is on screen (VR pops the HUD panel out for it).
+func has_reading() -> bool:
+	return _reading_t > 0.0 and not _reading.is_empty()
+
 ## True when the on-screen touch controls should be shown.
 func touch_ui() -> bool:
+	if Vr.active:
+		return false
 	match int(Settings.g("touch_ui", 0)):
 		1:
 			return true
@@ -561,6 +567,8 @@ func touch_ui() -> bool:
 
 ## Keyboard / mouse / controller prompts (replaces the touch buttons on desktop).
 func _draw_pc_prompts() -> void:
+	if Vr.active:
+		return      # prompts float in the world (VrUi), the wrist panel stays uncluttered
 	var cx := size.x * 0.5
 	var il := player.interact_label()
 	if il != "" and not _placing():
@@ -589,6 +597,8 @@ func _draw_reading() -> void:
 	var w := 330.0
 	var h := 40.0 + 21.0 * lines.size()
 	var r := Rect2(Vector2(size.x * 0.5 - w * 0.5, size.y * 0.5 + 90.0), Vector2(w, h))
+	if Vr.active:
+		r = Rect2(Vector2(size.x - w - 16.0, 64.0), Vector2(w, h))
 	draw_style_box(UIKit.flat(Color(0.03, 0.04, 0.045, 0.82 * a), 3, Color(0.6, 1.0, 0.7, 0.45 * a), 1, 0), r)
 	var ok := bool(_reading.get("ok", true))
 	_text(r.position + Vector2(12, 22), str(_reading.get("title", "Reading")).to_upper(), 14, Color(0.6, 1.0, 0.7, a) if ok else Color(1.0, 0.65, 0.5, a))

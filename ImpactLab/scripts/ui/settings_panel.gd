@@ -98,6 +98,8 @@ func _rebuild() -> void:
 	for c in _tabs.get_children():
 		_tabs.remove_child(c)
 		c.queue_free()
+	if Vr.active:
+		_vr()
 	_graphics()
 	_controls()
 	_gameplay()
@@ -139,8 +141,14 @@ func _is_pc() -> bool:
 func _graphics() -> void:
 	var p := _page("Graphics")
 	var presets := ["low", "medium", "high", "ultra", "custom"]
-	p.add_child(UIKit.option_row("Quality preset", ["Low", "Medium", "High", "Ultra", "Custom"], maxi(presets.find(str(Settings.g("preset", "medium"))), 0), func(i):
-		if i < 4:
+	var preset_names := ["Low", "Medium", "High", "Ultra", "Custom"]
+	var n_real := 4
+	if Vr.active:
+		presets = ["quest", "low", "medium", "custom"]
+		preset_names = ["Quest (recommended)", "Low", "Medium", "Custom"]
+		n_real = 3
+	p.add_child(UIKit.option_row("Quality preset", preset_names, maxi(presets.find(str(Settings.g("preset", "medium"))), 0), func(i):
+		if i < n_real:
 			Settings.apply_preset(presets[i])
 			Settings.apply()
 			Settings.save_settings()
@@ -198,6 +206,32 @@ func _graphics() -> void:
 	_slider(p, "Max real-time lights", "max_lights", 1, 12, 1, "%d")
 	_slider(p, "Max bullet decals", "max_decals", 20, 800, 20, "%d")
 	_slider(p, "Max debris", "max_debris", 10, 300, 10, "%d")
+
+func _vr() -> void:
+	var p := _page("VR")
+	p.add_child(UIKit.section("Comfort"))
+	_opt(p, "Turning", "vr_turn", Settings.VR_TURN)
+	_slider(p, "Snap turn angle", "vr_snap_deg", 15.0, 90.0, 5.0, "%d°")
+	_slider(p, "Smooth turn speed", "vr_smooth_speed", 40.0, 200.0, 10.0, "%d°/s")
+	_check(p, "Comfort vignette while moving and turning", "vr_vignette")
+	_opt(p, "Walk direction follows", "vr_move_dir", ["Head", "Left hand"])
+	_opt(p, "Foveated rendering (fewer pixels at the edge)", "vr_foveation", ["Off", "Low", "Medium", "High"])
+	_opt(p, "Refresh rate (if the headset offers it)", "vr_refresh", ["72 Hz", "90 Hz", "120 Hz"])
+	p.add_child(UIKit.section("Hands"))
+	_check(p, "Left-handed (swap the controllers)", "vr_lefty")
+	_check(p, "Laser sight and dot while holding an item", "vr_laser")
+	p.add_child(UIKit.button("Recenter view", func(): Vr.rig.recentre(), 220))
+	p.add_child(UIKit.section("Controller layout"))
+	for c in Vr.CONTROLS:
+		var row := HBoxContainer.new()
+		var a := UIKit.label(str(c[0]), 15, UIKit.DIM)
+		a.custom_minimum_size = Vector2(330, 0)
+		row.add_child(a)
+		row.add_child(UIKit.label(str(c[1]), 15))
+		p.add_child(row)
+	var note := UIKit.label("Grip the left grip to open the second layer (hold it while pressing the other buttons). While a menu is open: point with a controller and pull the trigger, move a stick up or down to scroll, press the left grip to bring the panel in front of you.", 14, UIKit.DIM)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p.add_child(note)
 
 func _controls() -> void:
 	var p := _page("Controls")

@@ -33,6 +33,9 @@ const POSES := {
 var item_id := ""
 var item_node: Node3D
 var enabled := true
+## In VR the item sits in the controller (gripped at its right-hand grip point) and the
+## arms are not drawn; recoil and the use animations still play on top.
+var vr := false
 
 # blended inputs (set by the player each frame)
 var ads := 0.0
@@ -214,6 +217,9 @@ func update(rd: float) -> void:
 		_set_arm_visible(false, false)
 		return
 	var pd := pose_for(item_id)
+	if vr:
+		_update_vr(pd, dt)
+		return
 	var pos: Vector3 = pd["pos"]
 	var rot: Vector3 = pd["rot"]
 	# aim down sights
@@ -269,6 +275,27 @@ func update(rd: float) -> void:
 	item_node.position = _pose_pos
 	item_node.rotation_degrees = _pose_rot
 	_update_arms(pd)
+
+## Held item pose in VR: the grip point of the item is at the controller, barrel along the aim ray.
+func _update_vr(pd: Dictionary, dt: float) -> void:
+	_set_arm_visible(false, false)
+	var pos: Vector3 = -(pd["r"] as Vector3)
+	var rot := Vector3.ZERO
+	var dsm := smoothstep(0.0, 1.0, _draw)
+	pos += Vector3(0.0, -0.18, 0.06) * dsm
+	rot += Vector3(-40.0, 0.0, 0.0) * dsm
+	var layer := _anim_layer(pd)
+	pos += layer[0] * 0.5
+	rot += layer[1] * 0.6
+	_kv += (-_kp * 260.0 - _kv * 22.0) * dt
+	_kp += _kv * dt
+	_rv += (-_rp * 220.0 - _rv * 20.0) * dt
+	_rp += _rv * dt
+	pos += _kp * 0.6
+	rot += _rp * 0.6
+	look_delta = Vector2.ZERO
+	item_node.position = pos
+	item_node.rotation_degrees = rot
 
 ## Returns [pos_offset, rot_offset_deg] for the current animation.
 func _anim_layer(pd: Dictionary) -> Array:

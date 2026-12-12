@@ -164,6 +164,9 @@ func _ready() -> void:
 	_on_hotbar_changed()
 	Game.ui_state_changed.connect(_on_ui_state)
 
+## Set by VrRig: the aim camera becomes the controller and the 2D look input is ignored.
+var vr := false
+
 func _apply_camera_settings() -> void:
 	var tp := is_third_person()
 	arm.spring_length = 2.7 if tp else 0.0
@@ -182,7 +185,36 @@ func toggle_camera() -> void:
 	Settings.set_value("camera_mode", 0 if is_third_person() else 1)
 
 func is_third_person() -> bool:
-	return int(Settings.g("camera_mode", 0)) == 1
+	return not vr and int(Settings.g("camera_mode", 0)) == 1
+
+# ------------------------------------------------------------------ VR hooks
+
+## Switches the player to headset play: the camera node is driven by the dominant controller.
+func enter_vr() -> void:
+	vr = true
+	cam.top_level = true
+	cam.current = false
+	viewmodel.vr = true
+	body_rig.visible = false
+	_apply_camera_settings()
+
+## Moves the body by `d` (the player physically walked), colliding with the world. Both
+## interpolation endpoints move with it so nothing judders. Returns the distance moved.
+func shift_body(d: Vector3) -> Vector3:
+	var before := global_position
+	move_and_collide(d)
+	var moved := global_position - before
+	_prev_pos += moved
+	_cur_pos += moved
+	return moved
+
+## Body position between the last two physics ticks (smooth at any display rate).
+func visual_position() -> Vector3:
+	var a := clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
+	return _prev_pos.lerp(_cur_pos, a) + Vector3(0, _cam_y_off, 0)
+
+func eye_height() -> float:
+	return _eye_h
 
 # ------------------------------------------------------------------ input API (HUD / devices)
 
@@ -404,6 +436,10 @@ func _on_action(a: String, down: bool) -> void:
 				Game.set_frozen(not Game.frozen)
 
 func _update_look(rd: float) -> void:
+	if vr:
+		_look_accum = Vector2.ZERO
+		_last_look_rad = Vector2.ZERO
+		return
 	var sens := float(Settings.g("look_sensitivity", 1.0)) * 0.0030
 	var look := _look_accum
 	_look_accum = Vector2.ZERO
@@ -515,6 +551,9 @@ func add_trauma(t: float) -> void:
 
 func haptic(ms: int, strength: float) -> void:
 	if not bool(Settings.g("haptics", true)):
+		return
+	if vr and Vr.rig:
+		Vr.rig.pulse(Vr.rig.dom(), strength, ms / 1000.0)
 		return
 	if DisplayServer.is_touchscreen_available() and OS.has_feature("mobile"):
 		Input.vibrate_handheld(ms, strength)

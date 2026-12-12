@@ -26,6 +26,12 @@ const PRESETS := {
 		"target_fps": 60, "lod_bias": 1.5, "particles": 2, "occlusion": true, "texture_quality": 2,
 		"ambient_particles": true, "bloom": true, "fog": true, "max_lights": 8, "max_debris": 160,
 		"med_complexity": 2, "anat_quality": 2, "npc_sim_dist": 70.0, "injury_detail": 1.0},
+	# Meta Quest 3 (standalone, mobile GPU): everything is sized for 72 Hz in stereo.
+	"quest": {"render_scale": 0.8, "shadows": 0, "aa": 2, "max_npcs": 4, "max_decals": 60, "physics_quality": 1,
+		"target_fps": 72, "lod_bias": 0.5, "particles": 0, "occlusion": true, "texture_quality": 1,
+		"ambient_particles": false, "bloom": false, "fog": false, "max_lights": 2, "max_debris": 20,
+		"med_complexity": 0, "anat_quality": 0, "npc_sim_dist": 18.0, "injury_detail": 0.5,
+		"dynamic_resolution": false},
 	"ultra": {"render_scale": 1.0, "shadows": 3, "aa": 3, "max_npcs": 24, "max_decals": 800, "physics_quality": 2,
 		"target_fps": 120, "lod_bias": 2.0, "particles": 2, "occlusion": true, "texture_quality": 2,
 		"ambient_particles": true, "bloom": true, "fog": true, "max_lights": 12, "max_debris": 300,
@@ -34,6 +40,7 @@ const PRESETS := {
 }
 ## Per-preset extras that the older presets did not carry.
 const PRESET_EXTRA := {
+	"quest": {"max_fragments": 6, "max_ragdolls": 3},
 	"low": {"max_fragments": 8, "max_ragdolls": 4},
 	"medium": {"max_fragments": 16, "max_ragdolls": 8},
 	"high": {"max_fragments": 32, "max_ragdolls": 12},
@@ -47,6 +54,9 @@ const PHYSICS_HZ := [30, 60, 90, 120]
 const GRAPHICS_KEYS := ["render_scale", "shadows", "aa", "max_npcs", "max_decals", "physics_quality", "target_fps",
 	"lod_bias", "particles", "occlusion", "texture_quality", "ambient_particles", "bloom", "fog", "max_lights", "max_debris",
 	"med_complexity", "anat_quality", "npc_sim_dist", "injury_detail", "max_fragments", "max_ragdolls"]
+
+## Headset options (only shown and used in VR).
+const VR_TURN := ["Snap turn", "Smooth turn"]
 
 var data := {
 	"version": VERSION,
@@ -84,6 +94,16 @@ var data := {
 	"max_lights": 4,
 	"battery_saver": false,
 	"show_fps": false,
+	# --- VR (Meta Quest and other OpenXR headsets)
+	"vr_turn": 0,            # 0 snap, 1 smooth
+	"vr_snap_deg": 30.0,
+	"vr_smooth_speed": 110.0,   # degrees per second
+	"vr_vignette": true,     # comfort vignette while moving / turning
+	"vr_move_dir": 0,        # 0 head, 1 left hand
+	"vr_lefty": false,       # swap the hands
+	"vr_laser": true,        # laser sight and dot while holding an item
+	"vr_refresh": 0,         # 0 = 72 Hz, 1 = 90 Hz, 2 = 120 Hz (when the headset offers it)
+	"vr_foveation": 2,       # 0 off .. 3 high (fewer pixels at the edge of the view)
 	# --- controls
 	"look_sensitivity": 1.0,
 	"aim_sensitivity": 0.7,
@@ -195,7 +215,9 @@ func detect_hardware() -> Dictionary:
 	elif al.contains("intel") or al.contains("uhd") or al.contains("iris") or al.contains("vega") or al.contains("radeon(tm) graphics") or al.contains("radeon graphics") or al.contains("apple"):
 		gpu_tier = 1
 	var preset := "medium"
-	if mobile:
+	if Vr.wanted() or Vr.active:
+		preset = "quest"
+	elif mobile:
 		if cores >= 8 and gpu_tier >= 2:
 			preset = "high"
 		elif cores >= 8:
@@ -277,15 +299,16 @@ func apply() -> void:
 	var vp := get_tree().root
 	var saver: bool = data["battery_saver"]
 	var fps := 30 if saver else int(data["target_fps"])
-	Engine.max_fps = maxi(fps, 0)
+	Engine.max_fps = 0 if Vr.active else maxi(fps, 0)     # the headset compositor sets the pace
 	if _is_desktop_window():
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if bool(data["vsync"]) else DisplayServer.VSYNC_DISABLED)
 		_apply_window()
 	var scale := float(data["render_scale"]) * (0.8 if saver else 1.0)
-	vp.scaling_3d_scale = clampf(scale, 0.4, 2.0)
+	# In VR the render size is the OpenXR render-target multiplier (Vr.configure), not 3D scaling
+	vp.scaling_3d_scale = 1.0 if Vr.active else clampf(scale, 0.4, 2.0)
 	var aa := int(data["aa"])
-	vp.msaa_3d = Viewport.MSAA_4X if aa >= 3 else (Viewport.MSAA_2X if aa == 2 else Viewport.MSAA_DISABLED)
-	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.msaa_3d = Viewport.MSAA_4X if aa >= 3 else (Viewport.MSAA_2X if (aa == 2 or (Vr.active and aa == 1)) else Viewport.MSAA_DISABLED)
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if (aa == 1 and not Vr.active) else Viewport.SCREEN_SPACE_AA_DISABLED
 	vp.use_occlusion_culling = bool(data["occlusion"])
 	# Lower texture quality = blurrier mip selection = less texture memory bandwidth.
 	vp.texture_mipmap_bias = [1.5, 0.75, 0.0][clampi(int(data["texture_quality"]), 0, 2)]
@@ -293,6 +316,8 @@ func apply() -> void:
 	Engine.physics_ticks_per_second = int(PHYSICS_HZ[pq])
 	Engine.max_physics_steps_per_frame = 3 if pq == 0 else (4 if pq == 1 else 6)
 	apply_audio()
+	if Vr.active:
+		Vr.configure()
 	Patient.paused = bool(data.get("pause_progression", false))
 	Patient.heal_scale = 4000.0 * float(data.get("recovery_speed", 1.0))
 	changed.emit()

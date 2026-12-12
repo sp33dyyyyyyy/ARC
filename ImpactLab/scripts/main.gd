@@ -10,15 +10,22 @@ var settings_panel: SettingsPanel
 var med_panel: MedPanel
 var pause_menu: PauseMenu
 var ui: CanvasLayer
+var ui_root: Control        # parent of menus (screen overlay, or the VR menu panel)
 var overlay: PerfOverlay
 var _warning: Control
 var _hum: AudioStreamPlayer3D
 var _ward_hum: AudioStreamPlayer3D
 var _ward_beep: AudioStreamPlayer3D
 var _beep_t := 0.0
+var _xr_was_focused := false
 var _wind: AudioStreamPlayer
 
 func _ready() -> void:
+	# headset session first: the XR viewport must exist before anything renders
+	if not Vr.simulated and Vr.wanted():
+		Vr.start(get_tree().root)
+	if Vr.active:
+		Settings.apply()      # the settings were first applied before the headset session existed
 	var world := Node3D.new()
 	world.name = "World"
 	add_child(world)
@@ -53,17 +60,36 @@ func _ready() -> void:
 
 	add_child(Perf.new())
 
-	# UI
-	ui = CanvasLayer.new()
-	ui.name = "UI"
-	ui.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(ui)
-	var root := Control.new()
-	root.name = "UIRoot"
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.theme = UIKit.theme()
-	ui.add_child(root)
+	# UI: a screen overlay on flat builds, floating panels in VR
+	var root: Control
+	var hud_parent: Control
+	if Vr.active:
+		Vr.rig = VrRig.new()
+		add_child(Vr.rig)
+		Vr.rig.setup(player)
+		Vr.ui = VrUi.new()
+		Vr.rig.add_child(Vr.ui)
+		Vr.ui.build(Vr.rig)
+		root = Vr.ui.menu_root
+		hud_parent = Vr.ui.hud_root
+		Vr.rig.menu_requested.connect(toggle_menu)
+		Vr.rig.pause_requested.connect(toggle_pause)
+		Vr.rig.back_requested.connect(_close_top)
+		if Vr.interface != null:
+			_connect_xr_signals()
+	else:
+		ui = CanvasLayer.new()
+		ui.name = "UI"
+		ui.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(ui)
+		root = Control.new()
+		root.name = "UIRoot"
+		root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.theme = UIKit.theme()
+		ui.add_child(root)
+		hud_parent = root
+	ui_root = root
 	var thumbs := Thumbs.new()
 	thumbs.name = "Thumbs"
 	add_child(thumbs)
@@ -71,7 +97,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.name = "HUD"
 	hud.player = player
-	root.add_child(hud)
+	hud_parent.add_child(hud)
 	Game.hud = hud
 	menu = SandboxMenu.new()
 	menu.name = "Menu"
@@ -133,18 +159,30 @@ func _close_top() -> bool:
 		return true
 	return false
 
+## The spawn-menu key / VR button: open it, or close it when it is already open.
+func toggle_menu() -> void:
+	if _warning and is_instance_valid(_warning):
+		return
+	if menu.is_open():
+		menu.close()
+	elif not hud.editing and not pause_menu.is_open() and not settings_panel.is_open() and not med_panel.is_open():
+		menu.open()
+
+## The pause key / VR menu button: close the top overlay, otherwise pause.
+func toggle_pause() -> void:
+	if _warning and is_instance_valid(_warning):
+		return
+	if not _close_top():
+		pause_menu.open()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _warning and is_instance_valid(_warning):
 		return
 	if event.is_action_pressed("menu"):
-		if menu.is_open():
-			menu.close()
-		elif not hud.editing and not pause_menu.is_open() and not settings_panel.is_open() and not med_panel.is_open():
-			menu.open()
+		toggle_menu()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("pause"):
-		if not _close_top():
-			pause_menu.open()
+		toggle_pause()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("fullscreen") and not (event is InputEventKey and (event as InputEventKey).echo):
 		Settings.toggle_fullscreen()
@@ -162,6 +200,25 @@ func _notification(what: int) -> void:
 		# Android back button closes the top overlay, otherwise pauses
 		if pause_menu and not _close_top():
 			pause_menu.open()
+
+# ------------------------------------------------------------------ headset session
+
+func _connect_xr_signals() -> void:
+	Vr.interface.connect("session_visible", _on_xr_visible)
+	Vr.interface.connect("session_focussed", _on_xr_focus)
+	Vr.interface.connect("pose_recentered", func(): Vr.rig.recentre())
+
+## The headset system menu (or another app) is in front: pause the game.
+func _on_xr_visible() -> void:
+	if not _xr_was_focused:
+		return      # the normal start-up sequence passes through "visible" on its way to "focused"
+	if hud:
+		hud.release_all()
+	if pause_menu and not pause_menu.is_open() and not (_warning and is_instance_valid(_warning)):
+		pause_menu.open()
+
+func _on_xr_focus() -> void:
+	_xr_was_focused = true
 
 # ------------------------------------------------------------------ ambience
 
@@ -225,7 +282,7 @@ func show_content_warning() -> void:
 	_warning = Control.new()
 	_warning.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_warning.mouse_filter = Control.MOUSE_FILTER_STOP
-	ui.get_node("UIRoot").add_child(_warning)
+	ui_root.add_child(_warning)
 	var bg := ColorRect.new()
 	bg.color = Color(0, 0, 0, 0.92)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

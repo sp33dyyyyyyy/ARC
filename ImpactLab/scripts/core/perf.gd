@@ -26,6 +26,8 @@ func _base_scale() -> float:
 	return s
 
 func _set_scale() -> void:
+	if Vr.active:
+		return      # headset render size is fixed per session (OpenXR render target multiplier)
 	get_tree().root.scaling_3d_scale = clampf(_base_scale() * _dyn_scale, 0.4, 2.0)
 
 func _process(delta: float) -> void:
@@ -39,7 +41,7 @@ func _process(delta: float) -> void:
 	var fps := _frames / _acc
 	_acc = 0.0
 	_frames = 0
-	if not Settings.g("dynamic_resolution", true) or _cool > 0.0:
+	if Vr.active or not Settings.g("dynamic_resolution", true) or _cool > 0.0:
 		return
 	var target := 30.0 if Settings.g("battery_saver", false) else float(Settings.g("target_fps", 60))
 	if target <= 0.0:

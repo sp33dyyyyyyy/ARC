@@ -14,6 +14,8 @@ func _ready() -> void:
 		if a.begins_with("--") and a.contains("="):
 			var kv := a.substr(2).split("=", true, 1)
 			_args[kv[0]] = kv[1]
+	if OS.get_cmdline_user_args().has("--vrsim"):
+		Vr.simulate(true)      # build the VR rig without a headset (tests, screenshots)
 	if _args.has("shot") or _args.has("test"):
 		Settings.data["first_run"] = false
 		Settings.set_process(false)
@@ -68,6 +70,8 @@ func _open_ui(what: String) -> void:
 			Settings.changed.emit()
 		"pause":
 			m.pause_menu.open()
+		"vig":
+			Vr.rig.debug_comfort = float(parts[1]) if parts.size() > 1 else 0.6
 		"place":
 			Game.placement.begin(parts[1])
 		"editor":
