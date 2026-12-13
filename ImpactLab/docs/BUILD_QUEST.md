@@ -1,12 +1,12 @@
 # Impact Lab on Meta Quest 3 (standalone VR)
 
-> **0.6.0 note.** The source now also has an H3VR-style **belt**, new guns, swing melee and two-handed aiming in VR, and a fix for the aim camera being pulled back to the head each physics tick (a bug the 0.5.0 VR build has). **The APK in `out/quest/` is still the 0.5.0 build** and has none of this: it was not rebuilt for 0.6.0 because the focus moved to PC. The controls table below describes the 0.5.0 APK; in 0.6.0 sources the item is drawn from a hip holster with the grip, the trigger of the item hand fires and the left trigger no longer aims. Rebuild with the steps below. Belt and gun handling are tested only with simulated hands (`tests/arms.gd`).
+> **0.7.0.** The APK in `out/quest/` is now the **0.7.0** build: it includes the hip-holster **belt**, all the new guns and melee weapons, two-handed aiming, swing melee, the aim-camera fix, the new walk/run/fall animation and the paralysis system. Belt and gun handling are tested only with simulated hands (`tests/arms.gd`, `tests/vr.gd`).
 
 > **Status: built, never run on a headset.** The Quest APK was produced and inspected (manifest, native libraries, signature), and the VR logic (controller mapping, locomotion, turning, room-scale walking, menu laser, wrist HUD) is covered by an automated test that drives the game with *simulated* controller input (`tests/vr.gd`). Nobody has put the APK on a Quest 3 yet, so OpenXR start-up, tracking, rendering in the headset, comfort and **frame rate are unverified**. Expect to adjust things on the first real run (see "Known risks").
 
-Impact Lab 0.5.0 runs the same sandbox in VR: Concrete Works, the medical wing, ragdolls, fractures, the physics tools, all in first person with tracked hands. It is one Godot project: the same code also builds the Windows and phone versions, which are unchanged.
+Impact Lab runs the same sandbox in VR: Concrete Works, the medical wing, ragdolls, fractures, the physics tools, all in first person with tracked hands. It is one Godot project: the same code also builds the Windows and phone versions, which are unchanged.
 
-The repository holds the APK as two parts in `out/quest/` (it is 127.8 MB); join them with `cat ImpactLab-Quest3.apk.part00 ImpactLab-Quest3.apk.part01 > ImpactLab-Quest3.apk` (Windows: `copy /b part00 + part01 ImpactLab-Quest3.apk`) and check the SHA-256 in `out/quest/README.txt`.
+The repository holds the APK as two parts in `out/quest/` (it is 127.9 MB); join them with `cat ImpactLab-Quest3.apk.part00 ImpactLab-Quest3.apk.part01 > ImpactLab-Quest3.apk` (Windows: `copy /b part00 + part01 ImpactLab-Quest3.apk`) and check the SHA-256 in `out/quest/README.txt`.
 
 ## What you need on the Quest
 1. A Quest 3 (also declared for Quest 2, Quest Pro and Quest 3S; those are untested too).
@@ -18,24 +18,27 @@ The repository holds the APK as two parts in `out/quest/` (it is 127.8 MB); join
    ```
 4. Start it from **Library → Unknown Sources** in the headset. (The APK is signed with a debug key, which is fine for sideloading; it cannot be published to the Meta store as is.)
 
-The APK is `com.evan.impactlab.quest`, versionCode 5 / 0.5.0, arm64-v8a only. It installs next to the phone and PC versions without touching them.
+The APK is `com.evan.impactlab.quest`, versionCode 7 / 0.7.0, arm64-v8a only. It installs next to the phone and PC versions without touching them.
 
 ## Controls
+The game starts with every item **holstered**; the belt hangs at your waist (up to 8 holsters, in hotbar order).
+
 | Input | Action |
 |---|---|
-| Right trigger | Use item / fire / click a menu |
-| Right grip | Grab / release an object (physics tool) |
-| **A** / **B** | Jump / interact (doors, pick up, open the patient chart) |
-| Right stick left / right | Turn (snap by default, or smooth) |
-| Right stick up / down | Next / previous item (while holding an object: push / pull it) |
-| Right stick click | Crouch |
-| Left stick | Walk (the direction follows your head; optionally your left hand) |
+| Reach a hand to a hip holster + grip | Draw that item into the hand (grip again near a holster puts it back) |
+| Trigger (hand holding the item) | Use / fire / click a menu |
+| Other hand's grip on a long gun | Steady it: aim along both hands |
+| Grip (item hand, away from the belt) | Grab / release an object (physics tool) |
+| Left stick | Walk (direction follows your head) |
 | Left stick click | Sprint |
-| Left trigger | Aim |
+| Right stick left / right | Turn (snap by default, or smooth) |
+| Right stick up / down | Next / previous holster (while holding an object: push / pull it) |
+| Right stick click | Crouch |
+| **A** / **B** | Jump / interact (doors, pick up, open the patient chart) |
 | **X** / **Y** | Reload / spawn menu |
 | Left menu button | Pause |
-| Left grip held + A / B / X / Y | Reset object / undo / cycle tool / pause the simulation |
-| Left grip held + right stick click | Step one physics frame |
+| Free hand's grip held + A / B / X / Y | Reset object / undo / cycle tool / pause the simulation |
+| Swing a melee weapon | Hit strength follows swing speed |
 
 In a menu: point with either controller and pull its trigger; move a stick up/down to scroll; **B** closes the menu; the left grip brings the panel back in front of you. Settings → **VR** lists this table and the comfort options.
 
@@ -76,6 +79,6 @@ Notes from getting the build to work:
 - Frame rate. 72 Hz is the target; the scene was not measured on Quest hardware.
 - Physics runs at 60 Hz while the display runs at 72 Hz; props may show slight judder.
 - Hand-and-arm models are replaced by the controllers and the held item (no hand tracking, no arm IK in VR).
-- Melee weapons play their normal swing animation when you pull the trigger; they do not use your arm motion.
+- Melee weapons are swung by hand (the hit is detected along the weapon tip).
 - The wrist panel and menu placement are designed from the OpenXR controller pose conventions; their comfort distances may need tuning.
 - Text size on the menu panel is roughly 0.85° tall at 16 px (an estimate), readable but small; Settings has no UI scale slider in VR yet.

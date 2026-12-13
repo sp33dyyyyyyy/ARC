@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 (Quest 3 APK) — back to VR
+
+The PC build could not be got running on the user's side, so the Quest 3 APK is rebuilt from the 0.7.0 source (`out/quest/`, two parts, SHA-256 in `out/quest/README.txt`). Package `com.evan.impactlab.quest`, versionCode 7, arm64-v8a, release export signed with a debug key. It contains the belt, new guns and melee, gait and paralysis work below. **Never run on a headset.** The Windows files from earlier in 0.7.0 are unchanged.
+
 ## 0.7.0 — Walking, running, falling and paralysis
 
 Windows PC. Saves still load (old saves with a spinal cord injury are treated as a thoracic-level injury, as before: legs only).

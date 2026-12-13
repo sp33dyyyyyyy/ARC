@@ -2,6 +2,9 @@
 
 All automated tests run **headless on Godot 4.7.2 on Linux x86-64 in a software-rendered container** (no GPU). **Nothing was run on a physical Windows PC, a Quest, a phone, Wine or an emulator.** Logic and physics results transfer; frame rates, GPU time, how the effects look on a real GPU, and the feel of the controls do not. The Windows exe and installer were built here but **never started**; only the file headers and package contents were checked.
 
+## Quest 3 APK 0.7.0
+Built with the gradle release export and inspected with `aapt` / `apksigner`: package `com.evan.impactlab.quest`, versionCode 7 / 0.7.0, arm64-v8a only, native libraries `libgodot_android.so`, `libgodotopenxrvendors.so`, `libopenxr_loader.so`, launcher categories `com.oculus.intent.category.VR` and `org.khronos.openxr.intent.category.IMMERSIVE_HMD`, `com.oculus.supportedDevices`, `--xr_mode_openxr`, debug-key signature verifies, 127.9 MB. **A package inspection only: it was never installed or run on a Quest or any OpenXR runtime.** OpenXR start-up, tracking, stereo rendering, comfort, controller feel and frame rate are unknown. The VR logic is covered only by the simulated-controller suites (`vr` 83/0, `arms` 89/0).
+
 ## 0.7.0 additions
 `gait` (new, 40 checks): see the changelog. Not verified: how the new walk and run look in motion. Frozen poses were looked at in one low-resolution side-on screenshot (knees fold forward, arms swing, the runner leans with bent elbows); the animation itself was not watched. The collapse and landing checks only confirm that the states happen. 
 
