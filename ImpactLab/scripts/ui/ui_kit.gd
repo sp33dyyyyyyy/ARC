@@ -462,6 +462,17 @@ static func item_icon(ci: CanvasItem, id: String, c: Vector2, r: float, col: Col
 		"sledge":
 			ci.draw_line(c + Vector2(-r * 0.7, r * 0.7), c + Vector2(r * 0.3, -r * 0.3), col, w * 1.4, true)
 			ci.draw_rect(Rect2(c + Vector2(r * 0.0, -r * 0.75), Vector2(r * 0.8, r * 0.4)), col, false, w)
+		"frag_grenade", "smoke_grenade":
+			if id == "frag_grenade":
+				ci.draw_arc(c + Vector2(0, r * 0.1), r * 0.5, 0, TAU, 20, col, w, true)
+				ci.draw_line(c + Vector2(-r * 0.3, r * 0.1), c + Vector2(r * 0.3, r * 0.1), col, w * 0.7, true)
+				ci.draw_line(c + Vector2(0, -r * 0.4), c + Vector2(0, r * 0.6), col, w * 0.7, true)
+			else:
+				ci.draw_rect(Rect2(c + Vector2(-r * 0.3, -r * 0.35), Vector2(r * 0.6, r * 0.9)), col, false, w)
+				for dx in [-0.25, 0.0, 0.25]:
+					ci.draw_arc(c + Vector2(r * dx, -r * 0.55), r * 0.14, PI, TAU, 8, col, w * 0.7, true)
+			ci.draw_line(c + Vector2(r * 0.12, -r * 0.4), c + Vector2(r * 0.5, -r * 0.55), col, w, true)
+			ci.draw_rect(Rect2(c + Vector2(-r * 0.12, -r * 0.55), Vector2(r * 0.24, r * 0.16)), col, false, w)
 		"flashlight":
 			ci.draw_rect(Rect2(c + Vector2(-r * 0.65, -r * 0.15), Vector2(r * 0.9, r * 0.3)), col, false, w)
 			ci.draw_polyline(PackedVector2Array([c + Vector2(r * 0.25, -r * 0.3), c + Vector2(r * 0.5, -r * 0.3), c + Vector2(r * 0.5, r * 0.3), c + Vector2(r * 0.25, r * 0.3)]), col, w, true)

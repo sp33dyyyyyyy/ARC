@@ -105,6 +105,8 @@ func rebuild(p: Patient) -> void:
 	# devices
 	if p.collar:
 		_collar()
+	if p.backboard:
+		_board()
 	if p.oxygen_flow > 0.0:
 		_mask()
 	if p.iv_active:
@@ -323,6 +325,13 @@ func _collar() -> void:
 	_attach("head", cm, _mat(Color(0.86, 0.87, 0.88)), Vector3(0, 0.025, 0), Vector3.ZERO, Vector3(0.068, 0.07 * rig.hs, 0.066))
 	var bm := BoxMesh.new()
 	_attach("head", bm, _mat(Color(0.2, 0.4, 0.65)), Vector3(0, 0.04, -0.066), Vector3.ZERO, Vector3(0.045, 0.045, 0.012))
+
+func _board() -> void:
+	var bm := BoxMesh.new()
+	# a flat orange board behind the trunk and legs, with two straps across the chest and hips
+	_attach("spine", bm, _mat(Color(0.9, 0.45, 0.1)), Vector3(0, 0.18, 0.115), Vector3.ZERO, Vector3(0.36, 0.7 * rig.hs, 0.022))
+	_attach("spine", bm, _mat(Color(0.12, 0.12, 0.13)), Vector3(0, 0.3, -0.005), Vector3.ZERO, Vector3(0.36, 0.05, 0.25))
+	_attach("pelvis", bm, _mat(Color(0.12, 0.12, 0.13)), Vector3(0, 0.0, 0.0), Vector3.ZERO, Vector3(0.34, 0.05, 0.22))
 
 func _mask() -> void:
 	var sm := SphereMesh.new()

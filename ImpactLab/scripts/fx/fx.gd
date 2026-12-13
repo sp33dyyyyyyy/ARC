@@ -119,14 +119,15 @@ func _process(delta: float) -> void:
 			_flash_light.light_energy = 0.0
 			_flash_quad.visible = false
 
-func muzzle_flash(pos: Vector3, dir: Vector3) -> void:
+func muzzle_flash(pos: Vector3, dir: Vector3, scale_f: float = 1.0) -> void:
 	var reduce: bool = Settings.g("reduce_flashes", false)
 	_flash_light.global_position = pos + dir * 0.05
-	_flash_light.light_energy = 0.6 if reduce else 2.5
+	_flash_light.light_energy = (0.6 if reduce else 2.5) * scale_f
 	_flash_t = 0.05
 	if not reduce:
 		_flash_quad.global_position = pos + dir * 0.06
 		_flash_quad.rotation = Vector3(0, 0, randf() * TAU)
+		_flash_quad.scale = Vector3.ONE * scale_f
 		_flash_quad.visible = true
 
 func sparks(pos: Vector3, normal: Vector3) -> void:

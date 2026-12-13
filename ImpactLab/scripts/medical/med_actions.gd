@@ -28,6 +28,7 @@ const EQUIPMENT := {
 	"cast_kit": {"name": "Casting kit", "category": "supplies", "kind": "medical", "med": "cast", "time": 3.4, "desc": "Plaster cast for a fractured limb. Fit only after the fracture is aligned: it holds alignment and bears load."},
 	"fracture_exam": {"name": "Fracture examination", "category": "diagnostics", "kind": "medical", "med": "examine", "time": 2.4, "desc": "Examine a region by hand: classifies each fracture, checks alignment, deformity and stability."},
 	"collar": {"name": "Cervical collar", "category": "supplies", "kind": "medical", "med": "collar", "time": 2.0, "desc": "Supports the neck."},
+	"spine_board": {"name": "Spine board", "category": "supplies", "kind": "medical", "med": "board", "time": 3.0, "desc": "Straps the patient flat with the whole spine held. Stops a broken back from being made worse by moving, but the patient cannot stand."},
 	"oxygen_mask": {"name": "Oxygen mask", "category": "supplies", "kind": "medical", "med": "oxygen", "time": 1.6, "desc": "Tap to fit or remove. Raises oxygen saturation."},
 	"iv_kit": {"name": "IV fluids", "category": "supplies", "kind": "medical", "med": "iv", "time": 2.4, "desc": "Starts an IV drip to restore blood volume."},
 	"analgesic": {"name": "Analgesic injection", "category": "supplies", "kind": "medical", "med": "analgesic", "time": 1.2, "desc": "Fictional painkiller. Reduces pain and eases reductions."},
@@ -71,6 +72,7 @@ static func perform(action: String, p: Patient, region: String, opts: Dictionary
 		"cast": res = _wrap(p.apply_cast(region), "Cast")
 		"examine": res = examine(p, region)
 		"collar": res = _wrap(p.apply_collar(), "Cervical collar")
+		"board": res = _wrap(p.apply_backboard(), "Spine board")
 		"oxygen": res = oxygen_toggle(p)
 		"iv": res = _wrap(p.start_iv(500.0), "IV fluids")
 		"analgesic": res = _wrap(p.give_analgesic(0.6), "Analgesic")

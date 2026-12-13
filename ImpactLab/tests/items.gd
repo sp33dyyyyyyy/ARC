@@ -32,9 +32,9 @@ func _go() -> void:
 	var ids: Array = []
 	for id in ItemDB.all_items():
 		var d: Dictionary = ItemDB.all_items()[id]
-		if d.has("proc"):
+		if d.has("proc") and id not in ["car_wreck", "dumpster", "shipping_container", "vending_machine", "park_bench", "generator", "shopping_cart"]:
 			ids.append(id)
-	check("18 new procedural props are in the catalogue", ids.size() == 18, str(ids.size()))
+	check("18 small procedural props are in the catalogue (the large ones are tested in gear)", ids.size() == 18, str(ids.size()))
 	var bad := ""
 	var i := 0
 	var nodes := {}

@@ -51,6 +51,7 @@ var wounds: Array = []               # [{region,depth,rate,kind,size,dressed,hea
 var dressing: Dictionary = {}        # region -> {"type": String, "t": float}
 var splint: Dictionary = {}          # region -> true
 var collar := false
+var backboard := false               # strapped to a spine board: whole spine held, cannot move
 var aid := false                      # walking aid (crutches / frame) in use
 var fragments: Array = []            # retained bullet fragments [{"region": String}]
 var internal: Dictionary = {}        # region -> internal bleeding ml/min
@@ -1095,6 +1096,8 @@ func mobility() -> float:
 	return clampf(m, 0.0, 1.0)
 
 func can_stand() -> bool:
+	if backboard:
+		return false
 	if arrest or consciousness < 35.0:
 		return false
 	if weight_bearing("l") < 0.05 and weight_bearing("r") < 0.05:
@@ -1312,6 +1315,45 @@ func apply_collar() -> Dictionary:
 	_dirty_visual = true
 	return {"ok": true, "msg": "Cervical collar fitted."}
 
+func apply_backboard() -> Dictionary:
+	if backboard:
+		return {"ok": false, "msg": "Already on a spine board."}
+	backboard = true
+	_treat_log("Strapped to a spine board")
+	_dirty_visual = true
+	return {"ok": true, "msg": "Spine board fitted: the whole spine is held. The patient cannot stand or move."}
+
+func remove_backboard() -> void:
+	if backboard:
+		backboard = false
+		_dirty_visual = true
+
+## True when the spine is broken somewhere that no collar or board is holding. Moving such a
+## patient can turn a broken back into a cut cord.
+func spinal_unstable() -> bool:
+	for b in ["cervical_spine", "thoracic_spine", "lumbar_spine"]:
+		if int(frac.get(b, 0)) > 0 and not _spine_held(b):
+			return true
+	return false
+
+func _spine_held(bone: String) -> bool:
+	return backboard or (bone == "cervical_spine" and collar)
+
+## Called while the patient moves (walks, crawls, is dragged). `level` ~ speed in m/s. A broken,
+## unheld vertebra whose cord is still mostly intact may injure the cord. Returns true if it did.
+func spine_stress(level: float, dt: float) -> bool:
+	if level <= 0.05 or arrest:
+		return false
+	for b in ["cervical_spine", "thoracic_spine", "lumbar_spine"]:
+		if int(frac.get(b, 0)) <= 0 or _spine_held(b) or i("spinal_cord") < 0.6:
+			continue
+		var lvl: String = b.split("_")[0]
+		if rng.randf() < clampf(level * dt * 0.012 * float(int(frac[b])), 0.0, 0.5):
+			spinal_injury(lvl, rng.randf_range(0.3, 0.7))
+			log_event("Moving the patient worsened the spinal cord injury")
+			return true
+	return false
+
 func remove_collar() -> void:
 	if collar:
 		collar = false
@@ -1482,6 +1524,7 @@ func fully_heal() -> void:
 	iv_active = false
 	iv_ml = 0.0
 	sci_level = ""
+	backboard = false
 	for j in disloc:
 		disloc[j] = false
 		stiffness[j] = 0.0
@@ -1527,7 +1570,7 @@ func serialize() -> Dictionary:
 		w2.append(w.duplicate())
 	return {"v": 1, "name": patient_name, "age": age, "sex": sex, "h": height_cm, "w": weight_kg,
 		"integ": integ.duplicate(), "frac": fr, "disloc": disloc.duplicate(), "bruise": bruise.duplicate(), "swell": swell.duplicate(),
-		"wounds": w2, "dressing": dressing.duplicate(true), "splint": splint.duplicate(), "collar": collar, "aid": aid, "frag": fragments.duplicate(true),
+		"wounds": w2, "dressing": dressing.duplicate(true), "splint": splint.duplicate(), "collar": collar, "board": backboard, "aid": aid, "frag": fragments.duplicate(true),
 		"internal": internal.duplicate(), "pneumo": pneumo.duplicate(), "tamp": tamponade, "wid": _wound_id,
 		"tone": tone.duplicate(), "fatigue": fatigue.duplicate(), "str": strength_cap.duplicate(), "stiff": stiffness.duplicate(), "numb": numb.duplicate(), "sci": sci_level,
 		"blood": blood_ml, "blood0": blood_ml0, "hr": hr, "sbp": sbp, "dbp": dbp, "rr": rr, "spo2": spo2, "temp": temp, "rhythm": rhythm,
@@ -1604,6 +1647,7 @@ func deserialize(d: Dictionary) -> void:
 	dressing = (d.get("dressing", {}) as Dictionary).duplicate(true)
 	splint = (d.get("splint", {}) as Dictionary).duplicate()
 	collar = bool(d.get("collar", false))
+	backboard = bool(d.get("board", false))
 	aid = bool(d.get("aid", false))
 	fragments = (d.get("frag", []) as Array).duplicate(true)
 	internal = (d.get("internal", {}) as Dictionary).duplicate()

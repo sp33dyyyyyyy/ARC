@@ -24,6 +24,13 @@ static func build(id: String, size: Vector3) -> Node3D:
 		"kettlebell": _kettlebell(root, size)
 		"bowling_ball": _bowling(root, size)
 		"brick": _brick(root, size)
+		"car_wreck": _car_wreck(root, size)
+		"dumpster": _dumpster(root, size)
+		"shipping_container": _container(root, size)
+		"vending_machine": _vending(root, size)
+		"park_bench": _bench(root, size)
+		"generator": _generator(root, size)
+		"shopping_cart": _cart(root, size)
 		_:
 			MeshKit.add(root, MeshKit.box(size), Mats.m("polymer"))
 	return root
@@ -209,6 +216,120 @@ static func _brick(r: Node3D, s: Vector3) -> void:
 		_b(r, Vector3(s.x * 0.5, 0.004, s.z * 0.5), Mats.paint(Color(0.45, 0.17, 0.1), 0.98, 0.0), Vector3((i - 0.5) * s.x * 0.5, s.y * 0.5 + 0.0005, 0))
 
 # ------------------------------------------------------------------ hand tools (melee, grip at origin, head along -Z)
+
+# ------------------------------------------------------------------ large props (0.8.0)
+
+static func _car_wreck(r: Node3D, s: Vector3) -> void:
+	var paint := Mats.paint(Color(0.45, 0.1, 0.08), 0.5, 0.55)
+	var rust := Mats.paint(Color(0.3, 0.17, 0.1), 0.85, 0.5)
+	var glass := Mats.paint(Color(0.12, 0.16, 0.18), 0.1, 0.0)
+	var rubber := Mats.m("rubber")
+	var bt := -s.y * 0.5
+	_b(r, Vector3(s.x, s.y * 0.34, s.z * 0.96), paint, Vector3(0, bt + s.y * 0.38, 0))              # body
+	_b(r, Vector3(s.x * 0.5, s.y * 0.28, s.z * 0.86), paint, Vector3(-s.x * 0.04, bt + s.y * 0.7, 0))  # cabin
+	_b(r, Vector3(s.x * 0.5 + 0.01, s.y * 0.18, s.z * 0.88), glass, Vector3(-s.x * 0.04, bt + s.y * 0.7, 0))
+	_b(r, Vector3(s.x * 0.28, 0.05, s.z * 0.9), rust, Vector3(s.x * 0.34, bt + s.y * 0.57, 0), Vector3(0, 0, -6))  # crumpled bonnet
+	_b(r, Vector3(s.x * 0.1, s.y * 0.3, s.z * 0.8), rust, Vector3(s.x * 0.5, bt + s.y * 0.4, 0))     # smashed front
+	_b(r, Vector3(0.06, s.y * 0.1, s.z * 0.85), Mats.m("steel"), Vector3(-s.x * 0.5, bt + s.y * 0.25, 0))  # bumper
+	for sx in [-0.31, 0.33]:
+		for sz in [-1.0, 1.0]:
+			_c(r, s.y * 0.2, s.y * 0.2, 0.22, rubber, Vector3(s.x * sx, bt + s.y * 0.2, sz * s.z * 0.46), Vector3(90, 0, 0), 14)
+			_c(r, s.y * 0.1, s.y * 0.1, 0.23, Mats.m("steel"), Vector3(s.x * sx, bt + s.y * 0.2, sz * s.z * 0.46), Vector3(90, 0, 0), 10)
+	for sz in [-1.0, 1.0]:
+		_b(r, Vector3(0.18, 0.1, 0.02), Mats.emissive(Color(0.6, 0.05, 0.03), 0.3), Vector3(-s.x * 0.5, bt + s.y * 0.45, sz * s.z * 0.35))
+		_b(r, Vector3(s.x * 0.04, s.y * 0.18, 0.2), Mats.m("steel"), Vector3(s.x * 0.5, bt + s.y * 0.5, sz * s.z * 0.3), Vector3(0, 0, 10))
+	_b(r, Vector3(s.x * 0.22, 0.01, s.z * 0.5), rust, Vector3(-s.x * 0.2, bt + s.y * 0.88 + 0.01, 0))    # rusted roof patch
+
+static func _dumpster(r: Node3D, s: Vector3) -> void:
+	var green := Mats.paint(Color(0.1, 0.32, 0.18), 0.6, 0.45)
+	var dark := Mats.paint(Color(0.05, 0.15, 0.09), 0.7, 0.4)
+	_b(r, Vector3(s.x, s.y * 0.72, s.z), green, Vector3(0, -s.y * 0.12, 0))
+	_b(r, Vector3(s.x * 1.02, s.y * 0.06, s.z * 1.05), dark, Vector3(0, s.y * 0.26, 0))
+	for sx in [-1.0, 1.0]:
+		_b(r, Vector3(s.x * 0.48, s.y * 0.05, s.z * 0.5), dark, Vector3(sx * s.x * 0.25, s.y * 0.32, -s.z * 0.2), Vector3(-14, 0, 0))   # lid halves
+	for k in 5:
+		_b(r, Vector3(0.025, s.y * 0.62, 0.012), dark, Vector3(-s.x * 0.4 + k * s.x * 0.2, -s.y * 0.12, s.z * 0.5 + 0.006))   # ribs
+	for sx in [-1.0, 1.0]:
+		_c(r, 0.07, 0.07, 0.05, Mats.m("rubber"), Vector3(sx * s.x * 0.4, -s.y * 0.5 + 0.07, s.z * 0.4), Vector3(0, 0, 90), 12)
+		_b(r, Vector3(0.08, s.y * 0.1, s.z * 0.85), Mats.m("steel"), Vector3(sx * s.x * 0.5, -s.y * 0.5 + 0.1, 0))
+	_b(r, Vector3(s.x * 0.2, s.y * 0.1, 0.004), Mats.m("plastic_white"), Vector3(s.x * 0.2, s.y * 0.08, s.z * 0.5 + 0.003))
+
+static func _container(r: Node3D, s: Vector3) -> void:
+	var blue := Mats.paint(Color(0.12, 0.28, 0.5), 0.6, 0.55)
+	var dark := Mats.paint(Color(0.08, 0.17, 0.3), 0.7, 0.55)
+	_b(r, s * Vector3(1.0, 0.94, 0.98), blue, Vector3(0, 0, 0))
+	for k in 24:
+		_b(r, Vector3(0.05, s.y * 0.86, 0.045), dark, Vector3(-s.x * 0.48 + k * s.x * 0.0417, 0, s.z * 0.49), Vector3.ZERO)       # corrugation, both long sides
+		_b(r, Vector3(0.05, s.y * 0.86, 0.045), dark, Vector3(-s.x * 0.48 + k * s.x * 0.0417, 0, -s.z * 0.49), Vector3.ZERO)
+	for sx in [-1.0, 1.0]:
+		for sy in [-1.0, 1.0]:
+			_b(r, Vector3(0.16, 0.16, s.z), Mats.m("steel"), Vector3(sx * (s.x * 0.5 - 0.08), sy * (s.y * 0.5 - 0.08), 0))      # corner castings
+	for sy in [-1.0, 1.0]:
+		_b(r, Vector3(s.x, 0.1, 0.1), dark, Vector3(0, sy * (s.y * 0.5 - 0.05), s.z * 0.5 - 0.05))
+		_b(r, Vector3(s.x, 0.1, 0.1), dark, Vector3(0, sy * (s.y * 0.5 - 0.05), -s.z * 0.5 + 0.05))
+	for sx in [-1.0, 1.0]:                                                       # double doors on one end
+		_b(r, Vector3(0.03, s.y * 0.86, s.z * 0.47), blue, Vector3(s.x * 0.5 + 0.015, 0, sx * s.z * 0.235))
+		for k in 2:
+			_b(r, Vector3(0.05, s.y * 0.8, 0.025), Mats.m("steel"), Vector3(s.x * 0.5 + 0.04, 0, sx * s.z * (0.12 + k * 0.16)))
+	_b(r, Vector3(0.9, 0.3, 0.004), Mats.m("plastic_white"), Vector3(-s.x * 0.28, s.y * 0.15, s.z * 0.5 + 0.004))
+
+static func _vending(r: Node3D, s: Vector3) -> void:
+	var red := Mats.paint(Color(0.75, 0.08, 0.06), 0.35, 0.3)
+	var dark := Mats.paint(Color(0.07, 0.07, 0.08), 0.4, 0.3)
+	_b(r, s, red)
+	_b(r, Vector3(s.x * 0.72, s.y * 0.58, 0.02), Mats.paint(Color(0.1, 0.14, 0.17), 0.1, 0.0), Vector3(-s.x * 0.08, s.y * 0.1, s.z * 0.5 + 0.01))  # glass
+	for row in 4:
+		for col in 3:
+			var hue := Color.from_hsv(randf(), 0.7, 0.9)
+			_b(r, Vector3(s.x * 0.16, s.y * 0.06, 0.03), Mats.paint(hue, 0.4, 0.0), Vector3(-s.x * 0.28 + col * s.x * 0.2, s.y * 0.28 - row * s.y * 0.14, s.z * 0.5 - 0.1))
+	_b(r, Vector3(s.x * 0.2, s.y * 0.38, 0.03), dark, Vector3(s.x * 0.37, s.y * 0.15, s.z * 0.5 + 0.015))                       # keypad panel
+	_b(r, Vector3(s.x * 0.12, 0.04, 0.02), Mats.emissive(Color(0.3, 1.0, 0.4), 1.2), Vector3(s.x * 0.37, s.y * 0.3, s.z * 0.5 + 0.03))
+	_b(r, Vector3(s.x * 0.7, s.y * 0.1, 0.05), dark, Vector3(0, -s.y * 0.36, s.z * 0.5 + 0.02))                                  # collection flap
+	_b(r, Vector3(s.x * 0.9, s.y * 0.06, 0.03), Mats.emissive(Color(1, 1, 1), 1.0), Vector3(0, s.y * 0.44, s.z * 0.5 + 0.02))
+
+static func _bench(r: Node3D, s: Vector3) -> void:
+	var wood := Mats.m("wood_light")
+	var iron := Mats.paint(Color(0.1, 0.1, 0.11), 0.5, 0.85)
+	for k in 4:
+		_b(r, Vector3(s.x, 0.03, 0.09), wood, Vector3(0, -s.y * 0.1, -s.z * 0.45 + k * 0.1 + s.z * 0.25))
+	for k in 3:
+		_b(r, Vector3(s.x, 0.09, 0.025), wood, Vector3(0, s.y * 0.18 + k * 0.13, -s.z * 0.46), Vector3(-12, 0, 0))
+	for sx in [-1.0, 1.0]:
+		_b(r, Vector3(0.04, s.y * 0.55, 0.04), iron, Vector3(sx * s.x * 0.44, -s.y * 0.22, s.z * 0.3))
+		_b(r, Vector3(0.04, s.y * 0.55, 0.04), iron, Vector3(sx * s.x * 0.44, -s.y * 0.22, -s.z * 0.2))
+		_b(r, Vector3(0.04, s.y * 0.8, 0.04), iron, Vector3(sx * s.x * 0.44, s.y * 0.05, -s.z * 0.46), Vector3(-12, 0, 0))
+		_b(r, Vector3(0.04, 0.04, s.z * 0.8), iron, Vector3(sx * s.x * 0.44, -s.y * 0.1 - 0.03, 0.05))
+
+static func _generator(r: Node3D, s: Vector3) -> void:
+	var yellow := Mats.paint(Color(0.9, 0.7, 0.05), 0.45, 0.3)
+	var dark := Mats.paint(Color(0.1, 0.1, 0.11), 0.5, 0.6)
+	_b(r, Vector3(s.x * 0.96, s.y * 0.1, s.z * 0.9), dark, Vector3(0, -s.y * 0.45, 0))
+	for sx in [-1.0, 1.0]:                                                       # roll cage
+		for sz in [-1.0, 1.0]:
+			_c(r, 0.016, 0.016, s.y * 0.92, dark, Vector3(sx * s.x * 0.48, 0, sz * s.z * 0.46), Vector3.ZERO, 8)
+		_c(r, 0.016, 0.016, s.z * 0.92, dark, Vector3(sx * s.x * 0.48, s.y * 0.46, 0), Vector3(90, 0, 0), 8)
+	_b(r, Vector3(s.x * 0.64, s.y * 0.7, s.z * 0.8), yellow, Vector3(-s.x * 0.12, -s.y * 0.02, 0))
+	_c(r, 0.09, 0.09, s.z * 0.5, dark, Vector3(s.x * 0.3, s.y * 0.0, 0), Vector3(90, 0, 0), 12)
+	_b(r, Vector3(0.14, 0.1, 0.02), Mats.m("plastic_white"), Vector3(-s.x * 0.2, s.y * 0.18, s.z * 0.4 + 0.01))
+	_c(r, 0.04, 0.04, 0.03, Mats.m("steel"), Vector3(-s.x * 0.12, s.y * 0.36, 0.0), Vector3.ZERO, 10)
+	for k in 3:
+		_c(r, 0.02, 0.02, 0.01, Mats.m("rubber"), Vector3(s.x * 0.0 + k * 0.07, -s.y * 0.1, s.z * 0.4 + 0.01), Vector3(90, 0, 0), 8)
+
+static func _cart(r: Node3D, s: Vector3) -> void:
+	var steel := Mats.m("steel")
+	var red := Mats.paint(Color(0.75, 0.1, 0.08), 0.5, 0.2)
+	_b(r, Vector3(s.x, 0.015, s.z * 0.8), steel, Vector3(0, -s.y * 0.2, s.z * 0.04))
+	for k in 6:
+		_b(r, Vector3(s.x, 0.01, 0.01), steel, Vector3(0, -s.y * 0.2 + k * 0.07 + 0.03, s.z * 0.44))
+		_b(r, Vector3(s.x, 0.01, 0.01), steel, Vector3(0, -s.y * 0.2 + k * 0.07 + 0.03, -s.z * 0.36))
+	for sx in [-1.0, 1.0]:
+		for k in 5:
+			_b(r, Vector3(0.01, 0.01, s.z * 0.8), steel, Vector3(sx * s.x * 0.5, -s.y * 0.2 + 0.05 + k * 0.08, s.z * 0.04))
+		_b(r, Vector3(0.015, 0.015, s.z * 0.8), steel, Vector3(sx * s.x * 0.5, s.y * 0.2, s.z * 0.04))
+		_b(r, Vector3(0.015, s.y * 0.25, 0.015), steel, Vector3(sx * s.x * 0.5, s.y * 0.35, -s.z * 0.4))
+		for sz in [-1.0, 1.0]:
+			_c(r, 0.035, 0.035, 0.02, Mats.m("rubber"), Vector3(sx * s.x * 0.4, -s.y * 0.46, sz * s.z * 0.36), Vector3(0, 0, 90), 10)
+	_b(r, Vector3(s.x, 0.03, 0.03), red, Vector3(0, s.y * 0.48, -s.z * 0.4))
 
 static func hammer() -> Node3D:
 	var root := Node3D.new()

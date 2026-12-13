@@ -21,8 +21,43 @@ var _hit_done := false
 var _sfx_done := {}
 var _fire_glow := 0.0
 
+## Attachments per gun id (see GunAttachments). Kept for the session, so swapping guns keeps each loadout.
+var loadouts: Dictionary = {}
+var last_thrown: Grenade = null
+var _laser_dot: MeshInstance3D
+
 func _init(player: PlayerController) -> void:
 	p = player
+	if p.viewmodel:
+		p.viewmodel.attach_provider = Callable(self, "attachments")
+
+## The attachments fitted to a gun (the held gun when no id is given).
+func attachments(gun: String = "") -> Array:
+	var id := gun if gun != "" else p.item
+	return loadouts.get(id, [])
+
+func has_attachment(att: String, gun: String = "") -> bool:
+	return att in attachments(gun)
+
+## Next loadout for the held gun (key T). Taking the extended magazine off trims rounds above the new limit.
+func cycle_attachments() -> void:
+	if not is_gun():
+		Game.say("Hold a gun to change its attachments")
+		return
+	if state == "reload" or p.is_switching():
+		return
+	if GunAttachments.allowed(p.item).is_empty():
+		Game.say("%s takes no attachments" % str(ItemDB.get_def(p.item).get("name", p.item)))
+		return
+	var nxt := GunAttachments.next_loadout(p.item, attachments())
+	loadouts[p.item] = nxt
+	var lim := mag_size()
+	if ammo > lim:
+		ammo = lim
+	GunAttachments.apply_visuals(p.viewmodel.item_node, nxt)
+	Sfx.play3d("slide", p.cam_origin() + p.cam_forward() * 0.4, -8.0, 1.2, "Weapons")
+	_cool = maxf(_cool, 0.25)
+	Game.say("%s: %s" % [str(ItemDB.get_def(p.item).get("name", p.item)), GunAttachments.label(nxt)])
 
 # ------------------------------------------------------------------ queries
 
@@ -38,8 +73,14 @@ func is_melee() -> bool:
 func is_auto() -> bool:
 	return bool(ItemDB.get_def(p.item).get("auto", false))
 
-func mag_size() -> int:
+func base_mag() -> int:
 	return int(ItemDB.get_def(p.item).get("mag", 0))
+
+func mag_size() -> int:
+	var m := base_mag()
+	if m > 0 and has_attachment("ext_mag"):
+		m += GunAttachments.extra_rounds(m)
+	return m
 
 func reloading() -> bool:
 	return state == "reload"
@@ -71,6 +112,9 @@ func attack_pressed() -> void:
 		if not p.vr:      # in VR you swing your arm instead (see _vr_melee)
 			melee()
 		return
+	if def.has("throwable"):
+		throw_grenade()
+		return
 	match p.item:
 		"physgun", "remover", "ropetool", "rope":
 			p.tools.attack_pressed()
@@ -92,6 +136,7 @@ func recent_fire() -> float:
 	return _fire_glow
 
 func update(rd: float) -> void:
+	_update_laser()
 	_cool -= rd
 	_fire_glow = maxf(0.0, _fire_glow - rd * 5.0)
 	if p.vr and is_melee():
@@ -183,6 +228,8 @@ func reload() -> void:
 	state = "reload"
 	_t = 0.0
 	_len = float(ItemDB.get_def(p.item).get("reload_time", 1.5))
+	if has_attachment("ext_mag"):
+		_len *= GunAttachments.EXT_MAG_RELOAD
 	_sfx_done.clear()
 	p.set_aim_forced_off()
 	p.viewmodel.play("reload", _len)
@@ -212,11 +259,13 @@ func fire() -> void:
 	p.viewmodel.kick(Vector3(0, 0.004, 0.022) * rec * steady * lerpf(1.0, 0.6, ads), Vector3(randf_range(4.0, 6.0), randf_range(-1.0, 1.0), randf_range(-1.5, 1.5)) * rec * steady * lerpf(1.0, 0.65, ads))
 	p.add_trauma(0.12 * rec)
 	var muzzle := p.muzzle_pos()
-	Sfx.play3d(str(def.get("sound", "gunshot")), muzzle, 0.0, 1.0, "Weapons")
+	var quiet := has_attachment("suppressor")
+	Sfx.play3d("shot_suppressed" if quiet else str(def.get("sound", "gunshot")), muzzle, 0.0, 1.0, "Weapons")
 	if Game.fx:
-		Game.fx.muzzle_flash(muzzle, p.cam_forward())
+		Game.fx.muzzle_flash(muzzle, p.cam_forward(), 0.25 if quiet else 1.0)
 		Game.fx.eject_casing(muzzle - p.cam_forward() * 0.12 + p.cam.global_basis.x * 0.03, p.cam.global_basis.x, p.cam.global_basis.y)
-	Game.emit_noise(p.global_position, 45.0 if def.get("sound", "gunshot") != "shot_sniper" else 70.0, "gunshot", p)
+	var noise := 45.0 if def.get("sound", "gunshot") != "shot_sniper" else 70.0
+	Game.emit_noise(p.global_position, noise * (GunAttachments.SUPPRESSED_NOISE if quiet else 1.0), "gunshot", p)
 	p.haptic(int(35.0 * rec), clampf(0.35 * rec, 0.0, 1.0))
 	var spread := _spread()
 	var pellets := int(def.get("pellets", 1))
@@ -241,7 +290,7 @@ func fire() -> void:
 		q.exclude = [p.get_rid()]
 		var hit := p.get_world_3d().direct_space_state.intersect_ray(q)
 		if not hit.is_empty():
-			apply_hit(hit, dir, float(def["impulse"]), float(def["damage"]), "bullet")
+			apply_hit(hit, dir, float(def["impulse"]), float(def["damage"]) * (GunAttachments.SUPPRESSED_DAMAGE if quiet else 1.0), "bullet")
 	if ammo == 0 and bool(Settings.g("auto_reload", true)):
 		# let the action lock back for a moment, then reload
 		_cool = 0.3
@@ -251,6 +300,10 @@ func _spread() -> float:
 	var s := lerpf(base, base * 0.125, p.ads)
 	if p.two_handed:
 		s *= 0.45
+	if has_attachment("laser"):
+		s *= lerpf(GunAttachments.LASER_HIP_SPREAD, 1.0, p.ads)
+	if has_attachment("red_dot"):
+		s *= lerpf(1.0, GunAttachments.RED_DOT_ADS_SPREAD, p.ads)
 	if not p.is_on_floor():
 		s += 0.015
 	var hs := p.horizontal_speed()
@@ -258,6 +311,62 @@ func _spread() -> float:
 	if p.crouching:
 		s *= 0.7
 	return s
+
+# ------------------------------------------------------------------ laser and throwing
+
+func _update_laser() -> void:
+	var on := is_gun() and has_attachment("laser") and not p.is_switching() and not Game.ui_blocking
+	if not on:
+		if _laser_dot and is_instance_valid(_laser_dot):
+			_laser_dot.visible = false
+		return
+	if _laser_dot == null or not is_instance_valid(_laser_dot):
+		_laser_dot = MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.012
+		sm.height = 0.024
+		sm.radial_segments = 6
+		sm.rings = 3
+		_laser_dot.mesh = sm
+		_laser_dot.material_override = Mats.emissive(Color(1.0, 0.08, 0.08), 6.0)
+		_laser_dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_laser_dot.top_level = true
+		_laser_dot.name = "LaserDot"
+		p.add_child(_laser_dot)
+	var hit := p.ray(80.0, Layers.SHOT_MASK)
+	if hit.is_empty():
+		_laser_dot.visible = false
+		return
+	_laser_dot.visible = true
+	var nrm: Vector3 = hit.get("normal", Vector3.UP)
+	_laser_dot.global_position = (hit["position"] as Vector3) + nrm * 0.01
+	# keep the dot readable at range: it grows with distance, like a real one spreading out
+	_laser_dot.scale = Vector3.ONE * clampf(p.cam_origin().distance_to(hit["position"]) * 0.25, 1.0, 12.0)
+
+func laser_visible() -> bool:
+	return _laser_dot != null and is_instance_valid(_laser_dot) and _laser_dot.visible
+
+## Throws the held grenade. The fuse starts as it leaves the hand.
+func throw_grenade() -> void:
+	if _cool > 0.0 or state != "idle":
+		return
+	var def := ItemDB.get_def(p.item)
+	var fwd := p.cam_forward()
+	var g := Grenade.create(str(def.get("throwable", "frag")))
+	var root: Node = Game.props_root if Game.props_root else p.get_parent()
+	root.add_child(g)
+	g.global_position = p.cam_origin() + fwd * 0.5 + p.cam.global_basis.y * -0.08
+	g.linear_velocity = fwd * 13.0 + Vector3.UP * 2.2 + Vector3(p.velocity.x, 0.0, p.velocity.z) * 0.6
+	g.angular_velocity = Vector3(randf_range(-8, 8), randf_range(-8, 8), randf_range(-8, 8))
+	last_thrown = g
+	_cool = 0.9
+	state = "use"
+	_t = 0.0
+	_len = 0.45
+	p.set_aim_forced_off()
+	p.viewmodel.play("swing", 0.4)
+	Sfx.play3d("swing", p.cam_origin() + fwd * 0.6, -4.0, 0.9)
+	Game.emit_noise(p.global_position, 6.0, "melee", p)
 
 # ------------------------------------------------------------------ melee
 
@@ -370,7 +479,7 @@ func use_medical() -> void:
 	Game.say("Used %s on yourself (health %d)" % [ItemDB.get_def(p.item)["name"], int(p.hp)])
 
 const MED_SOUND := {"stethoscope": "stethoscope", "bp": "cuff_pump", "xray": "xray_click", "gauze": "cloth", "dressing": "cloth", "bandage": "bandage",
-	"splint": "velcro", "cast": "cloth", "examine": "cloth", "collar": "velcro", "oxygen": "spray_hiss", "analgesic": "inject", "iv": "inject", "reduce": "cloth",
+	"splint": "velcro", "cast": "cloth", "examine": "cloth", "collar": "velcro", "board": "velcro", "oxygen": "spray_hiss", "analgesic": "inject", "iv": "inject", "reduce": "cloth",
 	"oximeter": "monitor_beep", "thermometer": "monitor_beep", "ecg": "monitor_beep", "ultrasound": "xray_click", "torch": "ui_click", "neuro": "cloth",
 	"aed": "defib_charge", "rehab": "cloth"}
 

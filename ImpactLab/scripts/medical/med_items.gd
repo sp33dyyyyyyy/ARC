@@ -102,4 +102,8 @@ const ITEMS := {
 		"desc": "A confused patient after a head injury. Check pupils and neurology."},
 	"scn_lung": {"name": "Collapsed lung", "category": "scenarios", "kind": "scenario", "scenario": "lung",
 		"desc": "A patient with breathing difficulty from a collapsed lung."},
+	"scn_spinal": {"name": "Spinal cord injury", "category": "scenarios", "kind": "scenario", "scenario": "spinal",
+		"desc": "A patient with a chest-level spinal cord injury: legs paralysed, cannot stand. Open the chart: it lists what is disabled and why."},
+	"scn_drill": {"name": "Triage drill (timed)", "category": "scenarios", "kind": "scenario", "scenario": "drill",
+		"desc": "Four casualties lying in a row (heavy bleeding, chest injury, head injury, hairline fracture) and a medical bag. Six minutes, then you are scored on how they are doing."},
 }

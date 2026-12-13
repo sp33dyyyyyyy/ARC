@@ -208,5 +208,74 @@ func _go() -> void:
 			saw_land = true
 			break
 	check("dropping from a small height plays the fall and landing poses", saw_fall and saw_land, "fall=%s land=%s" % [saw_fall, saw_land])
+	# ---------------- stride matched to ground speed (foot sliding)
+	var slide_ok := true
+	var info := ""
+	for spec in [[0.8, false], [1.4, false], [2.2, false], [3.5, true], [4.3, true]]:
+		var v: float = spec[0]
+		var run: bool = spec[1]
+		var amp := NpcRig.amp_for_speed(v, run)
+		var cl := NpcRig.cycle_length(run, amp)
+		var st := NpcRig.STANCE_RUN if run else NpcRig.STANCE_WALK
+		var lo := 99.0
+		var hi := -99.0
+		var olo := 99.0
+		var ohi := -99.0
+		var amp_old := clampf(v / (4.3 if run else 1.6), 0.55, 1.2)
+		var cl_old := 3.0 if run else 2.2
+		for k in 21:
+			var u := lerpf(st.x, st.y, k / 20.0)
+			var lc := NpcRig.leg_cycle(u, run, amp)
+			var w := cl * u + NpcRig.ankle_fwd(lc.x, lc.y)          # ankle position on the ground (m)
+			lo = minf(lo, w)
+			hi = maxf(hi, w)
+			var lo2 := NpcRig.leg_cycle(u, run, amp_old)
+			var w2 := cl_old * u + NpcRig.ankle_fwd(lo2.x, lo2.y)
+			olo = minf(olo, w2)
+			ohi = maxf(ohi, w2)
+		var slide := hi - lo
+		var slide_old := ohi - olo
+		info += "%.1f m/s: %.2f m (was %.2f)  " % [v, slide, slide_old]
+		var cad := v / cl
+		if slide > 0.7 * slide_old or slide > 0.2 or cad < 0.6 or cad > 3.0 or amp < 0.44 or amp > 1.16:
+			slide_ok = false
+	check("a planted foot slides far less than with the old fixed stride", slide_ok, info)
+	var kin_ok := true
+	for v2 in [0.8, 1.4, 2.2]:
+		var a2 := NpcRig.amp_for_speed(v2, false)
+		for k in 40:
+			var g3 := NpcRig.gait_pose(k / 40.0, false, a2)
+			for bone2 in ["thigh_l", "shin_l"]:
+				var lim: Array = AnatomyDB.BONE_LIMITS[bone2]
+				var lx: Vector2 = lim[0]
+				var vx := (g3[bone2] as Vector3).x
+				if vx < lx.x or vx > lx.y:
+					kin_ok = false
+	check("matched strides stay inside the joint ranges", kin_ok)
+	check("faster walking takes longer strides", NpcRig.cycle_length(false, NpcRig.amp_for_speed(2.2, false)) > NpcRig.cycle_length(false, NpcRig.amp_for_speed(0.8, false)))
+
+	# ---------------- hit reactions
+	var hn := _spawn(Vector3(-3, 0.1, 14))
+	await frames(40)
+	hn.rig.animate("idle", 0.0, 0.0, {}, 0.0, 1.0, 1.0)
+	var base_arm: Vector3 = hn.rig.targets["upper_arm_l"]
+	var added := hn.rig.hit_react("lower_arm_l", 1.0)
+	hn.rig.animate("idle", 0.0, 0.0, {}, 0.0, 1.0, 0.016)
+	var hit_arm: Vector3 = hn.rig.targets["upper_arm_l"]
+	check("a hit arm is pulled in", hit_arm.x > base_arm.x + 0.3 and added.has("upper_arm_l"), "%.2f -> %.2f" % [base_arm.x, hit_arm.x])
+	check("the other arm is unaffected", (hn.rig.targets["upper_arm_r"] as Vector3).x < 0.3)
+	for i in 60:
+		hn.rig.animate("idle", 0.0, 0.0, {}, 0.0, 1.0, 0.05)
+	check("the reaction fades away", hn.rig.react.is_empty() and (hn.rig.targets["upper_arm_l"] as Vector3).x < base_arm.x + 0.1)
+	hn.rig.hit_react("shin_r", 1.0)
+	hn.rig.animate("idle", 0.0, 0.0, {}, 0.0, 1.0, 0.016)
+	check("a hit leg lifts and the knee buckles", (hn.rig.targets["thigh_r"] as Vector3).x > 0.3 and (hn.rig.targets["shin_r"] as Vector3).x < -0.3)
+	hn.rig.react.clear()
+	hn.rig.hit_react("head", 1.0)
+	hn.rig.animate("idle", 0.0, 0.0, {}, 0.0, 1.0, 0.016)
+	check("a head hit snaps the head back", (hn.rig.targets["head"] as Vector3).x > 0.3)
+	hn.rig.react.clear()
+	hn.on_hit("upper_arm_r", hn.global_position + Vector3(0, 1.3, 0), Vector3(0, 0, -1), 2.0, 12.0, "blunt")
+	check("a real hit starts a reaction", not hn.rig.react.is_empty() or hn.state == Npc.S.RAGDOLL)
 	print("TEST SUMMARY gait %d checks, %d failed" % [total, fails])
 	get_tree().quit(1 if fails > 0 else 0)

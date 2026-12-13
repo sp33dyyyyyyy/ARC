@@ -159,7 +159,8 @@ func _ready() -> void:
 	if kind == "dummy":
 		health.consciousness = 0.0
 		call_deferred("go_ragdoll", Vector3.ZERO)
-	elif kind == "mannequin":
+	elif kind == "mannequin" or start_preset != "" or start_pose != "stand":
+		# scenario patients (any kind) start in their pose with their injuries
 		_setup_mannequin()
 
 func _random_appearance() -> Dictionary:
@@ -490,6 +491,10 @@ func hear(pos: Vector3, what: String, source: Node) -> void:
 		return
 	var d := global_position.distance_to(pos)
 	match what:
+		"explosion":
+			fear += 60.0 * clampf(1.0 - d / 70.0, 0.3, 1.0)
+			has_threat = true
+			threat_pos = pos
 		"gunshot":
 			fear += 30.0 * clampf(1.0 - d / 40.0, 0.2, 1.0) * (0.4 if kind == "hostile" else 1.0)
 			has_threat = true
@@ -756,6 +761,10 @@ func _animate(delta: float) -> void:
 	elif state in [S.IDLE, S.WANDER, S.FLEE, S.ATTACK, S.SEEK, S.ASSIST, S.HELP, S.COWER] and not is_on_floor() and _fall_speed > 2.5:
 		mode = "fall"
 	var stride := 1.5 if mode == "run" else 1.1
+	if mode == "walk" or mode == "run" or mode == "limp":
+		# half a gait cycle (one step) per `stride` metres, so a planted foot stays put on the ground
+		var amp_s := 0.6 if mode == "limp" else NpcRig.amp_for_speed(move_speed, mode == "run")
+		stride = maxf(0.3, NpcRig.cycle_length(mode == "run", amp_s) * rig.hs * 0.5)
 	if mode == "crawl":
 		stride = 0.5
 	var prev := phase
@@ -769,6 +778,8 @@ func _animate(delta: float) -> void:
 			Sfx.play3d("step_" + _surface_below(), global_position, -14.0 if mode == "walk" else -9.0)
 		if mode in ["idle", "block", "hands_up", "cower", "kneel"]:
 			phase += delta * 2.0
+	if kind != "mannequin" and kind != "dummy" and move_speed > 0.1 and state != S.DEAD:
+		health.patient.spine_stress(move_speed, delta)
 	var inj := {"leg_l": health.fractured["leg_l"], "leg_r": health.fractured["leg_r"], "arm_l": health.fractured["arm_l"], "arm_r": health.fractured["arm_r"]}
 	var breath := 1.7 + fear * 0.035 + (move_speed * 0.4) + health.pain * 0.02
 	breath = maxf(breath, health.patient.rr / 60.0 * TAU * 0.9)
@@ -808,6 +819,8 @@ func on_hit(bone: String, point: Vector3, dir: Vector3, impulse: float, damage: 
 	var ly := 0.0
 	if rig.bones.has(bone):
 		ly = (rig.bones[bone] as Node3D).to_local(point).y / maxf(rig.hs, 0.1)
+	if state != S.RAGDOLL and state != S.DEAD and state != S.POSED:
+		rig.hit_react(bone, clampf(damage / 30.0, 0.25, 1.0))
 	var res := health.apply_bone(bone, damage, kind_hit, ly)
 	var amt := float(Settings.g("blood_amount", 1.0))
 	if Game.blood and amt > 0.0:
@@ -953,6 +966,8 @@ func is_ragdoll() -> bool:
 	return ragdoll_root != null
 
 func go_ragdoll(impulse: Vector3, at_bone: String = "spine", at_point: Vector3 = Vector3.INF) -> void:
+	if rig:
+		rig.react.clear()
 	if ragdoll_root != null:
 		wake_ragdoll()
 		if parts.has(at_bone) and impulse != Vector3.ZERO:

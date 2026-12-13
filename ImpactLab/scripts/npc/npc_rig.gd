@@ -330,6 +330,40 @@ static func leg_cycle(u: float, running: bool, amp: float = 1.0) -> Vector2:
 		knee = 0.05 + 0.25 * amp * _bump(u, 0.08, 0.06) + 1.0 * amp * _bump(u, 0.72, 0.13)
 	return Vector2(hip, knee)
 
+const LEG_SEG := 0.44           # thigh and shin length in metres at height scale 1
+const STANCE_WALK := Vector2(0.02, 0.56)   # part of the cycle the foot is on the ground
+const STANCE_RUN := Vector2(0.0, 0.38)
+
+## Forward position of the ankle relative to the hip (m) for a hip flexion h and knee flexion k.
+static func ankle_fwd(h: float, k: float) -> float:
+	return LEG_SEG * (sin(h) + sin(h - k))
+
+## Distance the body travels in one full gait cycle (two steps) for the feet not to slide: while a
+## foot is planted the hip moves over it, so the ankle's travel relative to the hip during stance
+## equals the ground covered in that part of the cycle. Metres at height scale 1.
+static func cycle_length(running: bool, amp: float = 1.0) -> float:
+	var st := STANCE_RUN if running else STANCE_WALK
+	var a := leg_cycle(st.x, running, amp)
+	var b := leg_cycle(st.y, running, amp)
+	return (ankle_fwd(a.x, a.y) - ankle_fwd(b.x, b.y)) / (st.y - st.x)
+
+## Stride amplitude for a speed: the amplitude at which a natural cadence (about 1.2 cycles/s at
+## 1.4 m/s walking, 1.9 at 4.3 m/s running) matches the ground speed. Limited to what the joints allow.
+static func amp_for_speed(v: float, running: bool) -> float:
+	if v < 0.1:
+		return 1.0 if running else 0.8
+	var f := (1.35 + 0.12 * v) if running else (0.85 + 0.22 * v)
+	var want := v / f
+	var lo := 0.45
+	var hi := 1.15
+	for i in 10:
+		var mid := (lo + hi) * 0.5
+		if cycle_length(running, mid) < want:
+			lo = mid
+		else:
+			hi = mid
+	return clampf((lo + hi) * 0.5, 0.45, 1.15)
+
 ## Whole-body walking or running pose at cycle position u (0..1; the left foot strikes at 0, the
 ## right at 0.5). `la` / `ra` scale each leg (injured legs take shorter steps), `amp` scales the
 ## stride with speed. Returns {bone: Vector3 euler, "pelvis_y": vertical pelvis offset in metres}.
@@ -386,6 +420,37 @@ static func land_pose(p: float, depth: float) -> Dictionary:
 		"lower_arm_l": Vector3(0.6 * k, 0, 0), "lower_arm_r": Vector3(0.6 * k, 0, 0),
 		"pelvis_y": -0.4 * k}
 
+var react: Dictionary = {}     # bone -> Vector3 extra rotation from a recent hit, fading out
+
+## A hit makes the struck part react before any ragdoll: a hit arm is pulled in across the chest,
+## a hit leg lifts and buckles, the head snaps back, the trunk doubles over and the arms fly out.
+## Returns the reaction added (for tests). Strength 0..1.
+func hit_react(bone: String, strength: float) -> Dictionary:
+	var s := clampf(strength, 0.0, 1.0)
+	var add := {}
+	if bone == "head":
+		add["head"] = Vector3(0.55 * s, 0.35 * s * (1.0 if randf() < 0.5 else -1.0), 0)
+		add["spine"] = Vector3(0.15 * s, 0, 0)
+	elif bone.begins_with("upper_arm") or bone.begins_with("lower_arm"):
+		var side := "l" if bone.ends_with("_l") else "r"
+		var sg := -1.0 if side == "l" else 1.0
+		add["upper_arm_" + side] = Vector3(0.7 * s, 0, sg * 0.45 * s)
+		add["lower_arm_" + side] = Vector3(0.8 * s, 0, 0)
+		add["spine"] = Vector3(-0.12 * s, -sg * 0.25 * s, 0)
+	elif bone.begins_with("thigh") or bone.begins_with("shin"):
+		var side2 := "l" if bone.ends_with("_l") else "r"
+		add["thigh_" + side2] = Vector3(0.6 * s, 0, 0)
+		add["shin_" + side2] = Vector3(-0.8 * s, 0, 0)
+		add["spine"] = Vector3(-0.2 * s, 0, 0)
+	else:
+		add["spine"] = Vector3(-0.5 * s, 0, 0)
+		add["upper_arm_l"] = Vector3(0.3 * s, 0, -0.7 * s)
+		add["upper_arm_r"] = Vector3(0.3 * s, 0, 0.7 * s)
+		add["head"] = Vector3(0.2 * s, 0, 0)
+	for b in add:
+		react[b] = (react.get(b, Vector3.ZERO) as Vector3) + (add[b] as Vector3)
+	return add
+
 func _apply_pose(pose: Dictionary) -> void:
 	for b in pose:
 		if b == "pelvis_y":
@@ -409,7 +474,7 @@ func animate(mode: String, phase: float, speed: float, inj: Dictionary, t: float
 	match mode:
 		"walk", "run", "limp":
 			var running := mode == "run"
-			var amp := clampf(speed / (4.3 if running else 1.6), 0.55, 1.2) if speed > 0.1 else (1.0 if running else 0.8)
+			var amp := amp_for_speed(speed, running)
 			if mode == "limp":
 				amp = 0.6
 			var la := 0.35 if inj.get("leg_l", false) else 1.0
@@ -512,6 +577,16 @@ func animate(mode: String, phase: float, speed: float, inj: Dictionary, t: float
 	flinch = flinch.lerp(Vector3.ZERO, clampf(delta * 6.0, 0.0, 1.0))
 	targets["spine"] += Vector3(flinch.x, flinch.y, flinch.z)
 	targets["head"] += Vector3(flinch.x * 1.4, flinch.y, -flinch.z)
+	if not react.is_empty():
+		var fade := exp(-delta * 5.0)
+		for rb in react.keys():
+			var rv: Vector3 = (react[rb] as Vector3) * fade
+			if rv.length() < 0.01:
+				react.erase(rb)
+				continue
+			react[rb] = rv
+			if targets.has(rb):
+				targets[rb] = (targets[rb] as Vector3) + rv
 	var k := clampf(delta * (16.0 if mode == "punch" else 10.0), 0.0, 1.0)
 	for b in BONES:
 		var n: Node3D = bones[b]

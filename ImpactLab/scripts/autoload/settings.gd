@@ -442,7 +442,7 @@ const REBINDABLE := [
 	["jump", "Jump"], ["sprint", "Sprint"], ["crouch", "Crouch"],
 	["attack", "Primary (use / fire / grab with the physics tool)"], ["aim", "Secondary (aim / alternate use)"],
 	["interact", "Interact"], ["grab", "Grab / release object"], ["tool_select", "Next tool"],
-	["reset_object", "Reset selected object"], ["reload", "Reload"], ["menu", "Sandbox spawn menu"], ["pause", "Pause menu"],
+	["reset_object", "Reset selected object"], ["reload", "Reload"], ["attach", "Cycle gun attachments"], ["menu", "Sandbox spawn menu"], ["pause", "Pause menu"],
 	["next_item", "Next hotbar item"], ["prev_item", "Previous hotbar item"], ["cam_toggle", "Switch camera"],
 	["pause_sim", "Freeze / resume simulation"], ["frame_step", "Advance one physics frame"], ["undo", "Undo spawn / removal"],
 	["place_rot_l", "Rotate placement left"], ["place_rot_r", "Rotate placement right"],
@@ -450,7 +450,7 @@ const REBINDABLE := [
 ]
 const ALL_ACTIONS := ["move_f", "move_b", "move_l", "move_r", "look_l", "look_r", "look_u", "look_d", "attack", "aim", "reload", "jump", "crouch",
 	"interact", "menu", "pause", "cam_toggle", "next_item", "prev_item", "sprint", "pause_sim", "undo", "place_rot_l", "place_rot_r",
-	"grab", "tool_select", "reset_object", "frame_step", "perf_overlay", "fullscreen"]
+	"grab", "tool_select", "reset_object", "frame_step", "perf_overlay", "fullscreen", "attach"]
 
 func _setup_input() -> void:
 	for a in ALL_ACTIONS:
@@ -477,6 +477,7 @@ func _default_bindings() -> void:
 	_key("tool_select", KEY_Q); _joy_btn("tool_select", JOY_BUTTON_DPAD_RIGHT)
 	_key("reset_object", KEY_R); _joy_btn("reset_object", JOY_BUTTON_DPAD_LEFT)
 	_key("reload", KEY_B); _joy_btn("reload", JOY_BUTTON_X)
+	_key("attach", KEY_T)
 	_key("jump", KEY_SPACE); _joy_btn("jump", JOY_BUTTON_A)
 	_key("crouch", KEY_C); _key("crouch", KEY_CTRL); _joy_btn("crouch", JOY_BUTTON_B)
 	_key("sprint", KEY_SHIFT); _joy_btn("sprint", JOY_BUTTON_LEFT_STICK)

@@ -30,7 +30,7 @@ const AIR_ACCEL := 3.2
 const COYOTE := 0.12
 const JUMP_BUFFER := 0.14
 
-const ACTIONS := ["attack", "aim", "reload", "jump", "crouch", "interact", "sprint", "next", "prev", "cam", "undo", "pause_sim",
+const ACTIONS := ["attack", "aim", "reload", "attach", "jump", "crouch", "interact", "sprint", "next", "prev", "cam", "undo", "pause_sim",
 	"grab", "tool", "reset", "step"]
 const KEY_MAP := {"next": "next_item", "prev": "prev_item", "cam": "cam_toggle", "tool": "tool_select", "reset": "reset_object", "step": "frame_step"}
 
@@ -419,6 +419,9 @@ func _on_action(a: String, down: bool) -> void:
 			else:
 				_aim_latched = down
 			_aim_forced_off = false
+		"attach":
+			if down:
+				combat.cycle_attachments()
 		"reload":
 			if down:
 				if tools.held:

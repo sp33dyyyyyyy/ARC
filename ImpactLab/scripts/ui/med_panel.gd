@@ -392,7 +392,7 @@ func _treat_page(p: VBoxContainer) -> void:
 	p.add_child(UIKit.label("Applies to the selected body region unless noted.", 14, UIKit.DIM))
 	var g := _grid(p)
 	for a in [["Gauze", "gauze"], ["Dressing", "dressing"], ["Bandage", "bandage"], ["Splint", "splint"], ["Cast", "cast"], ["Reduce / align", "reduce"],
-			["Cervical collar", "collar"], ["Oxygen on/off", "oxygen"], ["IV fluids", "iv"], ["Analgesic", "analgesic"], ["Sedation", "sedation"],
+			["Cervical collar", "collar"], ["Spine board", "board"], ["Oxygen on/off", "oxygen"], ["IV fluids", "iv"], ["Analgesic", "analgesic"], ["Sedation", "sedation"],
 			["Defibrillator", "aed"], ["CPR (2 s)", "cpr"], ["Surgery", "surgery"], ["Rehab session", "rehab"]]:
 		g.add_child(UIKit.button(a[0], func(): _act(a[1])))
 	var g2 := _grid(p)
@@ -408,6 +408,10 @@ func _treat_page(p: VBoxContainer) -> void:
 		if patient:
 			patient.remove_collar()
 			_say_result({"ok": true, "title": "Collar", "lines": ["Cervical collar removed."]})))
+	g2.add_child(UIKit.button("Remove spine board", func():
+		if patient:
+			patient.remove_backboard()
+			_say_result({"ok": true, "title": "Spine board", "lines": ["Spine board removed."]})))
 
 func _equipment_page(p: VBoxContainer) -> void:
 	p.add_child(UIKit.label("Add handheld equipment to your hotbar, then aim at a patient and use it.", 14, UIKit.DIM))
@@ -807,6 +811,10 @@ func _extra_findings(box: Control) -> void:
 	var p := patient
 	if p.collar:
 		box.add_child(UIKit.label("Cervical collar fitted", 14, Color(0.6, 0.85, 1.0)))
+	if p.backboard:
+		box.add_child(UIKit.label("On a spine board", 14, Color(0.6, 0.85, 1.0)))
+	elif p.spinal_unstable():
+		box.add_child(UIKit.label("Unstable spine: moving the patient may injure the cord", 14, Color(1.0, 0.55, 0.3)))
 	if p.oxygen_flow > 0.0:
 		box.add_child(UIKit.label("Oxygen mask: %d L/min" % int(p.oxygen_flow), 14, Color(0.6, 0.85, 1.0)))
 	if p.iv_active:

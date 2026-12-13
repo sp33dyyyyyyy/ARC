@@ -20,6 +20,9 @@ const PRESETS := {
 	"comminuted_femur": "Comminuted femoral fracture",
 	"compression_spine": "Vertebral compression fracture",
 	"fracture_set": "All five fracture types",
+	"paraplegia": "Spinal cord injury, chest level (paraplegia)",
+	"tetraplegia": "Spinal cord injury, neck level (tetraplegia)",
+	"lumbar_cord": "Spinal cord injury, lower back (legs)",
 }
 
 static func apply_preset(p: Patient, id: String) -> void:
@@ -109,6 +112,18 @@ static func apply_preset(p: Patient, id: String) -> void:
 		"trauma":
 			apply_preset(p, "blood_loss")
 			apply_preset(p, "chest_trauma")
+		"paraplegia":
+			p.spinal_injury("thoracic", 0.95)
+			p.set_bruise("thorax", 0.5)
+			p.pain_spike = 35.0
+		"tetraplegia":
+			p.spinal_injury("cervical", 0.95)
+			p.set_bruise("neck", 0.4)
+			p.pain_spike = 30.0
+		"lumbar_cord":
+			p.spinal_injury("lumbar", 0.9)
+			p.set_bruise("abdomen", 0.4)
+			p.pain_spike = 35.0
 
 ## Spawns an NPC patient in a pose with a preset (or null if the NPC limit is reached).
 static func spawn_patient(xf: Transform3D, pose: String, preset: String, kind: String = "neutral") -> Npc:
@@ -207,6 +222,26 @@ static func spawn(id: String, xf: Transform3D) -> Node3D:
 			_prop("ultrasound_cart", xf, Vector3(1.2, 0, 0.0), 90.0)
 			_prop("oxygen_cylinder", xf, Vector3(-1.0, 0, 0.5))
 			nodes = [couch4, p8]
+		"spinal":
+			var bed2 := _prop("hospital_bed", xf, Vector3(0, 0, 0))
+			var p9 := spawn_patient(xf, "lie", "paraplegia")
+			if p9 and bed2 and bed2.has_method("mount_patient"):
+				bed2.call_deferred("mount_patient", p9)
+			var coll := _prop("medical_bag", xf, Vector3(1.0, 0, 0.3))
+			_prop("wheelchair", xf, Vector3(1.6, 0, 0.9))
+			var mon4 := _prop("patient_monitor", xf, Vector3(-1.0, 0, 0.6))
+			nodes = [bed2, p9, coll, mon4]
+		"drill":
+			var d := Drill.start(xf)
+			if d != null:
+				# the caller wants something with a position: the first casualty stands for the drill
+				nodes = d.patients.duplicate()
+				if nodes.is_empty():
+					var marker := Node3D.new()
+					marker.name = "DrillMarker"
+					Game.props_root.add_child(marker)
+					marker.global_transform = xf
+					nodes = [marker]
 	for n in nodes:
 		if n != null:
 			first = n

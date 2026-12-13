@@ -56,6 +56,10 @@ const POSES := {
 		"sprint_pos": Vector3(0.26, -0.36, -0.3), "sprint_rot": Vector3(35, 15, -35)},
 	"flashlight": {"pos": Vector3(0.17, -0.18, -0.36), "rot": Vector3(0, 0, 0), "r": Vector3(0.0, -0.01, 0.03), "r_rot": Vector3(-10, 0, 0),
 		"sprint_pos": Vector3(0.15, -0.26, -0.28), "sprint_rot": Vector3(-20, 25, -10)},
+	"frag_grenade": {"pos": Vector3(0.17, -0.2, -0.36), "rot": Vector3.ZERO, "r": Vector3(0.0, -0.02, 0.0), "r_rot": Vector3(-10, 0, 0),
+		"sprint_pos": Vector3(0.15, -0.27, -0.28), "sprint_rot": Vector3(-20, 25, -10)},
+	"smoke_grenade": {"pos": Vector3(0.17, -0.2, -0.36), "rot": Vector3.ZERO, "r": Vector3(0.0, -0.02, 0.0), "r_rot": Vector3(-10, 0, 0),
+		"sprint_pos": Vector3(0.15, -0.27, -0.28), "sprint_rot": Vector3(-20, 25, -10)},
 	"medkit": {"pos": Vector3(0.18, -0.24, -0.42), "rot": Vector3(0, -20, 0), "r": Vector3(0.0, 0.0, 0.0), "r_rot": Vector3(0, 0, 0)},
 	"bandage": {"pos": Vector3(0.18, -0.2, -0.34), "rot": Vector3.ZERO, "r": Vector3(0.0, -0.02, 0.0), "r_rot": Vector3(0, 0, 0)},
 	"syringe": {"pos": Vector3(0.16, -0.16, -0.3), "rot": Vector3(0, 0, -20), "r": Vector3(0.0, -0.03, 0.0), "r_rot": Vector3(0, 0, 0)},
@@ -64,6 +68,8 @@ const POSES := {
 }
 
 var item_id := ""
+## Returns the attachment list for a gun id; set by the player's combat code.
+var attach_provider: Callable = Callable()
 var item_node: Node3D
 var enabled := true
 ## In VR the item sits in the controller (gripped at its right-hand grip point) and the
@@ -191,6 +197,8 @@ func _do_swap() -> void:
 		add_child(item_node)
 		_no_shadow(item_node)
 		item_node.position = pose_for(item_id)["pos"] + Vector3(0, -0.3, 0)
+		if attach_provider.is_valid() and ItemDB.get_def(item_id).get("gun", false):
+			GunAttachments.apply_visuals(item_node, attach_provider.call(item_id))
 	anim = ""
 	if _switch_cb.is_valid():
 		_switch_cb.call()

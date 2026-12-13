@@ -78,11 +78,23 @@ func _open_ui(what: String) -> void:
 			# row:<id,id,...>  frozen props in a line in front of the player (model review)
 			var ids := parts[1].split(",")
 			var pl: Node3D = Game.player
+			var gap := float(parts[2]) if parts.size() > 2 else 0.75
+			var depth := float(parts[3]) if parts.size() > 3 else 2.6
 			for k in ids.size():
-				var at := pl.global_position + Vector3((k - (ids.size() - 1) * 0.5) * 0.75, 0.2, -2.6)
+				var at := pl.global_position + Vector3((k - (ids.size() - 1) * 0.5) * gap, 0.2, -depth)
 				var n := Game.spawn(ids[k], Transform3D(Basis.IDENTITY.rotated(Vector3.UP, 0.5), at), false)
 				if n is RigidBody3D:
 					(n as RigidBody3D).freeze = false
+		"att":
+			# att:<gun>:<attachment,attachment>  equips the gun with those attachments fitted
+			var atts: Array = []
+			if parts.size() > 2:
+				for a in parts[2].split(","):
+					atts.append(a)
+			Game.player.combat.loadouts[parts[1]] = atts
+			Game.add_to_hotbar(parts[1])
+			await get_tree().create_timer(1.2).timeout
+			GunAttachments.apply_visuals(Game.player.viewmodel.item_node, atts)
 		"editor":
 			Game.hud.start_editing()
 		"item":

@@ -34,6 +34,8 @@ static func build(id: String) -> Node3D:
 		"axe": return ArmsModels.axe()
 		"sledge": return ArmsModels.sledge()
 		"flashlight": return ArmsModels.flashlight()
+		"frag_grenade": return grenade_body("frag", true)
+		"smoke_grenade": return grenade_body("smoke", true)
 		"hammer": return PropModels.hammer()
 		"wrench": return PropModels.wrench()
 		"pipe": return PropModels.pipe()
@@ -42,6 +44,35 @@ static func build(id: String) -> Node3D:
 	var n := Node3D.new()
 	MeshKit.add(n, MeshKit.box(Vector3(0.05, 0.05, 0.05)), Mats.m("polymer"))
 	return n
+
+## A hand grenade. Held models point down -Z with the body in the palm; the thrown one is
+## the same without the offset. The body node is named "body" so the smoke grenade can hide it.
+static func grenade_body(kind_: String, held: bool = false) -> Node3D:
+	var root := Node3D.new()
+	root.name = "frag_grenade" if kind_ == "frag" else "smoke_grenade"
+	var body := Node3D.new()
+	body.name = "body"
+	root.add_child(body)
+	if held:
+		body.position = Vector3(0, 0.0, -0.03)
+	if kind_ == "frag":
+		var green := Mats.paint(Color(0.22, 0.27, 0.15), 0.55, 0.35)
+		MeshKit.add(body, MeshKit.sphere(0.036, 14, 8), green, Vector3.ZERO, Vector3.ZERO, Vector3(1, 1.2, 1))
+		# the segmented ridges of a pineapple body
+		for i in 3:
+			MeshKit.add(body, MeshKit.cyl(0.0372, 0.0372, 0.003, 14), Mats.paint(Color(0.15, 0.19, 0.1), 0.6, 0.3), Vector3(0, -0.02 + i * 0.02, 0))
+		MeshKit.add(body, MeshKit.cyl(0.012, 0.014, 0.016, 10), Mats.m("steel"), Vector3(0, 0.046, 0))
+		var spoon := MeshKit.add(body, MeshKit.box(Vector3(0.012, 0.075, 0.004)), Mats.m("steel"), Vector3(0.034, 0.012, 0), Vector3(0, 0, -6))
+		spoon.name = "spoon"
+		var ring := MeshKit.add(body, MeshKit.cyl(0.011, 0.011, 0.002, 12), Mats.m("steel"), Vector3(-0.02, 0.058, 0), Vector3(90, 0, 0))
+		ring.name = "pin"
+	else:
+		var grey := Mats.paint(Color(0.45, 0.47, 0.5), 0.5, 0.45)
+		MeshKit.add(body, MeshKit.cyl(0.027, 0.027, 0.115, 16), grey, Vector3.ZERO)
+		MeshKit.add(body, MeshKit.cyl(0.0275, 0.0275, 0.016, 16), Mats.paint(Color(0.85, 0.85, 0.82), 0.5, 0.2), Vector3(0, 0.02, 0))
+		MeshKit.add(body, MeshKit.cyl(0.02, 0.026, 0.014, 16), Mats.m("gunmetal"), Vector3(0, 0.063, 0))
+		MeshKit.add(body, MeshKit.box(Vector3(0.012, 0.07, 0.004)), Mats.m("steel"), Vector3(0.03, 0.012, 0))
+	return root
 
 static func _marker(parent: Node3D, name: String, pos: Vector3) -> Marker3D:
 	var mk := Marker3D.new()

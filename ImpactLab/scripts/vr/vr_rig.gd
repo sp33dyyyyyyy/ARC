@@ -218,7 +218,7 @@ func _on_grip(hand: String, down: bool) -> void:
 const PLAIN := {"dom_ax_button": "jump", "dom_by_button": "interact", "dom_primary_click": "crouch",
 	"off_ax_button": "reload", "off_primary_click": "sprint"}
 const CHORD := {"dom_ax_button": "reset", "dom_by_button": "undo", "off_ax_button": "tool",
-	"off_by_button": "pause_sim", "dom_primary_click": "step"}
+	"off_by_button": "pause_sim", "dom_primary_click": "step", "off_primary_click": "attach"}
 
 func button(hand: String, name_: String, down: bool) -> void:
 	var role := _role(hand)
