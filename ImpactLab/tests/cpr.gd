@@ -225,6 +225,10 @@ func _go() -> void:
 		var n := MedScenario.spawn(id, Transform3D(Basis.IDENTITY, Vector3(-4 - randf() * 2.0, 0.2, 33)))
 		check("scenario %s spawns" % id, n != null)
 	await frames(10)
+	# bystanders would join in (they do CPR now): clear the scenario people away first
+	for c in Game.npcs_root.get_children():
+		c.queue_free()
+	await frames(5)
 
 	# ---- in the world: flat compressions and VR pumping
 	var pl := Game.player
@@ -254,7 +258,7 @@ func _go() -> void:
 		rig = Vr.rig
 		pl.vr = true
 		var np2 := MedScenario.spawn_patient(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.15, 31.0)), "lie", "asystole")
-		np.fully_heal()
+		npc.queue_free()
 		await frames(60)
 		check("VR: the arrested patient is found", cc.find_patient() == np2 or cc.find_patient() == npc)
 		var tgt := cc.find_patient()

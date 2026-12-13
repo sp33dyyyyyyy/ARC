@@ -131,7 +131,7 @@ func randomise_identity(app: Dictionary = {}) -> void:
 	sex = "F" if app.get("female", false) else "M"
 	var hs := float(app.get("height", 1.0))
 	height_cm = int(175.0 * hs)
-	weight_kg = snappedf(75.0 * float(app.get("build", 1.0)) * hs * (0.9 if sex == "F" else 1.0), 0.5)
+	weight_kg = snappedf(75.0 * float(app.get("build", 1.0)) * float(app.get("girth", 1.0)) * hs * (0.9 if sex == "F" else 1.0), 0.5)
 	blood_ml0 = 70.0 * weight_kg
 	blood_ml = blood_ml0
 

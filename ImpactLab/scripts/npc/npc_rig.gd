@@ -50,6 +50,7 @@ var posture := "stand"
 ## bend (so uninjured characters keep the cheaper single-mesh limbs).
 const DEFORM_MAP := {"upper_arm_l": ["humerus_l"], "lower_arm_l": ["radius_l", "ulna_l"], "upper_arm_r": ["humerus_r"], "lower_arm_r": ["radius_r", "ulna_r"],
 	"thigh_l": ["femur_l"], "shin_l": ["tibia_l", "fibula_l"], "thigh_r": ["femur_r"], "shin_r": ["tibia_r", "fibula_r"]}
+var _rag_mode := false
 const CHILD_OF := {"upper_arm_l": "lower_arm_l", "upper_arm_r": "lower_arm_r", "thigh_l": "shin_l", "thigh_r": "shin_r"}
 var split_count := 0
 var _limb: Dictionary = {}       # bone -> {mesh, mat, cy, H, r, seg, extras}
@@ -63,6 +64,8 @@ func build(app: Dictionary, owner_npc: Node = null) -> void:
 	is_dummy = app.get("dummy", false)
 	hs = float(app.get("height", 1.0))
 	bw = float(app.get("build", 1.0))
+	var girth := float(app.get("girth", 1.0))
+	var lt := float(app.get("limb", 1.0))
 	var skin := Mats.m("dummy") if is_dummy else Mats.skin(app.get("skin", Color(0.8, 0.62, 0.5)))
 	var shirt := Mats.m("dummy") if is_dummy else Mats.fabric(app.get("shirt", Color(0.2, 0.3, 0.5)))
 	var pants := Mats.m("dummy") if is_dummy else Mats.fabric(app.get("pants", Color(0.15, 0.15, 0.2)))
@@ -92,12 +95,12 @@ func build(app: Dictionary, owner_npc: Node = null) -> void:
 		targets[b] = Vector3.ZERO
 	# ---- pelvis
 	_shape("pelvis", _box_shape(Vector3(0.3 * bw, 0.2, 0.2)), Vector3.ZERO)
-	MeshKit.add(vis["pelvis"], MeshKit.capsule(0.11, 0.32 * bw, 12), pants, Vector3(0, 0, 0), Vector3(0, 0, 90), Vector3(1, 1, 0.95))
+	MeshKit.add(vis["pelvis"], MeshKit.capsule(0.11, 0.32 * bw, 12), pants, Vector3(0, 0, 0), Vector3(0, 0, 90), Vector3(1, 1, 0.95 * girth))
 	if not is_dummy:
-		MeshKit.add(vis["pelvis"], MeshKit.cyl(0.152 * bw, 0.152 * bw, 0.04, 16), Mats.paint(Color(0.1, 0.08, 0.06), 0.5, 0.2), Vector3(0, 0.085, 0), Vector3.ZERO, Vector3(1, 1, 0.72))
+		MeshKit.add(vis["pelvis"], MeshKit.cyl(0.152 * bw, 0.152 * bw, 0.04, 16), Mats.paint(Color(0.1, 0.08, 0.06), 0.5, 0.2), Vector3(0, 0.085, 0), Vector3.ZERO, Vector3(1, 1, 0.72 * girth))
 	# ---- spine / torso
 	_shape("spine", _box_shape(Vector3(0.3 * bw, 0.44 * hs, 0.2)), Vector3(0, 0.22 * hs, 0))
-	MeshKit.add(vis["spine"], MeshKit.capsule(0.15, 0.52 * hs, 14), shirt, Vector3(0, 0.23 * hs, 0), Vector3.ZERO, Vector3(1.12 * bw, 1, 0.74))
+	MeshKit.add(vis["spine"], MeshKit.capsule(0.15, 0.52 * hs, 14), shirt, Vector3(0, 0.23 * hs, 0), Vector3.ZERO, Vector3(1.12 * bw * (0.5 + 0.5 * girth), 1, 0.74 * girth))
 	MeshKit.add(vis["spine"], MeshKit.capsule(0.07, 0.42 * bw, 10), shirt, Vector3(0, 0.42 * hs, 0), Vector3(0, 0, 90))
 	if not is_dummy:
 		MeshKit.add(vis["spine"], MeshKit.cyl(0.062, 0.07, 0.05, 12), shirt, Vector3(0, 0.49 * hs, 0))
@@ -111,17 +114,18 @@ func build(app: Dictionary, owner_npc: Node = null) -> void:
 			mk.name = "marker"
 		_face_root = null
 	else:
-		_build_face(skin, hair, app.get("female", false))
+		_build_face(skin, hair, app.get("female", false), app)
+		vis["head"].scale = Vector3.ONE * float(app.get("head", 1.0))
 	# ---- arms
 	for side in ["l", "r"]:
 		var ua: String = "upper_arm_" + side
 		var la: String = "lower_arm_" + side
-		_shape(ua, _capsule_shape(0.055, 0.32 * hs), Vector3(0, -0.145 * hs, 0))
-		_reg_limb(ua, MeshKit.add(vis[ua], MeshKit.capsule(0.056, 0.32 * hs, 10), shirt, Vector3(0, -0.14 * hs, 0)), shirt, -0.14 * hs, 0.32 * hs, 0.056, 10, [])
-		_shape(la, _capsule_shape(0.045, 0.37 * hs), Vector3(0, -0.165 * hs, 0))
-		var forearm := MeshKit.add(vis[la], MeshKit.capsule(0.043, 0.29 * hs, 10), skin, Vector3(0, -0.13 * hs, 0))
+		_shape(ua, _capsule_shape(0.055 * lt, 0.32 * hs), Vector3(0, -0.145 * hs, 0))
+		_reg_limb(ua, MeshKit.add(vis[ua], MeshKit.capsule(0.056 * lt, 0.32 * hs, 10), shirt, Vector3(0, -0.14 * hs, 0)), shirt, -0.14 * hs, 0.32 * hs, 0.056 * lt, 10, [])
+		_shape(la, _capsule_shape(0.045 * lt, 0.37 * hs), Vector3(0, -0.165 * hs, 0))
+		var forearm := MeshKit.add(vis[la], MeshKit.capsule(0.043 * lt, 0.29 * hs, 10), skin, Vector3(0, -0.13 * hs, 0))
 		var hand := MeshKit.add(vis[la], MeshKit.box(Vector3(0.055, 0.085, 0.03)), skin, Vector3(0, -0.31 * hs, -0.005))
-		_reg_limb(la, forearm, skin, -0.13 * hs, 0.29 * hs, 0.043, 10, [hand])
+		_reg_limb(la, forearm, skin, -0.13 * hs, 0.29 * hs, 0.043 * lt, 10, [hand])
 		MeshKit.add(hand, MeshKit.capsule(0.012, 0.07, 6), skin, Vector3(0.0 if side == "l" else 0.0, 0.0, -0.025), Vector3(0, 0, 0))
 		if is_dummy:
 			MeshKit.add(vis[ua], MeshKit.sphere(0.05, 10, 6), Mats.m("dummy_joint"))
@@ -130,15 +134,15 @@ func build(app: Dictionary, owner_npc: Node = null) -> void:
 	for side in ["l", "r"]:
 		var th: String = "thigh_" + side
 		var sh: String = "shin_" + side
-		_shape(th, _capsule_shape(0.075, 0.46 * hs), Vector3(0, -0.22 * hs, 0))
-		_reg_limb(th, MeshKit.add(vis[th], MeshKit.capsule(0.078, 0.48 * hs, 12), pants, Vector3(0, -0.21 * hs, 0)), pants, -0.21 * hs, 0.48 * hs, 0.078, 12, [])
-		_shape(sh, _capsule_shape(0.062, 0.44 * hs), Vector3(0, -0.2 * hs, 0))
-		var shin_mesh := MeshKit.add(vis[sh], MeshKit.capsule(0.062, 0.44 * hs, 12), pants, Vector3(0, -0.2 * hs, 0))
+		_shape(th, _capsule_shape(0.075 * lt, 0.46 * hs), Vector3(0, -0.22 * hs, 0))
+		_reg_limb(th, MeshKit.add(vis[th], MeshKit.capsule(0.078 * lt, 0.48 * hs, 12), pants, Vector3(0, -0.21 * hs, 0)), pants, -0.21 * hs, 0.48 * hs, 0.078 * lt, 12, [])
+		_shape(sh, _capsule_shape(0.062 * lt, 0.44 * hs), Vector3(0, -0.2 * hs, 0))
+		var shin_mesh := MeshKit.add(vis[sh], MeshKit.capsule(0.062 * lt, 0.44 * hs, 12), pants, Vector3(0, -0.2 * hs, 0))
 		var shoe := MeshKit.add(vis[sh], MeshKit.box(Vector3(0.1, 0.085, 0.26)), shoes, Vector3(0, -0.405 * hs, -0.05))
 		var extras: Array = [shoe]
 		if not is_dummy:
 			extras.append(MeshKit.add(vis[sh], MeshKit.box(Vector3(0.104, 0.02, 0.264)), Mats.paint(Color(0.85, 0.85, 0.82), 0.8, 0.0), Vector3(0, -0.44 * hs, -0.05)))
-		_reg_limb(sh, shin_mesh, pants, -0.2 * hs, 0.44 * hs, 0.062, 12, extras)
+		_reg_limb(sh, shin_mesh, pants, -0.2 * hs, 0.44 * hs, 0.062 * lt, 12, extras)
 		if is_dummy:
 			MeshKit.add(vis[sh], MeshKit.sphere(0.062, 10, 6), Mats.m("dummy_joint"))
 	# hitboxes
@@ -203,6 +207,7 @@ func _ensure_split(b: String) -> bool:
 
 ## Reads the patient's fractures and sets the bend of each limb. Smoothed in animate().
 func set_deform(p: Patient, ragdolled: bool) -> void:
+	_rag_mode = ragdolled
 	var enabled := bool(Settings.g("fx_deform", true)) and not is_dummy
 	for b in DEFORM_MAP:
 		var goal := Vector4.ZERO
@@ -217,8 +222,6 @@ func set_deform(p: Patient, ragdolled: bool) -> void:
 						best = mag
 						goal = Vector4(clampf(bend.x, -26.0, 26.0), clampf(bend.y, -26.0, 26.0), clampf(float(dfm["twist"]), -30.0, 30.0), clampf(float(dfm["short"]), 0.0, 0.05))
 		# an upper-arm or thigh bend moves the rest of the limb; in a ragdoll the limb bodies are separate, so it is shown only on the shaft
-		if ragdolled and CHILD_OF.has(b):
-			goal = Vector4.ZERO
 		_def_goal[b] = goal
 		if ragdolled:
 			_def_cur[b] = goal
@@ -253,11 +256,15 @@ func _apply_deform(b: String, c: Vector4) -> void:
 		var old: Basis = _chain_r.get(ch, Basis.IDENTITY)
 		cn.basis = old.inverse() * cn.basis
 		cn.position = rest[ch]
-		cn.position = piv + R * (rest[ch] - piv) + Vector3(0, c.w, 0)
-		cn.basis = R * cn.basis
-		_chain_r[ch] = R
+		if _rag_mode:
+			# a ragdoll's limb bodies are separate: the bend shows on the shaft only, the rest stays put
+			_chain_r[ch] = Basis.IDENTITY
+		else:
+			cn.position = piv + R * (rest[ch] - piv) + Vector3(0, c.w, 0)
+			cn.basis = R * cn.basis
+			_chain_r[ch] = R
 
-func _build_face(skin: Material, hair: Material, female: bool) -> void:
+func _build_face(skin: Material, hair: Material, female: bool, app: Dictionary = {}) -> void:
 	var h: Node3D = vis["head"]
 	_face_root = Node3D.new()
 	_face_root.name = "face"
@@ -289,9 +296,38 @@ func _build_face(skin: Material, hair: Material, female: bool) -> void:
 	MeshKit.add(_mouth, MeshKit.box(Vector3(0.048, 0.012, 0.012)), Mats.m("mouth"))
 	MeshKit.add(_face_root, MeshKit.sphere(0.06, 12, 6), skin, Vector3(0, y0 - 0.075, -0.045), Vector3.ZERO, Vector3(1.2, 0.8, 1.0))
 	# Hair
-	MeshKit.add(vis["head"], MeshKit.sphere(0.118, 18, 10), hair, Vector3(0, y0 + 0.04, 0.012), Vector3(-10, 0, 0), Vector3(0.96, 0.78, 1.04))
-	if female:
-		MeshKit.add(vis["head"], MeshKit.box(Vector3(0.2, 0.24, 0.07)), hair, Vector3(0, y0 - 0.06, 0.075))
+	var style := str(app.get("hair_style", "long" if female else "short"))
+	var hd: Node3D = vis["head"]
+	match style:
+		"bald":
+			pass
+		"buzz":
+			MeshKit.add(hd, MeshKit.sphere(0.113, 16, 8), hair, Vector3(0, y0 + 0.032, 0.008), Vector3(-10, 0, 0), Vector3(0.93, 0.74, 1.0))
+		"long":
+			MeshKit.add(hd, MeshKit.sphere(0.118, 18, 10), hair, Vector3(0, y0 + 0.04, 0.012), Vector3(-10, 0, 0), Vector3(0.96, 0.78, 1.04))
+			MeshKit.add(hd, MeshKit.box(Vector3(0.2, 0.26, 0.07)), hair, Vector3(0, y0 - 0.07, 0.075))
+		"bun":
+			MeshKit.add(hd, MeshKit.sphere(0.118, 18, 10), hair, Vector3(0, y0 + 0.04, 0.012), Vector3(-10, 0, 0), Vector3(0.96, 0.78, 1.04))
+			MeshKit.add(hd, MeshKit.sphere(0.05, 10, 6), hair, Vector3(0, y0 + 0.13, 0.06))
+		_:
+			MeshKit.add(hd, MeshKit.sphere(0.118, 18, 10), hair, Vector3(0, y0 + 0.04, 0.012), Vector3(-10, 0, 0), Vector3(0.96, 0.78, 1.04))
+			if female and style == "short" and app.is_empty():
+				MeshKit.add(hd, MeshKit.box(Vector3(0.2, 0.24, 0.07)), hair, Vector3(0, y0 - 0.06, 0.075))
+	if bool(app.get("beard", false)):
+		MeshKit.add(_face_root, MeshKit.sphere(0.06, 12, 6), hair, Vector3(0, y0 - 0.082, -0.05), Vector3.ZERO, Vector3(1.12, 0.62, 0.95))
+	if bool(app.get("glasses", false)):
+		var gm := Mats.paint(Color(0.05, 0.05, 0.06), 0.4, 0.3)
+		for sg in [-1.0, 1.0]:
+			MeshKit.add(_face_root, MeshKit.torus(0.016, 0.022, 12), gm, Vector3(sg * 0.038, y0 + 0.012, -0.104), Vector3(90, 0, 0))
+		MeshKit.add(_face_root, MeshKit.box(Vector3(0.025, 0.004, 0.004)), gm, Vector3(0, y0 + 0.018, -0.104))
+	var hat := str(app.get("hat", ""))
+	if hat == "cap":
+		var cm := Mats.fabric(app.get("shirt", Color(0.2, 0.3, 0.5)))
+		MeshKit.add(hd, MeshKit.sphere(0.121, 16, 8), cm, Vector3(0, y0 + 0.05, 0.01), Vector3(-6, 0, 0), Vector3(0.97, 0.72, 1.04))
+		MeshKit.add(hd, MeshKit.box(Vector3(0.16, 0.012, 0.09)), cm, Vector3(0, y0 + 0.06, -0.12), Vector3(8, 0, 0))
+	elif hat == "beanie":
+		var bm := Mats.fabric(Color(0.3, 0.12, 0.12))
+		MeshKit.add(hd, MeshKit.sphere(0.122, 16, 8), bm, Vector3(0, y0 + 0.06, 0.012), Vector3(-8, 0, 0), Vector3(0.97, 0.78, 1.05))
 
 func _shape(b: String, s: Shape3D, offset: Vector3) -> void:
 	shapes[b] = [s, Transform3D(Basis.IDENTITY, offset)]
@@ -551,6 +587,16 @@ func animate(mode: String, phase: float, speed: float, inj: Dictionary, t: float
 			targets["thigh_r"] = Vector3(0.1, 0, 0); targets["shin_r"] = Vector3(-1.6, 0, 0)
 			targets["spine"] = Vector3(-0.3, 0, 0)
 			targets["upper_arm_r"] = Vector3(0.5, 0, 0.1)
+		"cpr":
+			# kneeling over a patient, arms locked straight, rocking from the hips about 110 times a minute
+			var pump := sin(t * 11.5)
+			_pelvis_offset_target = Vector3(0, -0.45 * hs, 0.1)
+			targets["thigh_l"] = Vector3(1.5, 0, -0.08); targets["shin_l"] = Vector3(-1.5, 0, 0)
+			targets["thigh_r"] = Vector3(1.5, 0, 0.08); targets["shin_r"] = Vector3(-1.5, 0, 0)
+			targets["spine"] = Vector3(-0.5 + pump * 0.08, 0, 0)
+			targets["head"] = Vector3(0.35, 0, 0)
+			targets["upper_arm_l"] = Vector3(1.35 + pump * 0.1, 0, -0.04); targets["upper_arm_r"] = Vector3(1.35 + pump * 0.1, 0, 0.04)
+			targets["lower_arm_l"] = Vector3(0.05, 0, 0); targets["lower_arm_r"] = Vector3(0.05, 0, 0)
 		"stagger":
 			targets["spine"] = Vector3(0.25, 0, sw * 0.2)
 			targets["upper_arm_l"] = Vector3(0.6, 0, -0.9)

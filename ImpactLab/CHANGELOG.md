@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.10.0 — Hands-on CPR, more treatments, more kinds of people
+
+Saves still load. Tested with the headless suites and a simulated headset (hands moved by script). **None of it has been felt with real controllers or run on a headset or PC.** Windows is not rebuilt; only the Quest APK is.
+
+### CPR and resuscitation
+- **Compressions are a skill now.** `Patient.compress(depth_cm, time)` scores each press: rate (full marks at 100 to 120 a minute, falling to nothing at 60 or about 165) and depth (full marks at 5 to 6 cm, nothing at 1.5 cm or less). Quality is the product of the two over the last eight presses. Good CPR keeps some blood pressure going (about 50 to 70 systolic at full quality in the sim), slows the oxygen fall and slows the clock on brain damage; poor CPR does little. The numbers are game values, not clinical figures.
+- **VR: pump with your hands.** Put one or both hands above a patient's chest in cardiac arrest and push down and up. A stroke of 2 to 14 cm counts, its depth is how far your hand travelled, the controller buzzes on each, and a metronome ticks at 110 a minute (Settings -> VR -> *CPR metronome*). Two hands on one chest count once per stroke; waving a hand or a 1 cm wiggle does not count. No item is needed.
+- **Flat play:** hold the new *Chest compressions* item and click once per compression. Button mashing faster than about 140 a minute gives shallower presses.
+- **Feedback:** every five compressions a toast shows rate, depth and quality, with "faster / slower / push harder / less force" hints, and a prompt for rescue breaths after 30.
+- **Rescue breaths** (*Pocket mask*): raise oxygen, blocked by a destroyed airway, refused when the patient is breathing.
+- **Hard compressions can crack ribs** (more than 6 cm; chance rises with depth).
+- **Epinephrine** (fictional adrenaline): lasts about 60 s of real time. A flat line (asystole) cannot be shocked; it needs good CPR *and* epinephrine for about 25 s of real time (roughly 55 compressions in the test) and enough blood (45 % or more) to restart. Defibrillation odds now rise with good CPR and epinephrine and fall with time in arrest.
+- **Unchanged:** the chart's old "CPR (2 s)" button still works (it counts as fair-quality CPR).
+
+### More treatments
+- **Tourniquet** (arm or leg, toggle): stops that limb's bleeding while on, hurts, the chart shows how long it has been on, and two hours of simulated time damages the muscles and nerves below it once.
+- **Needle decompression kit:** relieves a tension pneumothorax; on a healthy chest it hurts and does nothing.
+- **Blood bag:** 500 ml of whole blood at 250 ml a minute with full retention (IV fluids are less effective).
+- New scenarios: *Flat-line arrest (CPR drill)*, *Tension pneumothorax*, *Arm bleed (tourniquet)*; presets `asystole`, `tension_pneumo`, `arm_bleed`. The medical chart's treatment page and equipment page list all the new items; the chart shows tourniquet time, CPR count and quality, epinephrine and transfusion state. Saves keep all of it.
+
+### Characters
+- **Seven body types** (average, slim, stocky, heavy, tall, short, athletic) with their own height, build, torso girth, limb thickness and head size, plus random variation: 200 sampled people span heights 0.83 to 1.11 (relative scale), girth 0.79 to 1.54 and limb thickness 0.79 to 1.40. Girth feeds body weight (124 kg vs 70 kg in the test).
+- **Faces and hair:** six hair styles (short, buzz cut, long, bun, bald), older people with grey hair, glasses (about 17 %), beards (about 13 % of everyone), caps and beanies (about 38 %). Saved with the person.
+- **Ragdoll deformity:** a broken upper arm or thigh now shows its bend on the shaft in a ragdoll too (before, it showed only when standing); the lower limb is a separate body there, so it is left alone.
+- **Bystanders give CPR.** A calm neutral NPC who sees someone in arrest goes to them, kneels and gives compressions at 100 to 125 a minute (4.5 to 6 cm, uneven like a person), two breaths after each 30, for up to two minutes. They stop if the heart restarts or they are frightened. Only one person at a time. Frightened or passive NPCs shout "Somebody call an ambulance!" instead. (There is no ambulance.)
+- **Not done:** foot placement on stairs (foot IK), a second map, NPCs hiding behind cover, NPCs using a defibrillator or other treatments. The bystander's kneeling pose is simple (a crouch with arms out and a rocking pump) and was only seen in one low-resolution screenshot.
+
+### Tests
+- New `tests/cpr.gd` (64 checks, simulated headset) and `tests/people.gd` (22 checks). Full list in `docs/TEST_RESULTS.md`.
+- Bugs found by the new tests and fixed: CPR "effect time" was counted in simulated seconds (10x faster than real time) so it expired between compressions; compressions capped oxygen at 65 %.
+
 ## 0.9.0 — VR focus: throwing, holding, seated play
 
 From here the work is VR first (Quest 3). Windows is not rebuilt for this version. All of this is tested only with the simulated headset, where hands are moved by script; **none of it has been felt with real controllers.**

@@ -24,6 +24,8 @@ const LINES := {
 	"witness": [["Oh my God!", "scream"], ["What did you do?!", "plea"], ["Are they okay?!", "plea"]],
 	"dodge": [["Whoa!", "calm"], ["Watch it!", "hostile"]],
 	"weak": [["I don't feel so good...", "weak"], ["So cold...", "weak"]],
+	"call_help": [["Somebody call an ambulance!", "plea"], ["He's not breathing! Help!", "plea"], ["Is anyone a medic? Please!", "plea"]],
+	"cpr_count": [["Come on, stay with me!", "plea"], ["Don't you quit on me.", "calm"]],
 	"helping": [["Hang in there, I've got you.", "calm"], ["Stay with me!", "plea"], ["Let me help.", "calm"]],
 }
 
@@ -72,6 +74,10 @@ var phase := 0.0
 var move_dir := Vector3.ZERO
 var move_speed := 0.0
 var wander_target := Vector3.ZERO
+var _cpr_clock := 0.0
+var _cpr_next := 0.0
+var _cpr_pause := 0.0
+var _cpr_n := 0
 var help_target: Npc = null
 var _think_t := 0.0
 var _say_cd := 0.0
@@ -163,20 +169,58 @@ func _ready() -> void:
 		# scenario patients (any kind) start in their pose with their injuries
 		_setup_mannequin()
 
+## Body types: height and build multipliers plus torso girth, limb thickness and head size.
+## Every NPC draws one, then small random variation on top, so a crowd has different shapes.
+const BODY_TYPES := {
+	"average": {"w": 4.0, "h": 1.0, "b": 1.0, "girth": 1.0, "limb": 1.0, "head": 1.0},
+	"slim": {"w": 2.0, "h": 1.02, "b": 0.9, "girth": 0.84, "limb": 0.84, "head": 1.0},
+	"stocky": {"w": 2.0, "h": 0.97, "b": 1.1, "girth": 1.28, "limb": 1.2, "head": 1.02},
+	"heavy": {"w": 1.0, "h": 1.0, "b": 1.16, "girth": 1.5, "limb": 1.34, "head": 1.04},
+	"tall": {"w": 1.5, "h": 1.09, "b": 0.97, "girth": 0.92, "limb": 0.92, "head": 0.97},
+	"short": {"w": 1.5, "h": 0.9, "b": 1.0, "girth": 1.05, "limb": 1.05, "head": 1.05},
+	"athletic": {"w": 1.5, "h": 1.04, "b": 1.1, "girth": 1.0, "limb": 1.15, "head": 0.97},
+}
+const HAIR_STYLES := ["short", "short", "buzz", "long", "bun", "bald"]
+
+static func _pick_body_type() -> String:
+	var total := 0.0
+	for k in BODY_TYPES:
+		total += float(BODY_TYPES[k]["w"])
+	var r := randf() * total
+	for k in BODY_TYPES:
+		r -= float(BODY_TYPES[k]["w"])
+		if r <= 0.0:
+			return k
+	return "average"
+
 func _random_appearance() -> Dictionary:
 	var female := randf() < 0.5
 	var skins := [Color(0.96, 0.8, 0.69), Color(0.87, 0.68, 0.55), Color(0.72, 0.52, 0.38), Color(0.55, 0.38, 0.26), Color(0.38, 0.25, 0.17), Color(0.27, 0.18, 0.12)]
 	var shirts := [Color(0.18, 0.28, 0.48), Color(0.55, 0.12, 0.12), Color(0.2, 0.4, 0.25), Color(0.85, 0.85, 0.82), Color(0.15, 0.15, 0.16), Color(0.45, 0.35, 0.55), Color(0.75, 0.55, 0.2)]
 	var pants := [Color(0.12, 0.14, 0.22), Color(0.25, 0.22, 0.18), Color(0.1, 0.1, 0.1), Color(0.35, 0.37, 0.4)]
 	var hairs := [Color(0.07, 0.05, 0.04), Color(0.25, 0.15, 0.08), Color(0.55, 0.4, 0.2), Color(0.6, 0.6, 0.6), Color(0.35, 0.1, 0.05)]
+	var bt := _pick_body_type()
+	var bd: Dictionary = BODY_TYPES[bt]
+	var older := randf() < 0.12
+	var hair_style: String = HAIR_STYLES[randi() % HAIR_STYLES.size()]
+	if not female and hair_style in ["long", "bun"] and randf() < 0.7:
+		hair_style = "short"
 	var d := {
 		"female": female,
 		"skin": skins[randi() % skins.size()],
 		"shirt": shirts[randi() % shirts.size()],
 		"pants": pants[randi() % pants.size()],
-		"hair": hairs[randi() % hairs.size()],
-		"height": randf_range(0.93, 1.06) * (0.95 if female else 1.0),
-		"build": randf_range(0.92, 1.12) * (0.92 if female else 1.0),
+		"hair": hairs[randi() % hairs.size()] if not older else Color(0.7, 0.7, 0.72),
+		"height": randf_range(0.97, 1.03) * float(bd["h"]) * (0.95 if female else 1.0) * (0.97 if older else 1.0),
+		"build": randf_range(0.96, 1.06) * float(bd["b"]) * (0.92 if female else 1.0),
+		"girth": float(bd["girth"]) * randf_range(0.94, 1.06),
+		"limb": float(bd["limb"]) * randf_range(0.94, 1.06),
+		"head": float(bd["head"]) * randf_range(0.96, 1.04),
+		"body_type": bt,
+		"hair_style": hair_style,
+		"glasses": randf() < (0.3 if older else 0.15),
+		"beard": (not female) and randf() < 0.22,
+		"hat": ["", "", "", "", "cap", "beanie"][randi() % 6],
 		"name": NAMES[randi() % NAMES.size()],
 		"f0": randf_range(185.0, 235.0) if female else randf_range(95.0, 140.0),
 	}
@@ -189,6 +233,7 @@ func _random_appearance() -> Dictionary:
 	if kind == "hostile":
 		d["shirt"] = Color(0.12, 0.12, 0.12)
 		d["name"] = "Brawler"
+		d["hat"] = ""
 	return d
 
 # ------------------------------------------------------------------ main loop
@@ -353,10 +398,10 @@ func _think(delta: float) -> void:
 			if o == self or not (o is Npc):
 				continue
 			var other := o as Npc
-			if (other.state == S.RAGDOLL or other.state == S.DEAD) and other.kind != "dummy":
+			if (other.state == S.RAGDOLL or other.state == S.DEAD or (other.kind != "mannequin" and other.health.patient.arrest)) and other.kind != "dummy":
 				var od := global_position.distance_to(other.global_position)
 				if od < 10.0 and _line_of_sight(other.global_position + Vector3(0, 0.4, 0)):
-					if fear < 40.0 and not _helped.has(other.get_instance_id()):
+					if fear < 40.0 and state != S.HELP and not _helped.has(other.get_instance_id()):
 						fear += 6.0
 						if randf() < 0.15:
 							say("witness")
@@ -385,7 +430,7 @@ func _pick_state(player_dist: float) -> void:
 			say("help")
 		return
 	if state == S.HELP:
-		if fear > 35.0 or not is_instance_valid(help_target):
+		if (fear > (55.0 if _cpr_n > 0 else 35.0)) or not is_instance_valid(help_target):
 			help_target = null
 			_set_state(S.IDLE)
 		return
@@ -431,7 +476,14 @@ func _pick_state(player_dist: float) -> void:
 		say("help")
 
 func _consider_helping(other: Npc, dist: float) -> void:
+	if other.health.patient.arrest and other.kind != "mannequin" and (fear > 30.0 or kind == "passive") and not _helped.has(other.get_instance_id()) and health.is_conscious() and dist < 10.0 and not other.is_being_helped():
+		# too frightened to act: shout for someone who can
+		if randf() < 0.05:
+			say("call_help")
+		return
 	if kind == "hostile" or fear > 30.0 or state in [S.HELP, S.FLEE, S.CRAWL] or not health.can_stand():
+		return
+	if other.health.patient.arrest and other.is_being_helped():
 		return
 	if other.state == S.DEAD and not other.health.can_revive():
 		return
@@ -516,6 +568,11 @@ func _set_state(s: S) -> void:
 		return
 	state = s
 	state_t = 0.0
+	if s != S.HELP:
+		_cpr_n = 0
+		_cpr_clock = 0.0
+		_cpr_next = 0.0
+		_cpr_pause = 0.0
 
 func _pick_wander_target() -> void:
 	for i in 6:
@@ -594,6 +651,8 @@ func _move(delta: float) -> void:
 				if to3.length() > 1.0:
 					desired = to3.normalized()
 					speed = 1.4 if limp else 3.0
+				elif help_target.health.patient.arrest and help_target.kind != "mannequin":
+					_bystander_cpr(delta)
 				elif state_t > 3.5:
 					_finish_helping()
 		S.SURRENDER, S.COWER:
@@ -744,7 +803,7 @@ func _animate(delta: float) -> void:
 		S.STAGGER:
 			mode = "stagger"
 		S.HELP:
-			mode = "kneel" if move_speed < 0.3 else ("limp" if limp else "walk")
+			mode = ("cpr" if _cpr_n > 0 else "kneel") if move_speed < 0.3 else ("limp" if limp else "walk")
 		_:
 			if _punch_t >= 0.0:
 				mode = "punch"
@@ -1411,7 +1470,49 @@ func apply_medical(id: String) -> String:
 			say("thanks", true)
 	return msg
 
+## True when another NPC is already doing CPR on this one.
+func is_being_helped() -> bool:
+	for o in Game.npcs_root.get_children():
+		var n := o as Npc
+		if n != null and n != self and n.state == S.HELP and n.help_target == self:
+			return true
+	return false
+
+## A bystander kneels by an arrested patient and gives compressions at a human, slightly uneven
+## rate (100 to 125 a minute, 4.5 to 6 cm), two rescue breaths after every 30, for up to two
+## minutes, stopping when the heart restarts or they are hurt or frightened.
+func _bystander_cpr(delta: float) -> void:
+	var pat := help_target.health.patient
+	_cpr_clock += delta
+	if _cpr_pause > 0.0:
+		_cpr_pause -= delta
+		return
+	if _cpr_clock < _cpr_next:
+		return
+	_cpr_next = _cpr_clock + 60.0 / randf_range(100.0, 125.0)
+	pat.compress(randf_range(4.5, 6.0), _cpr_clock)
+	_cpr_n += 1
+	Sfx.play3d("cpr_thump", help_target.body_position(), -8.0, randf_range(0.9, 1.1), "Medical")
+	if _cpr_n % 30 == 0:
+		pat.rescue_breath()
+		pat.rescue_breath()
+		_cpr_pause = 3.0
+		say("cpr_count", true)
+	if _cpr_clock > 120.0 or fear > 55.0 or not health.is_conscious():
+		_cpr_stop()
+
+func _cpr_stop() -> void:
+	_cpr_n = 0
+	_cpr_clock = 0.0
+	_cpr_next = 0.0
+	_cpr_pause = 0.0
+	if is_instance_valid(help_target):
+		_helped[help_target.get_instance_id()] = true
+	help_target = null
+	_set_state(S.IDLE)
+
 func _finish_helping() -> void:
+	_cpr_n = 0
 	if is_instance_valid(help_target):
 		var t := help_target
 		_helped[t.get_instance_id()] = true

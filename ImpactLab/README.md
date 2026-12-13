@@ -2,7 +2,7 @@
 
 An offline 3D physics, anatomy and medical sandbox set in **Concrete Works**, a large brutalist concrete complex. Spawn NPCs, test dummies, weapons, medical items, physics props and building blocks, then experiment with ragdolls, gravity, slow motion and injuries.
 
-- Version **0.9.0**, engine Godot 4.7.2, Mobile renderer (Vulkan), Jolt physics. **Windows 10/11 64-bit is the main target** (installer or portable zip). The project still contains the Quest 3 VR layer (now with a virtual belt, see below) and a phone preset, but **no new Quest or phone APK was built for 0.6.0**; the Quest APK in `out/quest/` is the 0.5.0 build.
+- Version **0.10.0**, engine Godot 4.7.2, Mobile renderer (Vulkan), Jolt physics. **Windows 10/11 64-bit is the main target** (installer or portable zip). The project still contains the Quest 3 VR layer (now with a virtual belt, see below) and a phone preset, but **no new Quest or phone APK was built for 0.6.0**; the Quest APK in `out/quest/` is the 0.5.0 build.
 - Build instructions: `docs/BUILD_WINDOWS.md` (PC), `docs/BUILD_QUEST.md`, `docs/BUILD_ANDROID.md`. Change history: `CHANGELOG.md`. What was tested (and what was not): `docs/TEST_RESULTS.md`. Third-party assets: `ASSET_LICENCES.md`.
 
 ## Quest 3 (standalone VR) — 0.5.0
@@ -14,7 +14,13 @@ An offline 3D physics, anatomy and medical sandbox set in **Concrete Works**, a 
 - Your ray (shots, grab, interact, tools, placement) comes from the controller. You can walk around the real room (walls stop you). Menus float on a panel in front of you, operated with a laser; the HUD is a small panel above the left controller and pops out for medical readings.
 - Comfort options (Settings → VR): snap / smooth turn, vignette, walk direction, foveation, refresh rate. First start applies the **Quest** graphics preset (no real-time shadows, 2 lights, MSAA 2×, reduced character / ragdoll / debris limits). These values are estimates, not measurements.
 
-> **Latest:** a **Meta Quest 3 APK of 0.9.0** (VR focus: throw by hand motion, hold-to-hold grip, see-through hands, view height) is in `out/quest/` (join the two parts, see `out/quest/README.txt` and `docs/BUILD_QUEST.md`). It has never been run on a headset.
+> **Latest:** a **Meta Quest 3 APK of 0.10.0** (hands-on CPR by pumping with your hands, epinephrine, tourniquet, needle decompression, blood transfusion, seven body types, bystanders who give CPR; on top of 0.9.0's throw by hand motion, hold-to-hold grip, see-through hands and view height) is in `out/quest/` (join the two parts, see `out/quest/README.txt` and `docs/BUILD_QUEST.md`). It has never been run on a headset.
+
+## New in 0.10.0: CPR, more treatments, more kinds of people
+- **Hands-on CPR:** in VR put your hands over a patient's chest in cardiac arrest and pump (stroke depth = hand travel, controller buzz, 110/min metronome); flat play clicks with the *Chest compressions* item. Rate and depth are scored; quality changes blood pressure, oxygen and how long the brain survives. Rescue breaths (*Pocket mask*), epinephrine (a flat line needs good CPR plus epinephrine), hard compressions can crack ribs.
+- **Treatments:** tourniquet, needle decompression, blood bag; three new scenarios (flat-line arrest, tension pneumothorax, arm bleed).
+- **People:** seven body types, six hair styles, glasses, beards, hats; broken upper arms and thighs now bend in ragdolls; calm NPCs kneel and give CPR to someone in arrest.
+- Tested headless with a simulated headset only (`tests/cpr.gd`, `tests/people.gd`); never felt on real controllers. Details: `CHANGELOG.md`.
 
 ## New in 0.8.0: medical depth, hit reactions, attachments, grenades, large props
 - **Medical:** spinal-injury presets and ward, a **spine board** (moving a patient with an unprotected broken vertebra can damage the cord), and a timed **triage drill** with scoring.

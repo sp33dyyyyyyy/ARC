@@ -132,6 +132,7 @@ var data := {
 	"auto_reload": true,
 	"weapon_sway": 0.7,
 	"hand_opacity": 0.35,
+	"cpr_metronome": true,
 	# --- accessibility
 	"blood_amount": 1.0,
 	"reduce_flashes": false,

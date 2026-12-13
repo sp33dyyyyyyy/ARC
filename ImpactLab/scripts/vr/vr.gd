@@ -103,4 +103,5 @@ const CONTROLS := [
 	["Left menu button", "Pause"],
 	["Hold the free hand's grip +  A / B / X / Y", "Reset object / Undo / Tool / Pause simulation"],
 	["Swing a melee weapon", "Hit strength follows swing speed"],
+	["Hands over a patient's chest, pump down and up", "CPR: each stroke is a compression, depth is how far your hand travels (5 to 6 cm, 100 to 120 a minute)"],
 ]
