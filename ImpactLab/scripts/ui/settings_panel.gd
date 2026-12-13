@@ -218,6 +218,7 @@ func _vr() -> void:
 	_opt(p, "Foveated rendering (fewer pixels at the edge)", "vr_foveation", ["Off", "Low", "Medium", "High"])
 	_opt(p, "Refresh rate (if the headset offers it)", "vr_refresh", ["72 Hz", "90 Hz", "120 Hz"])
 	p.add_child(UIKit.section("Hands"))
+	_slider(p, "View height offset (sitting: about +0.45 m)", "vr_height", -0.5, 1.0, 0.05, "%.2f m")
 	_check(p, "Left-handed (swap the controllers)", "vr_lefty")
 	_check(p, "Laser sight and dot while holding an item", "vr_laser")
 	p.add_child(UIKit.button("Recenter view", func(): Vr.rig.recentre(), 220))

@@ -100,6 +100,7 @@ var data := {
 	"vr_smooth_speed": 110.0,   # degrees per second
 	"vr_vignette": true,     # comfort vignette while moving / turning
 	"vr_move_dir": 0,        # 0 head, 1 left hand
+	"vr_height": 0.0,        # metres added to your view height (sitting: about +0.45)
 	"vr_lefty": false,       # swap the hands
 	"vr_laser": true,        # laser sight and dot while holding an item
 	"vr_refresh": 0,         # 0 = 72 Hz, 1 = 90 Hz, 2 = 120 Hz (when the headset offers it)

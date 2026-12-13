@@ -113,7 +113,12 @@ func attack_pressed() -> void:
 			melee()
 		return
 	if def.has("throwable"):
-		throw_grenade()
+		if p.vr:
+			# VR: hold the trigger with the grenade in your hand, throw by letting go while your arm moves
+			_nade_ready = true
+			p.haptic(20, 0.3)
+		else:
+			throw_grenade()
 		return
 	match p.item:
 		"physgun", "remover", "ropetool", "rope":
@@ -126,7 +131,13 @@ func attack_pressed() -> void:
 
 var _pending: Dictionary = {}
 
+var _nade_ready := false
+
 func attack_released() -> void:
+	if _nade_ready:
+		_nade_ready = false
+		if is_instance_valid(p) and ItemDB.get_def(p.item).has("throwable"):
+			throw_grenade()
 	if p.item in ["physgun", "remover", "ropetool", "rope"]:
 		p.tools.attack_released()
 
@@ -357,6 +368,11 @@ func throw_grenade() -> void:
 	root.add_child(g)
 	g.global_position = p.cam_origin() + fwd * 0.5 + p.cam.global_basis.y * -0.08
 	g.linear_velocity = fwd * 13.0 + Vector3.UP * 2.2 + Vector3(p.velocity.x, 0.0, p.velocity.z) * 0.6
+	if p.vr and Vr.rig:
+		# the grenade leaves the hand: it goes where, and as fast as, the hand was moving (a still hand drops a lob)
+		var hv: Vector3 = Vr.rig.hand_velocity(Vr.rig.aim_hand())
+		g.global_position = p.cam_origin() + fwd * 0.08
+		g.linear_velocity = hv.limit_length(22.0) if hv.length() > 1.0 else fwd * 1.5 + Vector3(p.velocity.x, 0.0, p.velocity.z)
 	g.angular_velocity = Vector3(randf_range(-8, 8), randf_range(-8, 8), randf_range(-8, 8))
 	last_thrown = g
 	_cool = 0.9

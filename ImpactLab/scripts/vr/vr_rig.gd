@@ -293,6 +293,7 @@ func _process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var rd := Game.real_delta(delta)
+	_sample_hands(rd)
 	_follow_body(rd)
 	_update_turn(rd)
 	_place_origin()
@@ -301,6 +302,33 @@ func _process(delta: float) -> void:
 	_update_move()
 	_update_comfort(rd)
 	_update_pointer(rd)
+
+## --- hand motion, for throwing: world-space positions of each hand over the last fraction of a second.
+const SAMPLE_WINDOW := 0.12
+var _clock := 0.0
+var _samples := {"left": [], "right": []}
+
+func _sample_hands(rd: float) -> void:
+	_clock += rd
+	for h in _samples:
+		if not hands.has(h):
+			continue
+		var arr: Array = _samples[h]
+		arr.append([_clock, (hands[h] as Node3D).global_position])
+		while arr.size() > 2 and _clock - float(arr[0][0]) > SAMPLE_WINDOW:
+			arr.pop_front()
+
+## Speed and direction of a hand in m/s (world space), over the last ~0.12 s. Slow motion is
+## undone so a throw feels the same whatever the time scale.
+func hand_velocity(hand: String) -> Vector3:
+	var arr: Array = _samples.get(hand, [])
+	if arr.size() < 2:
+		return Vector3.ZERO
+	var dt := float(arr[arr.size() - 1][0]) - float(arr[0][0])
+	if dt < 0.02:
+		return Vector3.ZERO
+	var v: Vector3 = ((arr[arr.size() - 1][1] as Vector3) - (arr[0][1] as Vector3)) / dt
+	return v / maxf(Engine.time_scale, 0.05)
 
 ## Physical walking: the head's movement in the play space pushes the player's capsule.
 func _follow_body(rd: float) -> void:
@@ -341,7 +369,7 @@ func _place_origin() -> void:
 	var feet := player.visual_position()
 	var drop := clampf(PlayerController.EYE_STAND - player.eye_height(), 0.0, 1.4)
 	var pos := feet - origin.global_basis * Vector3(hl.x, 0.0, hl.z)
-	pos.y = feet.y - drop
+	pos.y = feet.y - drop + clampf(float(Settings.g("vr_height", 0.0)), -0.5, 1.0)
 	origin.global_position = pos
 
 ## The player's aim camera is the hand holding the item: all rays start there. With a

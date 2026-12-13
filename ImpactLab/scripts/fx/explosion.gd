@@ -109,7 +109,7 @@ static func _effects(pos: Vector3, radius: float) -> void:
 	tw.tween_callback(light.queue_free)
 	var fire := CPUParticles3D.new()
 	fire.one_shot = true
-	fire.amount = 40
+	fire.amount = 20 if Vr.active else 40   # headset: half the particles
 	fire.lifetime = 0.7
 	fire.explosiveness = 1.0
 	fire.direction = Vector3.UP

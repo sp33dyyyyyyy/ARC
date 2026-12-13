@@ -394,7 +394,14 @@ func toggle_grab() -> void:
 func _on_action(a: String, down: bool) -> void:
 	match a:
 		"grab":
-			if down:
+			if vr:
+				# VR: hold the grip to hold the object, let go to let go (it leaves at your hand's speed)
+				if down:
+					if not tools.held:
+						tools.grab()
+				elif tools.held:
+					tools.release(false)
+			elif down:
 				toggle_grab()
 		"tool":
 			if down:

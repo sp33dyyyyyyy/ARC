@@ -79,9 +79,9 @@ func context_button(id: String) -> void:
 			if held:
 				rotate_mode = not rotate_mode
 		"dist_plus":
-			hold_dist = clampf(hold_dist + 0.75, 1.2, 14.0)
+			hold_dist = clampf(hold_dist + 0.75, min_hold(), 14.0)
 		"dist_minus":
-			hold_dist = clampf(hold_dist - 0.75, 1.2, 14.0)
+			hold_dist = clampf(hold_dist - 0.75, min_hold(), 14.0)
 		"freeze":
 			toggle_freeze()
 		"throw":
@@ -119,7 +119,7 @@ func attack_released() -> void:
 		release(false)
 
 func wheel(dir: int) -> void:
-	hold_dist = clampf(hold_dist + 0.5 * dir, 1.2, 14.0)
+	hold_dist = clampf(hold_dist + 0.5 * dir, min_hold(), 14.0)
 
 ## Look input while rotating a held object. Returns true when consumed.
 func consume_look(look: Vector2) -> bool:
@@ -186,6 +186,16 @@ func _collect(n: Node, depth: int) -> void:
 
 # ------------------------------------------------------------------ physics tool
 
+## Closest an object can be held to the hand: in VR it can sit in your hand, on a flat screen it floats out front.
+func min_hold() -> float:
+	return 0.12 if p.vr else 1.2
+
+## Hand velocity (VR) of the hand that holds things, else zero.
+func hand_velocity() -> Vector3:
+	if p.vr and Vr.rig:
+		return Vr.rig.hand_velocity(Vr.rig.aim_hand())
+	return Vector3.ZERO
+
 func grab() -> void:
 	var hit := p.ray(16.0, Layers.GRAB_MASK | Layers.WORLD)
 	if hit.is_empty():
@@ -208,17 +218,24 @@ func grab() -> void:
 		Game.say("Unfrozen")
 	held = body
 	_held_local = body.to_local(hit["position"])
-	hold_dist = clampf((hit["from"] as Vector3).distance_to(hit["position"]), 1.2, 14.0)
+	hold_dist = clampf((hit["from"] as Vector3).distance_to(hit["position"]), min_hold(), 14.0)
 	body.set_meta("grabbed", true)
 	body.sleeping = false
 	Game.selected = Game.owner_root(body) as Node3D
 	Sfx.play3d("spawn", hit["position"], -14.0, 1.6)
-	p.haptic(15, 0.2)
+	p.haptic(15 if not p.vr else 30, 0.2 if not p.vr else 0.5)
 
 func release(throw: bool) -> void:
 	if held and is_instance_valid(held):
 		held.remove_meta("grabbed")
-		if throw:
+		var hv := hand_velocity()
+		if p.vr and hv.length() > 1.2:
+			# VR: it leaves your hand at the speed of your hand (heavy things lose some of it)
+			var keep := clampf(30.0 / maxf(held.mass, 1.0), 0.3, 1.0)
+			held.linear_velocity = hv.limit_length(16.0) * keep
+			if hv.length() > 3.0:
+				Sfx.play3d("swing", held.global_position, -6.0, 0.8)
+		elif throw:
 			var power := clampf(held.mass * 14.0, 5.0, 650.0)
 			held.apply_central_impulse(p.cam_forward() * power)
 			Sfx.play3d("swing", held.global_position, -4.0, 0.7)

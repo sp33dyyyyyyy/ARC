@@ -1,6 +1,9 @@
-# Test results — Impact Lab 0.8.0 (medical depth, hit reactions, attachments, grenades, large props; builds on 0.7.0 and 0.6.0 below)
+# Test results — Impact Lab 0.9.0 (VR focus: hands and throwing; 0.8.0 content below) — (medical depth, hit reactions, attachments, grenades, large props; builds on 0.7.0 and 0.6.0 below)
 
 All automated tests run **headless on Godot 4.7.2 on Linux x86-64 in a software-rendered container** (no GPU). **Nothing was run on a physical Windows PC, a Quest, a phone, Wine or an emulator.** Logic and physics results transfer; frame rates, GPU time, how the effects look on a real GPU, and the feel of the controls do not. The Windows exe and installer were built here but **never started**; only the file headers and package contents were checked.
+
+## 0.9.0 (VR focus)
+All 22 suites run one after another after the changes: `loadall` 75/0 · `settings` 85/0 · `medical` 64/0 · `anatomy` 36/0 · `fracture` 71/0 · `ragdoll` 22/0 · `care` 31/0 · **`vrhands` 19/0 (new)** · `pc` 53/0 · `gameplay` 65/0 · `guns` 37/0 · `gear` 55/0 · `items` 13/0 · `sfx` 20/0 · `blood` 12/0 · `bones` 16/0 · `gait` 49/0 · `walk` 41/0 · `soak` 11/0 · `vr` 85/0 · `arms` 89/0 · `perf` 1/0. The VR grip now holds instead of toggling; no existing VR test needed changing. `vrhands` moves simulated hands by script, so it proves the logic (velocity, hold distance, release speed, grenade hold and release, height offset), **not** how throwing feels with real controllers; the 0.12 s hand-speed window, 16 m/s cap and mass scaling are guesses. The Quest APK 0.9.0 was inspected, not run. The Windows files are still 0.8.0.
 
 ## 0.8.0
 
@@ -21,11 +24,11 @@ What changed in the tests, honestly:
 ### Not verified
 - How any of it looks or feels in motion on a real GPU. Looked at: low-resolution screenshots of the large props (recognisable), the suppressor and red dot on the pistol, the held grenade and the hotbar icon. Not looked at: the extended magazine (hidden under the grip), the laser beam (only a dot exists; the dot is small at long range and the screenshot did not show it clearly), the explosion flash and smoke, hit reactions in motion, the drill result toast.
 - Blast and fragment numbers, attachment effects and the secondary-injury chance are balance values chosen here, not measurements.
-- **Quest APK 0.8.1** (below) and the **Windows exe and installer** were built but never launched anywhere.
+- **Quest APK 0.9.0** (below) and the **Windows exe and installer** were built but never launched anywhere.
 - Not selected by the user, so not done: drivable vehicles, new maps, level saving, visible limb deformity, foot IK, VR hands.
 
 ## Quest 3 APK 0.8.0
-Gradle release export, inspected with `aapt` / `apksigner`: package `com.evan.impactlab.quest`, versionCode 9 / 0.8.1, arm64-v8a only, native libraries `libgodot_android.so`, `libgodotopenxrvendors.so`, `libopenxr_loader.so`, launcher categories `com.oculus.intent.category.VR` and `org.khronos.openxr.intent.category.IMMERSIVE_HMD`, `com.oculus.supportedDevices`, debug-key signature (`CN=Android Debug`), 127.9 million bytes, SHA-256 of the joined parts `ab5a7c1927317e28ce2f88decd1727f4e2c83d8e3eb26debd698d692a3b19b5b`. **Package inspection only: never installed or run on a Quest or any OpenXR runtime.** In VR the attachment key is "hold the left grip, click the left stick" (simulated only).
+Gradle release export, inspected with `aapt` / `apksigner`: package `com.evan.impactlab.quest`, versionCode 10 / 0.9.0, arm64-v8a only, native libraries `libgodot_android.so`, `libgodotopenxrvendors.so`, `libopenxr_loader.so`, launcher categories `com.oculus.intent.category.VR` and `org.khronos.openxr.intent.category.IMMERSIVE_HMD`, `com.oculus.supportedDevices`, debug-key signature (`CN=Android Debug`), 127.9 million bytes, SHA-256 of the joined parts `90022fbe6f3b2eeebc2fba5ef954eea7e33119a12839f09e01522cefcd54e535`. **Package inspection only: never installed or run on a Quest or any OpenXR runtime.** In VR the attachment key is "hold the left grip, click the left stick" (simulated only).
 
 ## Windows exe 0.8.0
 Exported with Godot 4.7.2 from Linux. The files start with the `MZ` header and the NSIS installer built without error; **nothing was run, not even under Wine.**

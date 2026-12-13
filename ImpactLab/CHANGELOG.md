@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.0 — VR focus: throwing, holding, seated play
+
+From here the work is VR first (Quest 3). Windows is not rebuilt for this version. All of this is tested only with the simulated headset, where hands are moved by script; **none of it has been felt with real controllers.**
+
+- **Throw with your hand.** The rig tracks each hand's world-space motion over the last ~0.12 s (`VrRig.hand_velocity`, slow motion undone). Letting go of a held object while swinging sends it off at that speed (capped at 16 m/s; heavier objects keep less: a 40 kg barrel kept about 75 % in the test).
+- **Hold things in your hand.** The grip is now *hold to hold, release to let go* in VR (before, each squeeze toggled, so you had to squeeze again to drop). Held objects can sit right at the hand (minimum 0.12 m) instead of being pushed out to 1.2 m; the old floating ray grab for far objects still works. A stronger buzz on grab.
+- **Grenades in VR:** pull the grenade from the belt, **hold the trigger, let go to throw**. It leaves the hand along the way the hand is moving (up to 22 m/s); a still hand just drops it with a small push. Flat play still throws on click.
+- **Seated / height setting:** Settings -> VR -> *View height offset* (-0.5 to +1.0 m; about +0.45 for sitting).
+- **Headset trims:** the explosion fireball uses half the particles when a headset is active.
+- Controls help updated (hold-grip, grenade, attachment chord).
+- New `tests/vrhands.gd` (19 checks, simulated headset): hand velocity (still, sideways, forward, slow motion), grab in the hand, hold distance, throw speed, heavy object, grenade hold and release, still-hand drop, view height.
+- Not done: hand tracking (bare hands), real hand models, two-handed object grabbing, holster haptics tuning, measuring frame rate. Nothing was run on a headset.
+
 ## 0.8.1 — See-through hands
 
 - New setting **Hand opacity** (Settings, gameplay page; default **0.35**, 1 = solid, 0 = invisible). It makes the first-person arms and gloves transparent and, in VR, the drawn controller models. Both follow the slider live. Tested by property checks (`pc`, `vr`) and one low-resolution screenshot of the flat view; **not seen in a headset**. The VR hands are the simple controller primitives, not modelled hands.
