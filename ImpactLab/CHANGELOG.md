@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1 — See-through hands
+
+- New setting **Hand opacity** (Settings, gameplay page; default **0.35**, 1 = solid, 0 = invisible). It makes the first-person arms and gloves transparent and, in VR, the drawn controller models. Both follow the slider live. Tested by property checks (`pc`, `vr`) and one low-resolution screenshot of the flat view; **not seen in a headset**. The VR hands are the simple controller primitives, not modelled hands.
+- Only the Quest APK was rebuilt (versionCode 9). The Windows exe, installer and zip are still 0.8.0 and do **not** have this change.
+
 ## 0.8.0 — Medical depth, character animation, attachments, grenades and large props
 
 Saves still load. The three areas below were the user's picks (3 medical depth, 4 characters and animation, 5 items and world). A Quest 3 APK and the Windows exe/installer were rebuilt from this source; **neither was ever run on real hardware.**

@@ -14,7 +14,7 @@ An offline 3D physics, anatomy and medical sandbox set in **Concrete Works**, a 
 - Your ray (shots, grab, interact, tools, placement) comes from the controller. You can walk around the real room (walls stop you). Menus float on a panel in front of you, operated with a laser; the HUD is a small panel above the left controller and pops out for medical readings.
 - Comfort options (Settings → VR): snap / smooth turn, vignette, walk direction, foveation, refresh rate. First start applies the **Quest** graphics preset (no real-time shadows, 2 lights, MSAA 2×, reduced character / ragdoll / debris limits). These values are estimates, not measurements.
 
-> **Latest:** a **Meta Quest 3 APK of 0.8.0** is in `out/quest/` (join the two parts, see `out/quest/README.txt` and `docs/BUILD_QUEST.md`). It has never been run on a headset.
+> **Latest:** a **Meta Quest 3 APK of 0.8.1** (hands are see-through; set in Settings) is in `out/quest/` (join the two parts, see `out/quest/README.txt` and `docs/BUILD_QUEST.md`). It has never been run on a headset.
 
 ## New in 0.8.0: medical depth, hit reactions, attachments, grenades, large props
 - **Medical:** spinal-injury presets and ward, a **spine board** (moving a patient with an unprotected broken vertebra can damage the cord), and a timed **triage drill** with scoring.

@@ -130,6 +130,7 @@ var data := {
 	"show_crosshair": true,
 	"auto_reload": true,
 	"weapon_sway": 0.7,
+	"hand_opacity": 0.35,
 	# --- accessibility
 	"blood_amount": 1.0,
 	"reduce_flashes": false,

@@ -108,6 +108,8 @@ var _arm_l: Array[MeshInstance3D] = []
 var _hand_r: MeshInstance3D
 var _hand_l: MeshInstance3D
 var _t := 0.0
+var _sleeve_mat: StandardMaterial3D
+var _glove_mat: StandardMaterial3D
 
 func _ready() -> void:
 	name = "ViewModel"
@@ -117,6 +119,11 @@ func _ready() -> void:
 	var glove := StandardMaterial3D.new()
 	glove.albedo_color = Color(0.19, 0.19, 0.2)
 	glove.roughness = 0.75
+	_sleeve_mat = sleeve
+	_glove_mat = glove
+	apply_hand_opacity()
+	if not Settings.changed.is_connected(apply_hand_opacity):
+		Settings.changed.connect(apply_hand_opacity)
 	for side in 2:
 		var arr: Array[MeshInstance3D] = _arm_r if side == 0 else _arm_l
 		for i in 2:
@@ -140,6 +147,20 @@ func _ready() -> void:
 		else:
 			_hand_l = hand
 	_set_arm_visible(false, false)
+
+## Arms and gloves are drawn see-through by the "hand_opacity" setting (1 = solid).
+func apply_hand_opacity() -> void:
+	var a := clampf(float(Settings.g("hand_opacity", 0.35)), 0.0, 1.0)
+	for m in [_sleeve_mat, _glove_mat]:
+		if m == null:
+			continue
+		var c: Color = m.albedo_color
+		c.a = a
+		m.albedo_color = c
+		m.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED if a >= 0.99 else BaseMaterial3D.TRANSPARENCY_ALPHA
+
+func hand_alpha() -> float:
+	return _glove_mat.albedo_color.a if _glove_mat else 1.0
 
 func _set_arm_visible(r: bool, l: bool) -> void:
 	for m in _arm_r:

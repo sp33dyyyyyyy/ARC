@@ -207,5 +207,14 @@ func _go() -> void:
 	check("touch controls can be forced off", not Game.hud.touch_ui())
 	Settings.data["touch_ui"] = 0
 
+	# see-through hands
+	var vm: ViewModel = Game.player.viewmodel
+	check("hands are see-through by default (opacity 0.35)", absf(vm.hand_alpha() - 0.35) < 0.01 and vm._glove_mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and vm._sleeve_mat.albedo_color.a < 0.4, str(vm.hand_alpha()))
+	Settings.set_value("hand_opacity", 1.0)
+	check("opacity 1 makes them solid again (no alpha pass)", vm.hand_alpha() > 0.99 and vm._glove_mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED)
+	Settings.set_value("hand_opacity", 0.0)
+	check("opacity 0 hides them completely", vm.hand_alpha() < 0.01 and vm._sleeve_mat.albedo_color.a < 0.01)
+	Settings.set_value("hand_opacity", 0.35)
+
 	print("TEST SUMMARY pc %d checks, %d failed" % [total, fails])
 	get_tree().quit(1 if fails > 0 else 0)

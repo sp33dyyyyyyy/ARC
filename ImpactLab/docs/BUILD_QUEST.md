@@ -1,6 +1,6 @@
 # Impact Lab on Meta Quest 3 (standalone VR)
 
-> **0.8.0.** The APK in `out/quest/` is now the **0.8.0** build (adds spine board and triage drill, stride-matched gait and hit reactions, gun attachments, grenades and large props; attachments are cycled with grip + left stick click): it includes the hip-holster **belt**, all the new guns and melee weapons, two-handed aiming, swing melee, the aim-camera fix, the new walk/run/fall animation and the paralysis system. Belt and gun handling are tested only with simulated hands (`tests/arms.gd`, `tests/vr.gd`).
+> **0.8.1.** The APK in `out/quest/` is now the **0.8.1** build (0.8.0 plus see-through hands) (adds spine board and triage drill, stride-matched gait and hit reactions, gun attachments, grenades and large props; attachments are cycled with grip + left stick click): it includes the hip-holster **belt**, all the new guns and melee weapons, two-handed aiming, swing melee, the aim-camera fix, the new walk/run/fall animation and the paralysis system. Belt and gun handling are tested only with simulated hands (`tests/arms.gd`, `tests/vr.gd`).
 
 > **Status: built, never run on a headset.** The Quest APK was produced and inspected (manifest, native libraries, signature), and the VR logic (controller mapping, locomotion, turning, room-scale walking, menu laser, wrist HUD) is covered by an automated test that drives the game with *simulated* controller input (`tests/vr.gd`). Nobody has put the APK on a Quest 3 yet, so OpenXR start-up, tracking, rendering in the headset, comfort and **frame rate are unverified**. Expect to adjust things on the first real run (see "Known risks").
 
@@ -18,7 +18,7 @@ The repository holds the APK as two parts in `out/quest/` (it is 127.9 MB); join
    ```
 4. Start it from **Library → Unknown Sources** in the headset. (The APK is signed with a debug key, which is fine for sideloading; it cannot be published to the Meta store as is.)
 
-The APK is `com.evan.impactlab.quest`, versionCode 8 / 0.8.0, arm64-v8a only. It installs next to the phone and PC versions without touching them.
+The APK is `com.evan.impactlab.quest`, versionCode 9 / 0.8.1, arm64-v8a only. It installs next to the phone and PC versions without touching them.
 
 ## Controls
 The game starts with every item **holstered**; the belt hangs at your waist (up to 8 holsters, in hotbar order).

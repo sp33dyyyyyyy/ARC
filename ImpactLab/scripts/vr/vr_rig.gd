@@ -106,6 +106,9 @@ func setup(p: PlayerController) -> void:
 		aims[h] = a
 		_visual[h] = _make_controller()
 		c.add_child(_visual[h])
+	apply_hand_opacity()
+	if not Settings.changed.is_connected(apply_hand_opacity):
+		Settings.changed.connect(apply_hand_opacity)
 	_build_laser()
 	_build_vignette()
 	if Vr.simulated:
@@ -493,10 +496,22 @@ func _build_vignette() -> void:
 	_vig.visible = false
 	head.add_child(_vig)
 
+## Materials of the drawn controllers; their opacity follows the "hand_opacity" setting.
+var _ctrl_mats: Array[StandardMaterial3D] = []
+
+func apply_hand_opacity() -> void:
+	var a := clampf(float(Settings.g("hand_opacity", 0.35)), 0.0, 1.0)
+	for m in _ctrl_mats:
+		var c: Color = m.albedo_color
+		c.a = a
+		m.albedo_color = c
+		m.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED if a >= 0.99 else BaseMaterial3D.TRANSPARENCY_ALPHA
+
 ## A simple Touch-style controller made of primitives.
 func _make_controller() -> Node3D:
 	var root := Node3D.new()
 	var mat := StandardMaterial3D.new()
+	_ctrl_mats.append(mat)
 	mat.albedo_color = Color(0.1, 0.1, 0.11)
 	mat.roughness = 0.45
 	var grip := MeshInstance3D.new()
@@ -529,6 +544,7 @@ func _make_controller() -> Node3D:
 	sm.rings = 4
 	top.mesh = sm
 	var tmat := StandardMaterial3D.new()
+	_ctrl_mats.append(tmat)
 	tmat.albedo_color = Color(0.3, 0.3, 0.33)
 	top.material_override = tmat
 	top.position = Vector3(0, 0.02, -0.025)

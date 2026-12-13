@@ -371,5 +371,11 @@ func _go() -> void:
 	await physics(120)
 	check("and back", rig.fade < 0.1, "%.2f" % rig.fade)
 
+	Settings.set_value("hand_opacity", 0.35)
+	check("controller models are see-through too", rig._ctrl_mats.size() >= 2 and rig._ctrl_mats.all(func(m): return absf(m.albedo_color.a - 0.35) < 0.01 and m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA))
+	Settings.set_value("hand_opacity", 1.0)
+	check("and solid again at 1.0", rig._ctrl_mats.all(func(m): return m.albedo_color.a > 0.99))
+	Settings.set_value("hand_opacity", 0.35)
+
 	print("VR TESTS: %d checks, %d failed" % [total, fails])
 	get_tree().quit(1 if fails > 0 else 0)

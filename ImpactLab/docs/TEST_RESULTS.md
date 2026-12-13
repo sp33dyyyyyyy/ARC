@@ -21,11 +21,11 @@ What changed in the tests, honestly:
 ### Not verified
 - How any of it looks or feels in motion on a real GPU. Looked at: low-resolution screenshots of the large props (recognisable), the suppressor and red dot on the pistol, the held grenade and the hotbar icon. Not looked at: the extended magazine (hidden under the grip), the laser beam (only a dot exists; the dot is small at long range and the screenshot did not show it clearly), the explosion flash and smoke, hit reactions in motion, the drill result toast.
 - Blast and fragment numbers, attachment effects and the secondary-injury chance are balance values chosen here, not measurements.
-- **Quest APK 0.8.0** (below) and the **Windows exe and installer** were built but never launched anywhere.
+- **Quest APK 0.8.1** (below) and the **Windows exe and installer** were built but never launched anywhere.
 - Not selected by the user, so not done: drivable vehicles, new maps, level saving, visible limb deformity, foot IK, VR hands.
 
 ## Quest 3 APK 0.8.0
-Gradle release export, inspected with `aapt` / `apksigner`: package `com.evan.impactlab.quest`, versionCode 8 / 0.8.0, arm64-v8a only, native libraries `libgodot_android.so`, `libgodotopenxrvendors.so`, `libopenxr_loader.so`, launcher categories `com.oculus.intent.category.VR` and `org.khronos.openxr.intent.category.IMMERSIVE_HMD`, `com.oculus.supportedDevices`, debug-key signature (`CN=Android Debug`), 127.9 million bytes, SHA-256 of the joined parts `92cd8bf1e25ded10ca93ca0242c2218b7e53868536d3c21f4436c270b1c7f92a`. **Package inspection only: never installed or run on a Quest or any OpenXR runtime.** In VR the attachment key is "hold the left grip, click the left stick" (simulated only).
+Gradle release export, inspected with `aapt` / `apksigner`: package `com.evan.impactlab.quest`, versionCode 9 / 0.8.1, arm64-v8a only, native libraries `libgodot_android.so`, `libgodotopenxrvendors.so`, `libopenxr_loader.so`, launcher categories `com.oculus.intent.category.VR` and `org.khronos.openxr.intent.category.IMMERSIVE_HMD`, `com.oculus.supportedDevices`, debug-key signature (`CN=Android Debug`), 127.9 million bytes, SHA-256 of the joined parts `ab5a7c1927317e28ce2f88decd1727f4e2c83d8e3eb26debd698d692a3b19b5b`. **Package inspection only: never installed or run on a Quest or any OpenXR runtime.** In VR the attachment key is "hold the left grip, click the left stick" (simulated only).
 
 ## Windows exe 0.8.0
 Exported with Godot 4.7.2 from Linux. The files start with the `MZ` header and the NSIS installer built without error; **nothing was run, not even under Wine.**

@@ -305,6 +305,7 @@ func _gameplay() -> void:
 	_slider(p, "Head bob", "head_bob", 0.0, 1.0, 0.05)
 	_slider(p, "Camera shake", "camera_shake", 0.0, 1.0, 0.05)
 	_slider(p, "Weapon sway", "weapon_sway", 0.0, 1.0, 0.05)
+	_slider(p, "Hand opacity (1 = solid, 0 = invisible)", "hand_opacity", 0.0, 1.0, 0.05)
 	p.add_child(UIKit.section("Weapons"))
 	_check(p, "Crosshair", "show_crosshair")
 	_check(p, "Auto-reload when empty", "auto_reload")
