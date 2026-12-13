@@ -14,6 +14,9 @@ const PRESETS := {
 	"head_injury": "Head injury",
 	"healed_leg": "Healed leg fracture (rehabilitation)",
 	"arrest": "Cardiac arrest",
+	"asystole": "Cardiac arrest, flat line (needs CPR and epinephrine)",
+	"tension_pneumo": "Tension pneumothorax",
+	"arm_bleed": "Severe bleeding from the upper arm",
 	"trauma": "Multiple trauma",
 	"partial_forearm": "Partial (hairline) forearm fracture",
 	"spiral_tibia": "Spiral tibial fracture",
@@ -109,6 +112,20 @@ static func apply_preset(p: Patient, id: String) -> void:
 		"arrest":
 			p._start_arrest("cardiac")
 			p.rhythm = "vfib"
+		"asystole":
+			p._start_arrest("brain")
+			p.brain_dead = false
+			p.rhythm = "asystole"
+		"tension_pneumo":
+			p.set_fracture("ribs_l", 2)
+			p.pneumo["l"] = 0.85
+			p.set_bruise("thorax", 0.5)
+			p.pain_spike = 50.0
+			p.log_event("Left chest injury, breathing worsening")
+		"arm_bleed":
+			p.add_wound("arm_r_u", 3, 40.0, "vessel")
+			p.set_bruise("arm_r_u", 0.4)
+			p.log_event("Deep laceration, right upper arm")
 		"trauma":
 			apply_preset(p, "blood_loss")
 			apply_preset(p, "chest_trauma")
@@ -200,6 +217,18 @@ static func spawn(id: String, xf: Transform3D) -> Node3D:
 			var df2 := _prop("defib_cart", xf, Vector3(1.3, 0, 0.0))
 			var mon3 := _prop("patient_monitor", xf, Vector3(-1.2, 0, 0.4))
 			nodes = [p5, df2, mon3]
+		"asystole":
+			var pa := spawn_patient(xf, "lie", "asystole")
+			var bag_pa := _prop("medical_bag", xf, Vector3(1.0, 0, 0.3))
+			nodes = [pa, bag_pa]
+		"tension":
+			var pt := spawn_patient(xf, "lie", "tension_pneumo")
+			var bag_pt := _prop("medical_bag", xf, Vector3(1.0, 0, 0.3))
+			nodes = [pt, bag_pt]
+		"arm_bleed":
+			var pb := spawn_patient(xf, "lie", "arm_bleed")
+			var bag_pb := _prop("medical_bag", xf, Vector3(1.0, 0, 0.3))
+			nodes = [pb, bag_pb]
 		"dislocation":
 			var ch := _prop("waiting_chair", xf, Vector3(0, 0, 0))
 			var p6 := spawn_patient(xf, "sit_chair", "dislocated_shoulder")

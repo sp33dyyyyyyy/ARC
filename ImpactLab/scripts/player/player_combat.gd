@@ -25,9 +25,11 @@ var _fire_glow := 0.0
 var loadouts: Dictionary = {}
 var last_thrown: Grenade = null
 var _laser_dot: MeshInstance3D
+var cpr: CprController
 
 func _init(player: PlayerController) -> void:
 	p = player
+	cpr = CprController.new(player)
 	if p.viewmodel:
 		p.viewmodel.attach_provider = Callable(self, "attachments")
 
@@ -147,6 +149,7 @@ func recent_fire() -> float:
 	return _fire_glow
 
 func update(rd: float) -> void:
+	cpr.update(rd)
 	_update_laser()
 	_cool -= rd
 	_fire_glow = maxf(0.0, _fire_glow - rd * 5.0)
@@ -497,7 +500,8 @@ func use_medical() -> void:
 const MED_SOUND := {"stethoscope": "stethoscope", "bp": "cuff_pump", "xray": "xray_click", "gauze": "cloth", "dressing": "cloth", "bandage": "bandage",
 	"splint": "velcro", "cast": "cloth", "examine": "cloth", "collar": "velcro", "board": "velcro", "oxygen": "spray_hiss", "analgesic": "inject", "iv": "inject", "reduce": "cloth",
 	"oximeter": "monitor_beep", "thermometer": "monitor_beep", "ecg": "monitor_beep", "ultrasound": "xray_click", "torch": "ui_click", "neuro": "cloth",
-	"aed": "defib_charge", "rehab": "cloth"}
+	"aed": "defib_charge", "rehab": "cloth", "cprpump": "cpr_thump", "breath": "spray_hiss", "epi": "inject",
+	"tourniquet": "velcro", "needle": "inject", "blood": "inject"}
 
 ## Medical equipment: the action runs when the use animation finishes, on the region under the crosshair.
 func _use_equipment(def: Dictionary) -> void:
@@ -507,6 +511,12 @@ func _use_equipment(def: Dictionary) -> void:
 		_cool = 0.3
 		return
 	var action := str(def["med"])
+	if action == "cprpump":
+		cpr.click(npc)
+		p.viewmodel.play("use", 0.25)
+		_len = 0.25
+		_cool = 0.12
+		return
 	var region := MedActions.region_at(npc, p.aim_target, p.aim_point)
 	_pending = {"npc": npc, "action": action, "region": region}
 	_len = maxf(0.6, float(def.get("time", 1.5)))

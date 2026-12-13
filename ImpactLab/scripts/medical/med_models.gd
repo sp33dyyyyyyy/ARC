@@ -362,6 +362,26 @@ static func handheld(id: String) -> Node3D:
 			_b(r, Vector3(0.1, 0.16, 0.025), Vector3(0, 0, -0.06), _mat(Color(0.82, 0.9, 0.95), 0.2))
 			_b(r, Vector3(0.1, 0.07, 0.02), Vector3(0, -0.04, -0.06), _mat(Color(0.5, 0.75, 0.9), 0.2))
 			_c(r, 0.003, 0.14, Vector3(0, -0.12, -0.06), white, Vector3(0, 0, 0), 6)
+		"cpr_hands":
+			# two flat palms stacked, as on a chest
+			_b(r, Vector3(0.09, 0.025, 0.11), Vector3(0, 0, -0.05), _mat(Color(0.85, 0.7, 0.58), 0.8))
+			_b(r, Vector3(0.085, 0.025, 0.1), Vector3(0.01, 0.024, -0.06), _mat(Color(0.82, 0.67, 0.55), 0.8))
+		"breath_mask":
+			MeshKit.add(r, MeshKit.sphere(0.06, 14, 8), _mat(Color(0.75, 0.92, 0.98), 0.2), Vector3(0, 0, -0.06), Vector3.ZERO, Vector3(1.1, 0.55, 0.95))
+			_c(r, 0.014, 0.04, Vector3(0, 0.03, -0.06), _mat(Color(0.15, 0.55, 0.9), 0.5), Vector3.ZERO, 10)
+		"epinephrine":
+			_c(r, 0.013, 0.09, Vector3(0, 0, -0.04), _mat(Color(0.95, 0.85, 0.2), 0.3), Vector3(90, 0, 0), 14)
+			_c(r, 0.0085, 0.04, Vector3(0, 0, -0.105), _mat(Color(0.2, 0.2, 0.22), 0.4), Vector3(90, 0, 0), 10)
+			_c(r, 0.0008, 0.03, Vector3(0, 0, -0.14), steel, Vector3(90, 0, 0), 6)
+		"tourniquet":
+			MeshKit.add(r, MeshKit.torus(0.045, 0.06, 18), _mat(Color(0.1, 0.1, 0.12), 0.8), Vector3(0, 0, -0.05), Vector3(90, 0, 0))
+			_c(r, 0.006, 0.12, Vector3(0, 0.0, -0.05), _mat(Color(0.9, 0.5, 0.1), 0.5), Vector3(0, 0, 90), 8)
+		"needle_kit":
+			_b(r, Vector3(0.06, 0.04, 0.13), Vector3(0, 0, -0.04), _mat(Color(0.8, 0.82, 0.86), 0.3))
+			_c(r, 0.004, 0.09, Vector3(0, 0, -0.14), steel, Vector3(90, 0, 0), 6)
+		"blood_bag":
+			_b(r, Vector3(0.09, 0.14, 0.03), Vector3(0, 0, -0.06), _mat(Color(0.55, 0.04, 0.06), 0.15))
+			_c(r, 0.004, 0.1, Vector3(0, -0.12, -0.06), white, Vector3.ZERO, 6)
 		"analgesic":
 			_c(r, 0.011, 0.075, Vector3(0, 0, -0.03), _mat(Color(0.88, 0.9, 0.95), 0.2), Vector3(90, 0, 0), 14)
 			_c(r, 0.0094, 0.05, Vector3(0, 0, -0.03), Mats.liquid(Color(0.9, 0.75, 0.25)), Vector3(90, 0, 0), 12)

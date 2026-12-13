@@ -610,6 +610,13 @@ func _generate(name: String) -> Array:
 				_noise(b, 0.0, 0.3, 0.8, 14.0, 0.5, 0.3)
 				_tone(b, 0.0, [700.0], [20.0], [0.3], -0.5)
 				return _norm(b, 0.45))
+		"cpr_thump":
+			return _variants(3, func(i):
+				var b := _buf(0.22)
+				_tone(b, 0.0, [62.0 + i * 6.0, 120.0], [18.0, 26.0], [1.0, 0.4])
+				_noise(b, 0.0, 0.05, 0.7, 60.0, 0.8, 0.4)
+				_noise(b, 0.0, 0.2, 0.15, 14.0, 0.5, 0.1)
+				return _norm(b, 0.6))
 		"ui_click":
 			return _variants(1, func(_i):
 				var b := _buf(0.06)

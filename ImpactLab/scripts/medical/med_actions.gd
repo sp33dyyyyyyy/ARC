@@ -34,6 +34,12 @@ const EQUIPMENT := {
 	"analgesic": {"name": "Analgesic injection", "category": "supplies", "kind": "medical", "med": "analgesic", "time": 1.2, "desc": "Fictional painkiller. Reduces pain and eases reductions."},
 	"aed": {"name": "Defibrillator", "category": "supplies", "kind": "medical", "med": "aed", "time": 2.4, "desc": "Analyses the rhythm and shocks ventricular fibrillation."},
 	"splint_kit": {"name": "Reduction & traction kit", "category": "supplies", "kind": "medical", "med": "reduce", "time": 2.6, "desc": "Aligns a displaced fracture or relocates a dislocated joint."},
+	"cpr_hands": {"name": "Chest compressions", "category": "supplies", "kind": "medical", "med": "cprpump", "time": 0.25, "desc": "Hands on the chest. Each click is one compression: keep 100 to 120 a minute. In VR just pump with your hands above the chest."},
+	"breath_mask": {"name": "Pocket mask", "category": "supplies", "kind": "medical", "med": "breath", "time": 1.6, "desc": "One rescue breath. Give 2 after every 30 compressions."},
+	"epinephrine": {"name": "Epinephrine", "category": "supplies", "kind": "medical", "med": "epi", "time": 1.4, "desc": "Fictional adrenaline injection. Helps restart a stopped heart when given with good compressions."},
+	"tourniquet": {"name": "Tourniquet", "category": "supplies", "kind": "medical", "med": "tourniquet", "time": 2.0, "desc": "Stops bleeding from an arm or leg. Tap again to take it off. Leave it on too long and the limb is damaged."},
+	"needle_kit": {"name": "Needle decompression kit", "category": "supplies", "kind": "medical", "med": "needle", "time": 2.2, "desc": "Relieves a tension pneumothorax (collapsed lung under pressure). Hurts, and does harm if not needed."},
+	"blood_bag": {"name": "Blood bag", "category": "supplies", "kind": "medical", "med": "blood", "time": 2.6, "desc": "Whole blood transfusion, 500 ml. Replaces lost volume better than fluids."},
 	"rehab_band": {"name": "Resistance band", "category": "rehab", "kind": "medical", "med": "rehab", "time": 3.0, "desc": "Guided rehab exercise for a limb. Needs a healed fracture."},
 }
 
@@ -78,6 +84,12 @@ static func perform(action: String, p: Patient, region: String, opts: Dictionary
 		"analgesic": res = _wrap(p.give_analgesic(0.6), "Analgesic")
 		"sedation": res = _wrap(p.give_sedation(0.7), "Sedation")
 		"aed": res = aed(p)
+		"cprpump": res = cprpump(p, float(opts.get("depth", 5.3)), float(opts.get("now", Time.get_ticks_msec() / 1000.0)))
+		"breath": res = breath(p)
+		"epi": res = epinephrine(p)
+		"tourniquet": res = tourniquet_toggle(p, region)
+		"needle": res = needle(p)
+		"blood": res = blood(p)
 		"cpr": res = cpr(p, float(opts.get("dt", 2.0)))
 		"reduce": res = reduce(p, region)
 		"surgery": res = _wrap(p.surgery(region), "Surgery")
@@ -367,6 +379,56 @@ static func cpr(p: Patient, dt: float) -> Dictionary:
 		return _fail("The patient has a pulse. CPR is not needed.", "CPR")
 	p.cpr(dt)
 	return {"ok": true, "title": "CPR", "msg": "Chest compressions given.", "lines": ["Chest compressions given. Keep going and prepare the defibrillator."], "log": false}
+
+## One chest compression. Quality comes from the rate and depth of the last few, so
+## this returns the running figures and a verdict the player can act on.
+static func cprpump(p: Patient, depth_cm: float, now: float) -> Dictionary:
+	if not p.arrest and p.consciousness > 30.0:
+		return _fail("The patient is responsive: compressions are not needed.", "CPR")
+	var r := p.compress(depth_cm, now)
+	if not bool(r.get("ok", false)):
+		return _fail(str(r.get("msg", "Too shallow.")), "CPR")
+	var rate := float(r["rate"])
+	var d := float(r["depth"])
+	var tips: Array = []
+	if rate > 0.0 and rate < Patient.GOOD_RATE.x:
+		tips.append("faster")
+	elif rate > Patient.GOOD_RATE.y:
+		tips.append("slower")
+	if d < Patient.GOOD_DEPTH.x:
+		tips.append("push harder")
+	elif d > Patient.GOOD_DEPTH.y + 1.0:
+		tips.append("less force")
+	var lines: Array = ["%d/min, %.1f cm deep, quality %d%%" % [int(rate), d, int(float(r["quality"]) * 100.0)]]
+	if tips.size() > 0:
+		lines.append("Try: " + ", ".join(tips))
+	var out := _ok("CPR", lines, {"log": false, "rate": rate, "depth": d, "quality": float(r["quality"]), "count": p.comp_count})
+	if p.comp_since_breath >= 30:
+		out["lines"].append("30 compressions: give 2 rescue breaths.")
+	return out
+
+static func breath(p: Patient) -> Dictionary:
+	var r := p.rescue_breath()
+	if not bool(r.get("ok", false)):
+		return _fail(str(r.get("msg", "")), "Rescue breath")
+	return _ok("Rescue breath", ["Breath given. Oxygen saturation rising."], {"log": false})
+
+static func epinephrine(p: Patient) -> Dictionary:
+	var r := p.give_epinephrine()
+	return _wrap(r, "Epinephrine")
+
+static func tourniquet_toggle(p: Patient, region: String) -> Dictionary:
+	if not (region in Patient.LIMB_REGIONS):
+		return _fail("A tourniquet only goes on an arm or a leg: aim at the limb.", "Tourniquet")
+	if p.tourniquet.has(region):
+		return _wrap(p.remove_tourniquet(region), "Tourniquet")
+	return _wrap(p.apply_tourniquet(region), "Tourniquet")
+
+static func needle(p: Patient) -> Dictionary:
+	return _wrap(p.needle_decompress(), "Needle decompression")
+
+static func blood(p: Patient) -> Dictionary:
+	return _wrap(p.transfuse(500.0), "Blood transfusion")
 
 static func reduce(p: Patient, region: String) -> Dictionary:
 	for jn in AnatomyDB.JOINTS:

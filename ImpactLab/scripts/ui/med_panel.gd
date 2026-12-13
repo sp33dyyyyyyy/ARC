@@ -393,7 +393,8 @@ func _treat_page(p: VBoxContainer) -> void:
 	var g := _grid(p)
 	for a in [["Gauze", "gauze"], ["Dressing", "dressing"], ["Bandage", "bandage"], ["Splint", "splint"], ["Cast", "cast"], ["Reduce / align", "reduce"],
 			["Cervical collar", "collar"], ["Spine board", "board"], ["Oxygen on/off", "oxygen"], ["IV fluids", "iv"], ["Analgesic", "analgesic"], ["Sedation", "sedation"],
-			["Defibrillator", "aed"], ["CPR (2 s)", "cpr"], ["Surgery", "surgery"], ["Rehab session", "rehab"]]:
+			["Defibrillator", "aed"], ["CPR (2 s)", "cpr"], ["Surgery", "surgery"], ["Rehab session", "rehab"],
+			["Rescue breath", "breath"], ["Epinephrine", "epi"], ["Tourniquet on/off", "tourniquet"], ["Needle decompression", "needle"], ["Blood transfusion", "blood"]]:
 		g.add_child(UIKit.button(a[0], func(): _act(a[1])))
 	var g2 := _grid(p)
 	g2.add_child(UIKit.button("Remove splint", func():
@@ -819,6 +820,15 @@ func _extra_findings(box: Control) -> void:
 		box.add_child(UIKit.label("Oxygen mask: %d L/min" % int(p.oxygen_flow), 14, Color(0.6, 0.85, 1.0)))
 	if p.iv_active:
 		box.add_child(UIKit.label("IV drip running", 14, Color(0.6, 0.85, 1.0)))
+	for r in p.tourniquet:
+		var mins := float(p.tourniquet[r]) / 60.0
+		box.add_child(UIKit.label("Tourniquet on %s for %d min" % [MedActions.region_label(str(r)), int(mins)], 14, Color(1.0, 0.7, 0.3) if mins > 60.0 else Color(0.6, 0.85, 1.0)))
+	if p.arrest and p.comp_count > 0:
+		box.add_child(UIKit.label("CPR: %d compressions, %d breaths, quality %d%%" % [p.comp_count, p.breath_count, int(p.cpr_quality * 100.0)], 14, Color(0.6, 0.85, 1.0)))
+	if p.epi_t > 0.0:
+		box.add_child(UIKit.label("Epinephrine active (%d s left)" % int(p.epi_t), 14, Color(0.6, 0.85, 1.0)))
+	if p.transfusing > 1.0:
+		box.add_child(UIKit.label("Blood transfusing (%d ml to go)" % int(p.transfusing), 14, Color(0.6, 0.85, 1.0)))
 	_fracture_cards(box)
 
 ## Fracture classification: type, location, displacement, fixation and healing stage per fractured bone.
