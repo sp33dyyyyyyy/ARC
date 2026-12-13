@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.8.0 — Medical depth, character animation, attachments, grenades and large props
+
+Saves still load. The three areas below were the user's picks (3 medical depth, 4 characters and animation, 5 items and world). A Quest 3 APK and the Windows exe/installer were rebuilt from this source; **neither was ever run on real hardware.**
+
+### Medical and anatomy
+- **Spinal presets and scenario:** `paraplegia`, `tetraplegia`, `lumbar_cord` patient presets and a "Spinal injury ward" scenario (bed, patient, bag, monitor, wheelchair).
+- **Spine board and secondary injury:** new *Spine board* supply (orange board with two straps, drawn on the patient). An unheld broken vertebra is "unstable": **moving the patient** (carrying, walking, dragging) can damage the cord that is still intact (`Patient.spine_stress`); a board holds every level, a cervical collar holds the neck only. The chance per second is a game value (roughly `speed x dt x 1.2%` per unheld broken vertebra), not a medical statistic. The chart says "Unstable spine: moving the patient may injure the cord" or "On a spine board". Boarded patients cannot stand. Saved and loaded.
+- **Triage drill:** a scenario item that lays out four casualties (blood loss, chest trauma, head injury, forearm fracture), a bag and a trolley and starts a timer (`Drill`, default 300 s, `drill_seconds` setting). When time is up, or when you stop it, casualties are scored by triage category (Uninjured 100, Minor 90, Delayed 60, Immediate 25, Expectant/dead 0) and the result is shown. Starting a second drill ends the first.
+- **Bug fixed along the way:** scenario patients that had a `start_preset` or `start_pose` but were not "mannequin" kind were **spawned uninjured and standing** (only mannequins applied them). They now get their injuries and pose. This changes how some older scenarios look when spawned.
+
+### Characters and animation
+- **Stride-matched gait:** the stride length and leg swing now come from the speed (`NpcRig.amp_for_speed` / `cycle_length`) so a planted foot slides far less. Measured on frozen poses at five speeds (0.8 to 4.3 m/s), the slide per step dropped from 0.27-0.80 m to **0.07-0.17 m**. It is **not zero**: there are still no foot bones or IK, and at about 6 m/s the old and new strides are equally off (amplitude clamp).
+- **Hit reactions:** a bullet or blow now moves the body before any ragdoll: the head snaps, an arm is pulled across the chest, a leg lifts and buckles, a trunk hit doubles the person over and throws the arms out. Strength follows the damage; it decays in about half a second.
+- Not done: foot bones, IK, stair matching, body-shape or face variety, new NPC behaviours (fleeing smarter, calling for help).
+
+### Items and world
+- **Gun attachments**, cycled with **T** (rebindable; in VR: hold the left grip and click the left stick): suppressor, extended magazine, laser sight, red dot. Each gun accepts only some (a revolver takes no suppressor or extended mag; a shotgun no suppressor; the sniper no red dot). The loadout is kept per gun for the session (not saved to disk). Effects are **game values, not ballistics**: suppressor = a separate muffled sound, a small muzzle flash, damage x0.92, and NPCs hear it only at 27 % of the normal range; extended magazine = +50 % rounds (15 -> 23 for the pistol) and a 12 % slower reload; laser = a red dot on what you aim at and 22 % less hip-fire spread; red dot = 30 % less aimed spread. Models are drawn on the gun; the extended-magazine and laser parts are placed by approximation and were only looked at in one low-resolution screenshot.
+- **Frag grenade** (3 s fuse) and **smoke grenade** (1.4 s fuse, about 22 s of smoke), thrown with the attack button. The frag blast is a **pressure wave plus 160 fragments** cast from the centre: bodies, props, glass and the player are hurt by line of sight, so a wall really stops it. The wave pushes props (heavy ones barely move) and ragdolls NPCs; fragments cause bullet-type wounds; NPCs within 70 m are frightened. The smoke is cosmetic: it does **not** block NPC sight or aim.
+- **Seven large props with procedural models:** car wreck (900 kg), dumpster, shipping container (2.2 t), vending machine, park bench, generator, shopping cart. The car is a prop, **not drivable**.
+- New sounds: suppressed shot, explosion, grenade pin, smoke hiss. New hotbar icons and hand poses for both grenades.
+
+### Not done
+Drivable vehicles, new maps or areas, level saving, visible limb deformity in ragdolls, foot IK, headset verification, VR hand or physics grabbing work (the user did not select those).
+
+### Tests
+New `tests/care.gd` (31 checks) and `tests/gear.gd` (55 checks); `tests/gait.gd` grew to 49. `items` now excludes the large props (they are covered by `gear`). All 21 suites pass; see `docs/TEST_RESULTS.md`.
+
 ## 0.7.0 (Quest 3 APK) — back to VR
 
 The PC build could not be got running on the user's side, so the Quest 3 APK is rebuilt from the 0.7.0 source (`out/quest/`, two parts, SHA-256 in `out/quest/README.txt`). Package `com.evan.impactlab.quest`, versionCode 7, arm64-v8a, release export signed with a debug key. It contains the belt, new guns and melee, gait and paralysis work below. **Never run on a headset.** The Windows files from earlier in 0.7.0 are unchanged.

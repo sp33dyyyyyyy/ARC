@@ -2,7 +2,7 @@
 
 An offline 3D physics, anatomy and medical sandbox set in **Concrete Works**, a large brutalist concrete complex. Spawn NPCs, test dummies, weapons, medical items, physics props and building blocks, then experiment with ragdolls, gravity, slow motion and injuries.
 
-- Version **0.7.0**, engine Godot 4.7.2, Mobile renderer (Vulkan), Jolt physics. **Windows 10/11 64-bit is the main target** (installer or portable zip). The project still contains the Quest 3 VR layer (now with a virtual belt, see below) and a phone preset, but **no new Quest or phone APK was built for 0.6.0**; the Quest APK in `out/quest/` is the 0.5.0 build.
+- Version **0.8.0**, engine Godot 4.7.2, Mobile renderer (Vulkan), Jolt physics. **Windows 10/11 64-bit is the main target** (installer or portable zip). The project still contains the Quest 3 VR layer (now with a virtual belt, see below) and a phone preset, but **no new Quest or phone APK was built for 0.6.0**; the Quest APK in `out/quest/` is the 0.5.0 build.
 - Build instructions: `docs/BUILD_WINDOWS.md` (PC), `docs/BUILD_QUEST.md`, `docs/BUILD_ANDROID.md`. Change history: `CHANGELOG.md`. What was tested (and what was not): `docs/TEST_RESULTS.md`. Third-party assets: `ASSET_LICENCES.md`.
 
 ## Quest 3 (standalone VR) — 0.5.0
@@ -14,7 +14,13 @@ An offline 3D physics, anatomy and medical sandbox set in **Concrete Works**, a 
 - Your ray (shots, grab, interact, tools, placement) comes from the controller. You can walk around the real room (walls stop you). Menus float on a panel in front of you, operated with a laser; the HUD is a small panel above the left controller and pops out for medical readings.
 - Comfort options (Settings → VR): snap / smooth turn, vignette, walk direction, foveation, refresh rate. First start applies the **Quest** graphics preset (no real-time shadows, 2 lights, MSAA 2×, reduced character / ragdoll / debris limits). These values are estimates, not measurements.
 
-> **Latest:** a **Meta Quest 3 APK of 0.7.0** is in `out/quest/` (join the two parts, see `out/quest/README.txt` and `docs/BUILD_QUEST.md`). It has never been run on a headset.
+> **Latest:** a **Meta Quest 3 APK of 0.8.0** is in `out/quest/` (join the two parts, see `out/quest/README.txt` and `docs/BUILD_QUEST.md`). It has never been run on a headset.
+
+## New in 0.8.0: medical depth, hit reactions, attachments, grenades, large props
+- **Medical:** spinal-injury presets and ward, a **spine board** (moving a patient with an unprotected broken vertebra can damage the cord), and a timed **triage drill** with scoring.
+- **Characters:** the walk/run stride follows speed (foot slide cut to roughly 0.07-0.17 m per step from 0.3-0.8 m), and hits make the body flinch before it ragdolls.
+- **Items:** press **T** to cycle gun attachments (suppressor, extended magazine, laser, red dot). **Frag and smoke grenades** (blast and fragments are stopped by cover). Seven big props: car wreck, dumpster, shipping container, vending machine, park bench, generator, shopping cart.
+- Details, numbers and what was *not* done: `CHANGELOG.md`. All tests ran headless on Linux; nothing was run on a headset or a Windows PC.
 
 ## New in 0.7.0: walking, running, falling, paralysis
 - **Gait:** walking and running now use joint curves (hip, knee, pelvis rotation, counter-swinging arms, forward lean when running, hips bobbing); the knee never bends backwards. No foot bones or IK, so feet can slide a little.
