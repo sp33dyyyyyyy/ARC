@@ -27,11 +27,13 @@ var last_thrown: Grenade = null
 var _laser_dot: MeshInstance3D
 var cpr: CprController
 var touch: TouchExam
+var treat: HandTreat
 
 func _init(player: PlayerController) -> void:
 	p = player
 	cpr = CprController.new(player)
 	touch = TouchExam.new(player)
+	treat = HandTreat.new(player)
 	if p.viewmodel:
 		p.viewmodel.attach_provider = Callable(self, "attachments")
 
@@ -153,6 +155,7 @@ func recent_fire() -> float:
 func update(rd: float) -> void:
 	cpr.update(rd)
 	touch.update(rd)
+	treat.update(rd)
 	_update_laser()
 	_cool -= rd
 	_fire_glow = maxf(0.0, _fire_glow - rd * 5.0)
@@ -526,7 +529,7 @@ func _use_equipment(def: Dictionary) -> void:
 		_cool = 0.12
 		return
 	var region := MedActions.region_at(npc, p.aim_target, p.aim_point)
-	_pending = {"npc": npc, "action": action, "region": region}
+	_pending = {"npc": npc, "action": action, "region": region, "point": p.aim_point}
 	_len = maxf(0.6, float(def.get("time", 1.5)))
 	_cool = _len + 0.1
 	state = "use"
@@ -543,7 +546,13 @@ func _finish_equipment() -> void:
 	if p.global_position.distance_to((npc as Node3D).global_position) > 4.0:
 		Game.say("Patient moved away")
 		return
-	var res := MedActions.perform(str(d["action"]), (npc as Npc).health.patient, str(d["region"]), {"dt": 3.0, "need_pads": true})
+	var opts := {"dt": 3.0, "need_pads": true}
+	if str(d["action"]) == "needle" and d.has("point"):
+		var sa := ChestSite.assess(npc as Npc, d["point"] as Vector3)
+		if bool(sa["ok"]):
+			opts["site"] = sa["site"]
+			opts["side"] = sa["side"]
+	var res := MedActions.perform(str(d["action"]), (npc as Npc).health.patient, str(d["region"]), opts)
 	(npc as Npc).after_med_action(res)
 	Game.show_reading(res)
 	if bool(res.get("open_xray", false)) and Game.med_ui and Game.med_ui.has_method("open_patient"):

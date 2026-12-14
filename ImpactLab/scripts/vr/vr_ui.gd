@@ -20,6 +20,7 @@ var menu_quad: MeshInstance3D
 var hud_quad: MeshInstance3D
 var toast_label: Label3D
 var prompt_label: Label3D
+var perf_label: Label3D
 var rig: VrRig
 var hud_alpha := 0.0
 var popped := false
@@ -54,6 +55,10 @@ func build(r: VrRig) -> void:
 	add_child(toast_label)
 	prompt_label = _label(54, 0.0009)
 	add_child(prompt_label)
+	perf_label = _label(40, 0.0007)
+	perf_label.name = "PerfReadout"
+	perf_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	add_child(perf_label)
 	Game.toast.connect(_on_toast)
 	Game.ui_state_changed.connect(_on_ui_state)
 	_mount_hud(Settings.g("vr_lefty", false))
@@ -273,6 +278,13 @@ func _update_texts(rd: float, ui_mode: bool) -> void:
 		toast_label.global_position = toast_label.global_position.lerp(tp, clampf(rd * 8.0, 0.0, 1.0)) if toast_label.global_position.distance_to(tp) < 1.0 else tp
 		toast_label.modulate.a = clampf(_toast_t, 0.0, 1.0)
 		toast_label.outline_modulate.a = 0.85 * clampf(_toast_t, 0.0, 1.0)
+	# performance readout (Settings > Developer performance overlay): top-left of the view, off in menus
+	var ov: PerfOverlay = Game.main.overlay if Game.main != null else null
+	perf_label.visible = ov != null and bool(Settings.g("perf_overlay", false)) and not ui_mode
+	if perf_label.visible:
+		perf_label.text = ov.short_text()
+		var right := f.cross(Vector3.UP).normalized()
+		perf_label.global_position = head + f * 1.3 + right * -0.42 + Vector3(0, 0.30, 0)
 	# interact prompt floats above whatever the dominant hand points at
 	var p := rig.player
 	var txt := ""

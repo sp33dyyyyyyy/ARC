@@ -1003,15 +1003,28 @@ var _ischemic: Dictionary = {}
 var _real_dt := 0.0
 
 ## --- needle decompression: relieves a tension pneumothorax (a collapsed lung under pressure).
-func needle_decompress() -> Dictionary:
-	var side := "l" if float(pneumo["l"]) >= float(pneumo["r"]) else "r"
-	var v := float(pneumo[side])
+## `site` is where the needle went: "" (old callers: assumed right), "2ics" / "5ics" (a valid
+## intercostal space) or "miss" (a rib or the wrong place). `side` is the patient's side it went in
+## on ("" = the more affected side). A needle into a healthy chest can puncture the lung.
+func needle_decompress(site: String = "", side: String = "") -> Dictionary:
+	if site == "miss":
+		pain_spike = minf(100.0, pain_spike + 14.0)
+		return {"ok": false, "msg": "The needle hit a rib. Go in just above the third rib, below the collarbone in line with the nipple (or the side of the chest, level with the nipple)."}
+	var sd := side
+	if sd == "":
+		sd = "l" if float(pneumo["l"]) >= float(pneumo["r"]) else "r"
+	var v := float(pneumo[sd])
+	var nm := "left" if sd == "l" else "right"
 	if v < 0.5:
 		pain_spike = minf(100.0, pain_spike + 8.0)
-		return {"ok": false, "msg": "No tension pneumothorax found. The needle went in for nothing."}
-	pneumo[side] = minf(v, 0.25)
-	_treat_log("Needle decompression (%s chest)" % ("left" if side == "l" else "right"))
-	return {"ok": true, "msg": "Air hisses out. The %s chest eases." % ("left" if side == "l" else "right")}
+		if site != "" and rng.randf() < 0.35:
+			pneumo[sd] = maxf(v, 0.35)
+			_treat_log("Needle into a healthy %s chest: lung punctured" % nm)
+			return {"ok": false, "msg": "No tension on the %s. The needle went in for nothing and nicked the lung." % nm}
+		return {"ok": false, "msg": "No tension pneumothorax on the %s. The needle went in for nothing." % nm}
+	pneumo[sd] = minf(v, 0.25)
+	_treat_log("Needle decompression (%s chest)" % nm)
+	return {"ok": true, "msg": "Air hisses out. The %s chest eases." % nm}
 
 ## --- donor blood: 500 ml over about two minutes, all of it kept (IV fluid keeps 65 %).
 func transfuse(ml: float = 500.0) -> Dictionary:

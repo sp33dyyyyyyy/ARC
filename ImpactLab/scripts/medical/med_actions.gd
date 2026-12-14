@@ -94,7 +94,7 @@ static func perform(action: String, p: Patient, region: String, opts: Dictionary
 		"breath": res = breath(p)
 		"epi": res = epinephrine(p)
 		"tourniquet": res = tourniquet_toggle(p, region)
-		"needle": res = needle(p, region)
+		"needle": res = needle(p, region, str(opts.get("site", "")), str(opts.get("side", "")))
 		"blood": res = blood(p)
 		"cpr": res = cpr(p, float(opts.get("dt", 2.0)))
 		"reduce": res = reduce(p, region)
@@ -455,10 +455,10 @@ static func tourniquet_toggle(p: Patient, region: String) -> Dictionary:
 		return _wrap(p.remove_tourniquet(region), "Tourniquet")
 	return _wrap(p.apply_tourniquet(region), "Tourniquet")
 
-static func needle(p: Patient, region: String = "thorax") -> Dictionary:
+static func needle(p: Patient, region: String = "thorax", site: String = "", side: String = "") -> Dictionary:
 	if region != "thorax":
 		return _fail("The needle goes in the chest, between the ribs: aim at the thorax.", "Needle decompression")
-	return _wrap(p.needle_decompress(), "Needle decompression")
+	return _wrap(p.needle_decompress(site, side), "Needle decompression")
 
 static func blood(p: Patient) -> Dictionary:
 	return _wrap(p.transfuse(500.0), "Blood transfusion")

@@ -5,7 +5,7 @@ extends CharacterBody3D
 ## Behaviour settings: passive (flees), neutral (wanders, flees when threatened),
 ## hostile (attacks the player), dummy (ragdoll only).
 
-enum S { IDLE, WANDER, FLEE, COWER, SURRENDER, ATTACK, HELP, STAGGER, RAGDOLL, GETUP, CRAWL, DEAD, POSED, REST, SEEK, ASSIST }
+enum S { IDLE, WANDER, FLEE, COWER, SURRENDER, ATTACK, HELP, STAGGER, RAGDOLL, GETUP, CRAWL, DEAD, POSED, REST, SEEK, ASSIST, DRAG }
 
 const NAMES := ["Alex", "Sam", "Jordan", "Casey", "Riley", "Morgan", "Jamie", "Taylor", "Chris", "Robin", "Drew", "Avery", "Quinn", "Reese", "Dana", "Lee"]
 const LINES := {
@@ -60,6 +60,14 @@ var fear := 0.0
 var anger := 0.0
 var threat_pos := Vector3.ZERO
 var has_threat := false
+var drag_target: Npc = null          # the casualty this person is pulling out of the line of fire
+var drag_goal := Vector3.INF
+var drag_by: Npc = null              # on the casualty: who is pulling them
+var _drag_phase := 0                 # 0 walking to the casualty, 1 pulling
+var _drag_dir := Vector3.FORWARD
+var _drag_last := Vector3.ZERO
+var _drag_stuck := 0.0
+var _drag_end := Vector3.ZERO
 var cover_pos := Vector3.INF         # a spot out of the threat's line of sight that a fleeing NPC runs to
 var _cover_cd := 0.0
 
@@ -103,6 +111,9 @@ var _land_depth := 0.0
 var _air_t := 0.0             # seconds spent off the ground
 const LAND_TIME := 0.42
 var _stuck_t := 0.0
+var _blk_t := 0.0                   # seconds spent pushing against something (detour trigger)
+var _detour_t := 0.0                # seconds left sidestepping around what blocked the way
+var _detour_sign := 1.0
 var _last_pos := Vector3.ZERO
 var _treated_t := 0.0
 var _step_side := 1.0
@@ -436,6 +447,10 @@ func _pick_state(player_dist: float) -> void:
 		if fear > 30.0 and randf() < 0.05 and health.is_conscious():
 			say("help")
 		return
+	if state == S.DRAG:
+		if (fear > 60.0 and not medic) or not is_instance_valid(drag_target) or drag_target.health.dead:
+			_end_drag(false)
+		return
 	if state == S.HELP:
 		if (fear > (55.0 if _cpr_n > 0 else 35.0)) or not is_instance_valid(help_target):
 			help_target = null
@@ -483,6 +498,8 @@ func _pick_state(player_dist: float) -> void:
 		say("help")
 
 func _consider_helping(other: Npc, dist: float) -> void:
+	if state == S.DRAG:
+		return
 	if medic:
 		_medic_consider(other, dist)
 		return
@@ -501,6 +518,8 @@ func _consider_helping(other: Npc, dist: float) -> void:
 		return
 	if _helped.has(other.get_instance_id()) or dist > 9.0:
 		return
+	if _consider_drag(other, dist):
+		return
 	help_target = other
 	_set_state(S.HELP)
 	say("helping", true)
@@ -508,6 +527,10 @@ func _consider_helping(other: Npc, dist: float) -> void:
 ## Paramedics go to the worst casualty first: an arrest, then the unconscious, then the bleeding.
 func _medic_consider(other: Npc, dist: float) -> void:
 	if state == S.HELP and is_instance_valid(help_target):
+		# someone lying in the open under fire comes before a casualty who is already safe (never before CPR)
+		if has_threat and not help_target.health.patient.arrest and help_target != other and not _exposed_to_threat(help_target.global_position) \
+				and not _helped.has(other.get_instance_id()) and _consider_drag(other, dist):
+			return
 		if help_target.health.patient.arrest or not other.health.patient.arrest:
 			return
 	if _helped.has(other.get_instance_id()) or not health.is_conscious() or (other.health.dead and not other.health.can_revive()):
@@ -517,9 +540,87 @@ func _medic_consider(other: Npc, dist: float) -> void:
 	var pat := other.health.patient
 	if pat.wounds.is_empty() and not pat.arrest and other.health.is_conscious():
 		return
+	if _consider_drag(other, dist):
+		return
 	help_target = other
 	_set_state(S.HELP)
 	say("helping", true)
+
+## Someone who can act and a casualty who cannot move, lying where the shooter can see them:
+## pull the casualty to the nearest spot out of sight, then treat them there.
+func _consider_drag(other: Npc, dist: float) -> bool:
+	if kind in ["hostile", "mannequin", "dummy"] or not health.is_conscious() or not health.can_stand() or not has_threat:
+		return false
+	if other.kind in ["mannequin", "dummy"] or other.health.dead or other.drag_by != null or other.mounted_on != null or dist > 14.0:
+		return false
+	if other.health.is_conscious() and other.health.can_stand():
+		return false
+	if other.health.patient.arrest or other.state == S.DEAD:
+		return false                       # CPR first; a body is not worth the risk
+	var op := other.global_position
+	if other.ragdoll_root != null:
+		op = other.body_position() - Vector3(0, 0.3, 0)       # a ragdoll's node stays where it started; the body is where it landed
+	if op.distance_to(threat_pos) > 70.0 or not _exposed_to_threat(op):
+		return false
+	var spot := find_cover(op, [3.0, 6.0, 9.0, 12.0])
+	if spot == Vector3.INF:
+		return false
+	drag_target = other
+	drag_goal = spot
+	_drag_phase = 0
+	_set_state(S.DRAG)
+	say("helping", true)
+	return true
+
+func _begin_pull() -> void:
+	var t := drag_target
+	if t.ragdoll_root != null:
+		t.settle_from_ragdoll()
+	t.set_pose("lie")
+	t._set_state(S.POSED)
+	t.drag_by = self
+	t.collision_mask = t.collision_mask & ~Layers.NPC
+	_drag_phase = 1
+	var along := drag_goal - t.global_position
+	along.y = 0.0
+	_drag_end = drag_goal + (along.normalized() if along.length() > 0.1 else Vector3.ZERO) * 0.9    # the puller ends a step beyond, the casualty on the goal
+	_drag_last = global_position
+	_drag_stuck = 0.0
+	state_t = 0.0
+
+func _release_drag() -> void:
+	if is_instance_valid(drag_target):
+		if drag_target.drag_by == self:
+			drag_target.drag_by = null
+		drag_target.collision_mask = Layers.CHAR_WORLD | Layers.PROP | Layers.NPC | Layers.PLAYER
+
+func _end_drag(arrived: bool) -> void:
+	var t := drag_target
+	_release_drag()
+	drag_target = null
+	drag_goal = Vector3.INF
+	if arrived and is_instance_valid(t) and health.is_conscious():
+		help_target = t
+		_set_state(S.HELP)
+	else:
+		_set_state(S.IDLE)
+
+## Casualty side: follow the person pulling, head toward them, lying face up behind them.
+func _drag_follow(delta: float) -> void:
+	var h := drag_by
+	if not is_instance_valid(h) or h.state != S.DRAG or h.drag_target != self:
+		drag_by = null
+		collision_mask = Layers.CHAR_WORLD | Layers.PROP | Layers.NPC | Layers.PLAYER
+		return
+	var d := h._drag_dir
+	var to := (h.global_position - d * 0.85) - global_position
+	to.y = 0.0
+	velocity.x = clampf(to.x * 9.0, -3.0, 3.0)
+	velocity.z = clampf(to.z * 9.0, -3.0, 3.0)
+	if not is_on_floor():
+		velocity.y -= Game.gravity * delta
+	move_and_slide()
+	rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), clampf(delta * 6.0, 0.0, 1.0))
 
 func help_owner() -> Npc:
 	for o in Game.npcs_root.get_children():
@@ -551,8 +652,8 @@ func _line_of_sight(target: Vector3) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(from, target, Layers.WORLD_ALL)
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
-func _clear_dist(dir: Vector3, maxd: float) -> float:
-	var from := global_position + Vector3(0, 0.6, 0)
+func _clear_dist(dir: Vector3, maxd: float, origin: Vector3 = Vector3.INF) -> float:
+	var from := (global_position if origin == Vector3.INF else origin) + Vector3(0, 0.6, 0)
 	var q := PhysicsRayQueryParameters3D.create(from, from + dir * maxd, Layers.WORLD_ALL | Layers.PROP)
 	q.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
@@ -610,6 +711,8 @@ func hear(pos: Vector3, what: String, source: Node) -> void:
 func _set_state(s: S) -> void:
 	if state == s:
 		return
+	if state == S.DRAG:
+		_release_drag()
 	state = s
 	state_t = 0.0
 	if s != S.FLEE:
@@ -632,25 +735,55 @@ func _pick_wander_target() -> void:
 	wander_target = global_position
 
 ## True when nothing solid lies between the threat and a point at chest height.
+## Feeds the rig how far the real ground (stair treads, kerbs) under each foot is above or below
+## the flat plane the walk cycle assumes. Costs two short rays a frame, and only for
+## people near the player.
+var _ik_tick := 0
+func _update_foot_ik() -> void:
+	if not rig.ik_on or not is_on_floor() or kind == "dummy":
+		rig.foot_delta = Vector2.ZERO
+		return
+	var pl: Node3D = Game.player
+	if pl != null and pl.global_position.distance_to(global_position) > 30.0:
+		rig.foot_delta = Vector2.ZERO
+		return
+	var space := get_world_3d().direct_space_state
+	var base_y := global_position.y
+	var cur := rig.foot_delta
+	for i in 2:
+		var side := "l" if i == 0 else "r"
+		var sh: Node3D = rig.bones["shin_" + side]
+		var foot: Vector3 = sh.to_global(Vector3(0, -0.44 * rig.hs, 0))
+		var q := PhysicsRayQueryParameters3D.create(Vector3(foot.x, base_y + 0.5, foot.z), Vector3(foot.x, base_y - 0.5, foot.z), Layers.WORLD_ALL)
+		var hit := space.intersect_ray(q)
+		var d := 0.0
+		if not hit.is_empty():
+			d = clampf((hit["position"] as Vector3).y - base_y, -0.3, 0.3)
+		cur[i] = lerpf(cur[i], d, 0.8)
+	rig.foot_delta = cur
+
 func _exposed_to_threat(pt: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(threat_pos + Vector3(0, 1.5, 0), pt + Vector3(0, 1.1, 0), Layers.WORLD_ALL | Layers.PROP)
+	return _exposed_to_threat_from(threat_pos, pt)
+
+func _exposed_to_threat_from(src: Vector3, pt: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(src + Vector3(0, 1.5, 0), pt + Vector3(0, 0.5, 0), Layers.WORLD_ALL | Layers.PROP)
 	q.exclude = [get_rid()]
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 ## Looks for a nearby spot hidden from the threat: walls, barriers, cars and crates count.
 ## Prefers the closest one that does not run toward the threat. Returns Vector3.INF if none.
-func find_cover() -> Vector3:
+func find_cover(origin: Vector3 = Vector3.INF, dists: Array = [2.5, 5.0, 8.0]) -> Vector3:
 	if not has_threat:
 		return Vector3.INF
-	var here := global_position
+	var here := global_position if origin == Vector3.INF else origin
 	var d0 := here.distance_to(threat_pos)
 	var best := Vector3.INF
 	var best_score := INF
 	for i in 12:
 		var a := TAU * i / 12.0
 		var dir := Vector3(sin(a), 0, cos(a))
-		for dist in [2.5, 5.0, 8.0]:
-			if _clear_dist(dir, dist) < dist:
+		for dist in dists:
+			if _clear_dist(dir, dist, here) < dist:
 				break                         # something solid in the way: farther points are behind it
 			var pt: Vector3 = here + dir * dist
 			if pt.distance_to(threat_pos) < 3.0:
@@ -747,6 +880,39 @@ func _move(delta: float) -> void:
 					_bystander_cpr(delta)
 				elif state_t > 3.5:
 					_finish_helping()
+		S.DRAG:
+			if is_instance_valid(drag_target):
+				if _drag_phase == 0:
+					var tp3 := drag_target.body_position() if drag_target.ragdoll_root != null else drag_target.global_position
+					var to6 := tp3 - global_position
+					to6.y = 0
+					face_target = tp3
+					if to6.length() > 1.2:
+						desired = to6.normalized()
+						speed = 1.4 if limp else 3.2
+					else:
+						_begin_pull()
+					if state_t > 20.0:
+						_end_drag(false)
+				else:
+					var tg := _drag_end - global_position
+					tg.y = 0
+					var pd2 := drag_goal - drag_target.global_position
+					pd2.y = 0
+					if pd2.length() < 0.6 or tg.length() < 0.3:
+						_end_drag(true)
+					else:
+						_drag_dir = tg.normalized()
+						desired = _drag_dir
+						speed = 1.1
+						face_target = global_position - _drag_dir * 3.0
+						_drag_stuck += delta
+						if _drag_stuck > 1.0:
+							if global_position.distance_to(_drag_last) < 0.3:
+								_end_drag(false)
+								return
+							_drag_last = global_position
+							_drag_stuck = 0.0
 		S.SURRENDER, S.COWER:
 			face_target = threat_pos
 		S.SEEK:
@@ -786,6 +952,26 @@ func _move(delta: float) -> void:
 				Sfx.play3d("punch", p2.global_position + Vector3(0, 1.4, 0))
 		if _punch_t > 0.45:
 			_punch_t = -1.0
+	# Blocked head-on (a low wall, a crate, a barrel): sidestep around it instead of grinding on it.
+	# Only for states that walk to a place; the wander state picks a new target by itself.
+	if desired != Vector3.ZERO and speed > 0.8 and is_on_floor() and state in [S.HELP, S.SEEK, S.ATTACK, S.FLEE, S.CRAWL] and _detour_t <= 0.0:
+		if move_speed < speed * 0.25:
+			_blk_t += delta
+			if _blk_t > 0.5:
+				_blk_t = 0.0
+				var left := desired.rotated(Vector3.UP, 1.3)
+				var right := desired.rotated(Vector3.UP, -1.3)
+				_detour_sign = 1.0 if _clear_dist(left, 3.0) >= _clear_dist(right, 3.0) else -1.0
+				_detour_t = 1.1
+		else:
+			_blk_t = maxf(0.0, _blk_t - delta * 2.0)
+	else:
+		_blk_t = 0.0
+	if _detour_t > 0.0:
+		_detour_t -= delta
+		if desired != Vector3.ZERO:
+			desired = desired.rotated(Vector3.UP, 1.1 * _detour_sign).normalized()
+			speed = maxf(speed, 1.2)
 	# Edge avoidance: don't walk off platforms unless fleeing in panic
 	if desired != Vector3.ZERO and state != S.FLEE:
 		if not _ground_ahead(desired):
@@ -886,7 +1072,7 @@ func _animate(delta: float) -> void:
 			mode = "crawl"
 		S.REST:
 			mode = "kneel" if _attempt_t > 0.0 else "idle"
-		S.SEEK, S.ASSIST:
+		S.SEEK, S.ASSIST, S.DRAG:
 			mode = ("limp" if limp else "walk") if move_speed > 0.15 else "idle"
 		S.SURRENDER:
 			mode = "hands_up"
@@ -934,6 +1120,7 @@ func _animate(delta: float) -> void:
 	var inj := {"leg_l": health.fractured["leg_l"], "leg_r": health.fractured["leg_r"], "arm_l": health.fractured["arm_l"], "arm_r": health.fractured["arm_r"]}
 	var breath := 1.7 + fear * 0.035 + (move_speed * 0.4) + health.pain * 0.02
 	breath = maxf(breath, health.patient.rr / 60.0 * TAU * 0.9)
+	_update_foot_ik()
 	rig.animate(mode, phase, _land_depth if mode == "land" else move_speed, inj, anim_t, breath, delta)
 	# Expression
 	var e := "neutral"
@@ -1883,11 +2070,14 @@ func _posed_update(delta: float) -> void:
 	_posed_t += delta
 	var mode := "idle"
 	if mounted_on == null:
-		if not is_on_floor():
-			velocity.y -= Game.gravity * delta
-		velocity.x = 0.0
-		velocity.z = 0.0
-		move_and_slide()
+		if drag_by != null:
+			_drag_follow(delta)
+		else:
+			if not is_on_floor():
+				velocity.y -= Game.gravity * delta
+			velocity.x = 0.0
+			velocity.z = 0.0
+			move_and_slide()
 	_med_t -= delta
 	if _med_t <= 0.0:
 		_med_t = 0.35
@@ -2045,6 +2235,12 @@ func settle_from_ragdoll() -> void:
 	guard = null
 	parts.clear()
 	global_position = Vector3(pelvis_pos.x, pelvis_pos.y - 0.9, pelvis_pos.z)
+	# a body lying on the ground has its pelvis only ~0.15 m up: the standing offset above would
+	# bury the capsule in the floor (and the fall check would then throw it back to the spawn point)
+	var fq := PhysicsRayQueryParameters3D.create(pelvis_pos + Vector3(0, 0.4, 0), pelvis_pos - Vector3(0, 2.0, 0), Layers.CHAR_WORLD)
+	var fh := get_world_3d().direct_space_state.intersect_ray(fq)
+	if not fh.is_empty() and pelvis_pos.y - (fh["position"] as Vector3).y < 0.55:
+		global_position = Vector3(pelvis_pos.x, (fh["position"] as Vector3).y + 0.03, pelvis_pos.z)
 	velocity = Vector3.ZERO
 	capsule.set_deferred("disabled", false)
 	rig.reset_posture()

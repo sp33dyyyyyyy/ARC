@@ -76,7 +76,8 @@ var data := {
 	"window_w": 1280,
 	"window_h": 720,
 	"vsync": true,
-	"perf_overlay": false,   # developer performance overlay (F3)
+	"perf_overlay": false,   # developer performance overlay (F3); in VR a small readout in view
+	"perf_log": false,       # write a CSV of frame times to user://perf_log.csv (for headset measurements)
 	"overlay_detail": 1,     # 0 compact, 1 full
 	"visual_injuries": true, # visible bruising, swelling, dressings, casts on characters
 	"gamepad_style": 0,      # 0 auto, 1 Xbox, 2 PlayStation

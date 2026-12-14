@@ -20,6 +20,14 @@ var _stats: Dictionary = {}
 var _mem_start := 0.0
 var _min_ram := 1e12
 var _gpu_on := false
+var _log_t := 0.0
+var _log_file: FileAccess = null
+var _log_rows := 0
+var _log_clock := 0.0
+const LOG_PATH := "user://perf_log.csv"
+const LOG_INTERVAL := 2.0
+const LOG_MAX_ROWS := 5400          # 3 hours at one row per 2 s; the file stays under ~600 kB
+const LOG_HEADER := "time_s,fps_avg,frame_avg_ms,frame_worst_ms,cpu_main_ms,gpu_ms,draw_calls,nodes,physics_objects,characters,ragdolls_awake,ram_mb,player_x,player_z"
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -33,8 +41,14 @@ func _ready() -> void:
 
 func _sync() -> void:
 	visible = bool(Settings.g("perf_overlay", false))
-	set_process(visible)
-	_enable_gpu(visible)
+	var logging := bool(Settings.g("perf_log", false))
+	set_process(visible or logging)
+	_enable_gpu(visible or logging)
+	if logging:
+		_open_log()
+	elif _log_file != null:
+		_log_file.close()
+		_log_file = null
 
 func _enable_gpu(on: bool) -> void:
 	if on == _gpu_on:
@@ -59,7 +73,46 @@ func _process(delta: float) -> void:
 	if _refresh <= 0.0:
 		_refresh = 0.25
 		_stats = snapshot()
-	queue_redraw()
+	if _log_file != null:
+		_log_clock += rd
+		_log_t -= rd
+		if _log_t <= 0.0:
+			_log_t = LOG_INTERVAL
+			_write_log_row()
+	if visible:
+		queue_redraw()
+
+func _open_log() -> void:
+	if _log_file != null:
+		return
+	_log_file = FileAccess.open(LOG_PATH, FileAccess.WRITE)
+	if _log_file == null:
+		push_warning("perf log: cannot open %s" % LOG_PATH)
+		return
+	_log_file.store_line(LOG_HEADER)
+	_log_rows = 0
+	_log_clock = 0.0
+	_log_t = LOG_INTERVAL
+
+func log_row() -> String:
+	var s := snapshot()
+	var pp := Vector3.ZERO
+	if Game.player != null:
+		pp = Game.player.global_position
+	return "%.1f,%.1f,%.2f,%.2f,%.2f,%.2f,%d,%d,%d,%d,%d,%.0f,%.1f,%.1f" % [_log_clock, s["fps_avg"], s["frame_avg_ms"], s["frame_worst_ms"], s["cpu_main_ms"], s["gpu_ms"], s["draw_calls"], s["nodes"], s["physics_objects"], s["characters"], s["ragdolls_awake"], s["ram_mb"], pp.x, pp.z]
+
+func _write_log_row() -> void:
+	if _log_file == null or _log_rows >= LOG_MAX_ROWS:
+		return
+	_log_file.store_line(log_row())
+	_log_file.flush()
+	_log_rows += 1
+
+## Two short lines for the in-headset readout.
+func short_text() -> String:
+	var s := _stats if not _stats.is_empty() else snapshot()
+	var gpu := "GPU %.1f" % s["gpu_ms"] if float(s["gpu_ms"]) > 0.0 else "GPU n/a"
+	return "%d fps (avg %d)  frame %.1f ms  worst %.1f\nCPU %.1f ms  %s  draws %d  bodies %d" % [int(s["fps"]), int(s["fps_avg"]), s["frame_avg_ms"], s["frame_worst_ms"], s["cpu_main_ms"], gpu, s["draw_calls"], s["physics_objects"]]
 
 ## All figures as a dictionary (used by the overlay and by tests).
 func snapshot() -> Dictionary:

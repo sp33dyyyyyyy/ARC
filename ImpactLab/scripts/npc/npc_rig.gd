@@ -23,6 +23,10 @@ var is_dummy := false
 var hs := 1.0
 var bw := 1.0
 var pelvis_offset := Vector3.ZERO
+var foot_delta := Vector2.ZERO   # how far the ground under each foot (x left, y right) is above (+) the flat plane, set by the Npc
+var ik_on := true
+var _ik_mode := "idle"
+var _leg_base := {}       # leg bone -> its blended rotation before the foot correction
 var _pelvis_offset_target := Vector3.ZERO
 
 # face
@@ -609,6 +613,7 @@ func animate(mode: String, phase: float, speed: float, inj: Dictionary, t: float
 			targets["head"] = Vector3(sin(t * 0.25) * 0.05, sin(t * 0.17) * 0.25, 0)
 	_apply_posture(sw, t)
 	_apply_med(mode, sw, t)
+	_ik_mode = mode
 	# Fractured arms hang and swing loosely; fractured legs stay straighter
 	for side in ["l", "r"]:
 		if inj.get("arm_" + side, false) and mode != "crawl":
@@ -639,10 +644,16 @@ func animate(mode: String, phase: float, speed: float, inj: Dictionary, t: float
 		if _chain_r.has(b):
 			n.basis = (_chain_r[b] as Basis).inverse() * n.basis
 			_chain_r.erase(b)
+			_leg_base.erase(b)
 		n.position = rest[b]
+		if _leg_base.has(b) and _leg_base[b] != null:
+			n.rotation = _leg_base[b]          # undo last frame's foot correction before blending
 		n.rotation = n.rotation.lerp(targets[b], k)
+		if b.begins_with("thigh") or b.begins_with("shin"):
+			_leg_base[b] = n.rotation
 	pelvis_offset = pelvis_offset.lerp(_pelvis_offset_target, k)
 	(bones["pelvis"] as Node3D).position = rest["pelvis"] + pelvis_offset
+	_apply_foot_ik()
 	_update_tilt(delta)
 	if not _def_goal.is_empty():
 		_step_deform(delta)
@@ -768,6 +779,36 @@ func _apply_med(mode: String, sw: float, t: float) -> void:
 			tv[ax] = c
 		targets[b] = tv
 
+## Two-bone leg solve in the walking plane so a foot reaches the ground under it when that ground
+## is higher or lower than the flat plane the gait assumes (steps, kerbs). The hip and knee
+## angles are the same ones the gait uses (see ankle_fwd): ankle = L (sin h + sin(h-k)) forward and
+## L (cos h + cos(h-k)) down, so for a wanted reach d the knee is k = 2 acos(d / 2L) and the hip
+## h = atan2(forward, down) + k / 2. When one foot lands lower than the other the pelvis drops with
+## it. Does nothing on flat ground (both deltas under 2 cm), for other postures or for legs the
+## medical state is controlling.
+func _apply_foot_ik() -> void:
+	if not ik_on or posture != "stand" or not (_ik_mode in ["idle", "walk", "run", "limp"]):
+		return
+	if maxf(absf(foot_delta.x), absf(foot_delta.y)) < 0.02:
+		return
+	var L := LEG_SEG * hs
+	var shift := maxf(minf(0.0, minf(foot_delta.x, foot_delta.y)), -0.25 * hs)
+	(bones["pelvis"] as Node3D).position.y += shift
+	for i in 2:
+		var s := "l" if i == 0 else "r"
+		var d := clampf(foot_delta[i], -0.3 * hs, 0.3 * hs)
+		var tn: Node3D = bones["thigh_" + s]
+		var sn: Node3D = bones["shin_" + s]
+		var h := tn.rotation.x
+		var k := -sn.rotation.x
+		var f := L * (sin(h) + sin(h - k))
+		var dn := L * (cos(h) + cos(h - k)) + shift - d
+		var reach := minf(sqrt(f * f + dn * dn), 0.995 * 2.0 * L)
+		var nk := 2.0 * acos(clampf(reach / (2.0 * L), 0.0, 1.0))
+		var nh := atan2(f, dn) + nk * 0.5
+		tn.rotation.x = nh
+		sn.rotation.x = -nk
+
 ## Instantly apply targets (used when blending out of ragdoll).
 func snap_to_targets() -> void:
 	for b in BONES:
@@ -775,6 +816,7 @@ func snap_to_targets() -> void:
 		_chain_r.erase(b)
 		n.position = rest[b]
 		n.rotation = targets[b]
+	_leg_base.clear()
 	pelvis_offset = _pelvis_offset_target
 	(bones["pelvis"] as Node3D).position = rest["pelvis"] + pelvis_offset
 

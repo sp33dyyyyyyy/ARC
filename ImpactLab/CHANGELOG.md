@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.12.0 — The not-done list: foot placement, dragging casualties, hand-motion tourniquet, rib-gap needle, headset measuring aids
+
+Saves still load. Tested with the headless suites and a simulated headset (hands moved by script). **None of it has been felt with real controllers or run on a headset, a Windows PC or Wine.** Windows is not rebuilt (still 0.8.0); only the Quest APK is.
+
+### Foot placement on stairs (NPCs)
+- Walking NPCs now plant their feet on the real stair treads. Two short rays per walking NPC per frame (only for NPCs within 30 m of the player) measure the floor height under each foot; a two-bone leg solve in the walking plane bends the hip and knee to reach it, and the pelvis drops to the lower foot (at most a quarter of the body height). Idle, walk, run and limp only; mannequins, posed patients and anything lying, kneeling or ragdolled are untouched.
+- Measured on the Harbour Street apartment stairs (`tests/feet.gd`): mean foot-to-tread error going up 5.1 cm with the solver off, 2.2 cm on; going down 5.0 cm off, 2.4 cm on. Frames with a foot more than 5 cm inside a tread: up 9% to 5%, down 40% to 9%. **It is not perfect:** the worst single-frame clip is still about 19 cm (a foot can pass a tread edge for a moment), and the rig has no foot bones, so there is no ankle or toe roll.
+- An NPC walking those stairs stops about 0.4 m short of the top landing. The same happens with the solver off; the cause was not found.
+
+### NPCs drag casualties to cover
+- A conscious, non-hostile NPC who has a threat on its mind (a medic, or a bystander who is not too frightened) now notices an unconscious or non-walking casualty lying where the shooter can see them, runs to them, lays them down, and **drags them backwards at 1.1 m/s** to the nearest hiding place found by the cover search (3 to 12 m), then treats them (a medic) or stays with them. It gives up when the casualty is not reachable in 20 s, it is blocked for a second, or (non-medics) its fear passes 60.
+- Not dragged: people who can still walk, patients in cardiac arrest, mannequins, the dead, anyone already being dragged, and anyone when no cover spot is found. A medic already treating a safe patient switches to an exposed one.
+- Ragdolled casualties are settled and laid on the floor first. This also fixes an old bug where a body that settled on the ground was placed 0.9 m too low and could be sent back to its spawn point by the fall check.
+- Tested in `tests/drag.gd` (14 checks).
+
+### VR: tourniquet wrapped by hand motion
+- Hold a tourniquet in the item hand, bring that hand within 13 cm of a limb and **sweep it around the limb**. Turn accumulates around the limb axis; at 85% of a full turn the tourniquet goes on that limb (it never removes an existing one). It resets if you slide more than 45 cm along the limb or take the hand away for more than 1.2 s. A short haptic pulse marks each quarter turn. The aim-and-click route in the menu still works.
+
+### Needle decompression at a chosen rib gap
+- New `ChestSite` builds a chest frame from the rig bones (shoulder line, head, pelvis) and defines two sites: the **2nd intercostal space, mid-clavicular line** and the **5th intercostal space, anterior axillary line**, each on both sides. A needle within 4.5 cm of a site works; anywhere else on the chest hits a rib (pain, no effect); the healthy side has a 35% chance to nick the lung (a pneumothorax appears). Thin air does nothing.
+- VR: a **jab** (hand moving at 0.9 m/s or more along the needle, tip within 10.5 cm of the chest surface, 2.5 s between jabs) does it by hand. Slow pushes do nothing. The aim-and-trigger route (flat and VR) uses the same rib-gap rule. The old region-only call (no site) behaves as before.
+- Tested in `tests/handtreat.gd` with scripted hands (25 checks).
+
+### Characters: getting round obstacles
+- **Found by the hands suite flaking** about half the time: paramedics come in from a random side, and from the south they walked straight into a 0.9 m concrete block and stood there for the rest of the run (they only ever slid along walls). NPCs that are walking to a place (helping, seeking, attacking, fleeing, crawling) now notice being blocked for half a second and sidestep around the obstacle for about a second, picking the side with more room. `tests/detour.gd` reproduces it deterministically (3 starts south of the block; with the fix off all three stall at z 11.4). The hands suite passed 8 of 8 repeated runs afterwards.
+
+### Measuring on a headset (tools only: nothing was measured on one)
+- **In-view readout:** with *Developer performance overlay* on (Settings, or F3 on a PC), VR shows two lines at the top left of the view: fps (and average), frame time (average, worst), CPU main-thread ms, GPU ms when the driver reports it, draw calls and active physics bodies. Hidden while a menu is open.
+- **CSV log:** *Write performance log* writes `user://perf_log.csv` (a row every 2 s: time, fps, frame ms, worst ms, CPU ms, GPU ms, draw calls, nodes, physics bodies, characters, awake ragdolls, RAM, player x and z), capped at 5400 rows (about 3 hours, under 0.6 MB). Whether the file can be pulled with `adb` on a Quest was not verified; see `docs/BUILD_QUEST.md`.
+- Startup in this container (4 cores, headless, no GPU): about 1.1 s to the test hook and 1.9 s to the first physics frame, with about 8,000 nodes. A Quest CPU will be slower by an unknown factor.
+- Tested in `tests/perflog.gd` (14 checks).
+
+### Not done
+- **A real headset check.** There is none here.
+- Windows is still 0.8.0.
+- Foot placement is NPC-only and has no ankle or toe roll; transient clips remain (above).
+- Dragging works for exposed unconscious or non-walking casualties only; one person drags one casualty; no carrying on a stretcher, no two-person lift.
+- The tourniquet turn and the needle jab thresholds are guessed from scripted motion; real hands will need tuning.
+
 ## 0.11.0 — Second map, hands-on medical round two, NPC cover, lever rifle
 
 Saves still load. Tested with the headless suites and a simulated headset (hands moved by script). **None of it has been felt with real controllers or run on a headset, a Windows PC or Wine.** Windows is not rebuilt (still 0.8.0); only the Quest APK is.
