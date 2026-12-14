@@ -21,6 +21,8 @@ var hud_quad: MeshInstance3D
 var toast_label: Label3D
 var prompt_label: Label3D
 var perf_label: Label3D
+var status_label: Label3D
+var _age := 0.0
 var rig: VrRig
 var hud_alpha := 0.0
 var popped := false
@@ -40,10 +42,12 @@ func build(r: VrRig) -> void:
 	rig = r
 	name = "VrUi"
 	menu_vp = _viewport(MENU_PX)
+	menu_vp.transparent_bg = false      # the menu panel is opaque: no alpha blending of a render target
 	menu_root = _root(menu_vp)
 	hud_vp = _viewport(HUD_PX)
 	hud_root = _root(hud_vp)
 	_menu_mat = _material(menu_vp, true)
+	_menu_mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 	_hud_mat = _material(hud_vp, false)
 	menu_quad = _quad(MENU_SIZE, _menu_mat)
 	menu_quad.name = "MenuPanel"
@@ -61,6 +65,9 @@ func build(r: VrRig) -> void:
 	perf_label.name = "PerfReadout"
 	perf_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	add_child(perf_label)
+	status_label = _label(36, 0.0007)
+	status_label.name = "StatusReadout"
+	add_child(status_label)
 	Game.toast.connect(_on_toast)
 	Game.ui_state_changed.connect(_on_ui_state)
 	_mount_hud(Settings.g("vr_lefty", false))
@@ -283,6 +290,13 @@ func _update_texts(rd: float, ui_mode: bool) -> void:
 		toast_label.global_position = toast_label.global_position.lerp(tp, clampf(rd * 8.0, 0.0, 1.0)) if toast_label.global_position.distance_to(tp) < 1.0 else tp
 		toast_label.modulate.a = clampf(_toast_t, 0.0, 1.0)
 		toast_label.outline_modulate.a = 0.85 * clampf(_toast_t, 0.0, 1.0)
+	# start-up status line: version, frame rate, whether a menu is open and what the controllers report
+	_age += rd
+	status_label.visible = _age < 120.0
+	if status_label.visible:
+		status_label.text = rig.status_text()
+		var up := 0.62 if ui_mode else -0.33
+		status_label.global_position = head + f * (1.35 if ui_mode else 1.0) + Vector3(0, up, 0)
 	# performance readout (Settings > Developer performance overlay): top-left of the view, off in menus
 	var ov: PerfOverlay = Game.main.overlay if Game.main != null else null
 	perf_label.visible = ov != null and bool(Settings.g("perf_overlay", false)) and not ui_mode

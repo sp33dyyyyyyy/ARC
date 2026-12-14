@@ -38,6 +38,8 @@ var debug_comfort := -1.0   # screenshots: force a vignette strength
 var _stick := {"left": Vector2.ZERO, "right": Vector2.ZERO}
 var _trig := {"left": false, "right": false}
 var _grip := {"left": false, "right": false}
+var press_any := Callable()   # while set, the next controller press calls it (first-run warning)
+var _raw := {"left": [0.0, 0.0], "right": [0.0, 0.0]}   # last trigger / grip values reported by each controller
 var _grip_mode := {}     # hand -> "belt" | "grab" | "chord" | "steady" while its grip is squeezed
 var _down := {}          # "role_button" -> action that was pressed (so release matches)
 var _snap_ready := true
@@ -171,6 +173,10 @@ func _on_vec2(name_: String, value: Vector2, hand: String) -> void:
 ## Analog trigger and grip with hysteresis.
 func analog(hand: String, name_: String, v: float) -> void:
 	if name_ == "trigger":
+		_raw[hand][0] = v
+	elif name_ == "grip":
+		_raw[hand][1] = v
+	if name_ == "trigger":
 		var was: bool = _trig[hand]
 		var now := v > (TRIGGER_OFF if was else TRIGGER_ON)
 		if now != was:
@@ -183,7 +189,25 @@ func analog(hand: String, name_: String, v: float) -> void:
 			_grip[hand] = now2
 			_on_grip(hand, now2)
 
+## One line for the start-up status readout in the headset.
+func status_text() -> String:
+	var tr := {}
+	for h in ["left", "right"]:
+		tr[h] = "ok" if (hands.has(h) and (hands[h] as XRController3D).get_has_tracking_data()) else "none"
+	return "Impact Lab %s  %d fps\n%s\nhands L:%s R:%s  trig %.1f/%.1f  grip %.1f/%.1f" % [
+		str(ProjectSettings.get_setting("application/config/version", "?")), Engine.get_frames_per_second(),
+		"MENU OPEN: press A or X to continue" if Game.ui_blocking else "playing: squeeze grip at your hip to draw",
+		tr["left"], tr["right"], _raw["left"][0], _raw["right"][0], _raw["left"][1], _raw["right"][1]]
+
+func _pressed_any() -> bool:
+	if press_any.is_valid():
+		press_any.call()
+		return true
+	return false
+
 func _on_trigger(hand: String, down: bool) -> void:
+	if down and _pressed_any():
+		return
 	if Game.ui_blocking:
 		if down:
 			pointer_hand = hand
@@ -194,6 +218,8 @@ func _on_trigger(hand: String, down: bool) -> void:
 ## Grip: near a holster it draws / holsters; with the item hand it grabs objects; with the
 ## free hand it steadies a two-handed weapon, otherwise it holds the button-chord layer.
 func _on_grip(hand: String, down: bool) -> void:
+	if down and _pressed_any():
+		return
 	if Game.ui_blocking:
 		if down and _role(hand) == "off" and Vr.ui:
 			Vr.ui.recentre_menu()
@@ -224,6 +250,8 @@ const CHORD := {"dom_ax_button": "reset", "dom_by_button": "undo", "off_ax_butto
 	"off_by_button": "pause_sim", "dom_primary_click": "step", "off_primary_click": "attach"}
 
 func button(hand: String, name_: String, down: bool) -> void:
+	if down and name_ != "menu_button" and _pressed_any():
+		return
 	var role := _role(hand)
 	var key := role + "_" + name_
 	if Game.ui_blocking:

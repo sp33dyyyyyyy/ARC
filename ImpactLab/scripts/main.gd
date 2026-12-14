@@ -325,11 +325,19 @@ func show_content_warning() -> void:
 	row.add_child(UIKit.button("Quit", func(): get_tree().quit(), 140))
 	row.add_child(UIKit.button("I understand — continue", _accept_warning, 280))
 	box.add_child(row)
+	if Vr.active and Vr.rig != null:
+		box.add_child(UIKit.label("In the headset: press A or X (or squeeze a trigger) to continue.", 18, Color(0.8, 1, 0.8)))
+		# not instantly, so a press made while putting the headset on does not skip the notice
+		get_tree().create_timer(1.5).timeout.connect(func():
+			if _warning and is_instance_valid(_warning) and Vr.rig != null:
+				Vr.rig.press_any = _accept_warning)
 
 func _on_blood_choice(i: int) -> void:
 	Settings.set_value("blood_amount", [0.0, 0.5, 1.0][i])
 
 func _accept_warning() -> void:
+	if Vr.rig != null:
+		Vr.rig.press_any = Callable()
 	Settings.set_value("first_run", false)
 	if _warning and is_instance_valid(_warning):
 		_warning.queue_free()

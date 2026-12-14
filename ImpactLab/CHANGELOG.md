@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.3 — Headset: first-run warning can be dismissed with a button, opaque menu panel, status line
+
+Reported on a Quest 3 with 0.12.2: **"I can't grab anything and after 2 minutes the white/black blur knocks out my vision."**
+
+- **I could not reproduce either problem and the cause is not confirmed.** The best explanation from reading the code: on a first run the game opens a **content-warning panel** and blocks everything (grabbing included) until its "continue" button is clicked with the laser. If that panel is not drawn properly on the headset (a blurry white/black sheet) you cannot see the button, cannot grab, and see only the sheet. The "after 2 minutes" part is not explained by anything in the code; it may be something else (a stall in the app, for example).
+- **Dismiss with a button:** while the warning is up, pressing **A or X (or any trigger or grip)** continues, after 1.5 s so a press while putting the headset on does not skip it. The warning says so. (`tests/vrwarn.gd`, 10 checks.)
+- **Opaque menu panel:** the floating menu / warning panel is now drawn as an opaque sheet (no alpha blending of the render target), which removes one thing that could go wrong on a mobile GPU.
+- **Status line in the headset:** for the first 2 minutes a small text line (low in the view, above the panel when a menu is open) shows the version, frame rate, whether a menu is blocking the game, whether each controller is tracked, and the live trigger and grip values. If it freezes, the number stops changing; if grip and trigger stay 0.0 while you squeeze, the controller input is not reaching the game. Please read it out when you report back.
+- Quest APK versionCode 16 / 0.12.3.
+
 ## 0.12.2 — Still white on a Quest: body removed in VR, recorded voices, more human-looking people
 
 Reported on a Quest 3 with the 0.12.1 APK: a picture now appears but it is **"just white"**, with the suspicion that the body is in the way, plus requests for more realistic people and real voice recordings.

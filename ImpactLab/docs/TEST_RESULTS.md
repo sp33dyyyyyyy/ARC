@@ -1,6 +1,10 @@
-# Test results — Impact Lab 0.12.2 (white-view hardening, recorded voices, more realistic people; 0.12.1 and older content below)
+# Test results — Impact Lab 0.12.3 (first-run warning button, opaque menu panel, status line; 0.12.2 and older content below)
 
 All automated tests run **headless on Godot 4.7.2 on Linux x86-64 in a software-rendered container** (no GPU). **Nothing was run on a physical Windows PC, a Quest, a phone, Wine or an emulator.** Logic and physics results transfer; frame rates, GPU time, how the effects look on a real GPU, and the feel of the controls do not. The Windows exe and installer were built here but **never started**; only the file headers and package contents were checked.
+
+## 0.12.3 (headset: warning dismissed by a button, opaque panel, status line)
+Reported from a Quest 3 on 0.12.2: cannot grab, and a white/black blur takes over after about 2 minutes. **Not reproduced; cause not confirmed.** New suite `vrwarn` (10 checks, 0 failed): opaque menu viewport and material, status line text, warning blocks the game, A closes it and clears `first_run`, grip grabs afterwards. Re-run after the change: `loadall` 0 failures (84 scripts), `vr` 85, `arms` 92, `vrhands` 19, `vrbody` 6. **The other suites were not re-run for 0.12.3** (they passed on 0.12.2, below, apart from the flaky `feet`).
+- **Quest APK 0.12.3**: versionCode 16, arm64-v8a, 128,489,474 bytes, SHA-256 of the joined parts `e60f7be859a5a4113a513fd378ccdd9c04122f0b4e378c2c45169d2b82ff85e1`, debug-key signed. **Not run on a headset.**
 
 ## 0.12.2 (body removed in VR, recorded voices, more realistic people)
 Full run of 34 suites one after another (settings file cleared before each): **1,132 checks, 1 failed**. `loadall` 84 scripts · `settings` 85 · `medical` 64 · `anatomy` 36 · `fracture` 71 · `ragdoll` 22 · `care` 31 · `cpr` 67 · `people` 22 · `hands` 44 · `handtreat` 25 · **`feet` 6 of 7 in the full run (one failure, see below)** · `drag` 14 · `detour` 4 · `perflog` 14 · **`xrconfig` 6** · **`vrbody` 6 (new)** · **`voice` 12 (new)** · `world` 27 · `vrhands` 19 · `pc` 53 · `gameplay` 65 · `guns` 41 · `gear` 55 · `items` 13 · `sfx` 20 · `blood` 12 · `bones` 16 · `gait` 49 · `walk` 44 legs · `soak` 11 · `vr` 85 · `arms` 92 · `perf` 1 (86 of 150 props asleep; threshold is more than 75).
