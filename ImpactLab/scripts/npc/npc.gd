@@ -60,6 +60,8 @@ var fear := 0.0
 var anger := 0.0
 var threat_pos := Vector3.ZERO
 var has_threat := false
+var cover_pos := Vector3.INF         # a spot out of the threat's line of sight that a fleeing NPC runs to
+var _cover_cd := 0.0
 
 var parts: Dictionary = {}          # bone -> RagdollPart
 var ragdoll_root: Node3D = null
@@ -78,6 +80,7 @@ var _cpr_clock := 0.0
 var _cpr_next := 0.0
 var _cpr_pause := 0.0
 var _cpr_n := 0
+var medic := false                 # paramedic: not frightened off, treats arrests first
 var help_target: Npc = null
 var _think_t := 0.0
 var _say_cd := 0.0
@@ -128,6 +131,7 @@ func _ready() -> void:
 	if app.is_empty():
 		app = _random_appearance()
 	npc_name = app.get("name", "NPC")
+	medic = bool(app.get("medic", false))
 	voice_f0 = float(app.get("f0", 120.0))
 	var hs := float(app.get("height", 1.0))
 	capsule = CollisionShape3D.new()
@@ -398,14 +402,17 @@ func _think(delta: float) -> void:
 			if o == self or not (o is Npc):
 				continue
 			var other := o as Npc
-			if (other.state == S.RAGDOLL or other.state == S.DEAD or (other.kind != "mannequin" and other.health.patient.arrest)) and other.kind != "dummy":
+			var needs_medic := medic and other.kind != "dummy" and other.kind != "mannequin" and (not other.health.patient.wounds.is_empty() or other.health.patient.arrest or not other.health.is_conscious())
+			if (other.state == S.RAGDOLL or other.state == S.DEAD or (other.kind != "mannequin" and other.health.patient.arrest) or needs_medic) and other.kind != "dummy":
 				var od := global_position.distance_to(other.global_position)
-				if od < 10.0 and _line_of_sight(other.global_position + Vector3(0, 0.4, 0)):
+				if (od < 10.0 and _line_of_sight(other.global_position + Vector3(0, 0.4, 0))) or (medic and od < 60.0):
 					if fear < 40.0 and state != S.HELP and not _helped.has(other.get_instance_id()):
 						fear += 6.0
 						if randf() < 0.15:
 							say("witness")
 					_consider_helping(other, od)
+	if medic:
+		fear = minf(fear, 15.0)
 	fear = clampf(fear, 0.0, 100.0)
 	_pick_state(pd)
 
@@ -476,6 +483,9 @@ func _pick_state(player_dist: float) -> void:
 		say("help")
 
 func _consider_helping(other: Npc, dist: float) -> void:
+	if medic:
+		_medic_consider(other, dist)
+		return
 	if other.health.patient.arrest and other.kind != "mannequin" and (fear > 30.0 or kind == "passive") and not _helped.has(other.get_instance_id()) and health.is_conscious() and dist < 10.0 and not other.is_being_helped():
 		# too frightened to act: shout for someone who can
 		if randf() < 0.05:
@@ -494,6 +504,40 @@ func _consider_helping(other: Npc, dist: float) -> void:
 	help_target = other
 	_set_state(S.HELP)
 	say("helping", true)
+
+## Paramedics go to the worst casualty first: an arrest, then the unconscious, then the bleeding.
+func _medic_consider(other: Npc, dist: float) -> void:
+	if state == S.HELP and is_instance_valid(help_target):
+		if help_target.health.patient.arrest or not other.health.patient.arrest:
+			return
+	if _helped.has(other.get_instance_id()) or not health.is_conscious() or (other.health.dead and not other.health.can_revive()):
+		return
+	if other.health.patient.arrest and other.is_being_helped() and other.help_owner() != self:
+		return
+	var pat := other.health.patient
+	if pat.wounds.is_empty() and not pat.arrest and other.health.is_conscious():
+		return
+	help_target = other
+	_set_state(S.HELP)
+	say("helping", true)
+
+func help_owner() -> Npc:
+	for o in Game.npcs_root.get_children():
+		var n := o as Npc
+		if n != null and n != self and n.state == S.HELP and n.help_target == self:
+			return n
+	return null
+
+func _medic_treat(pat: Patient) -> void:
+	pat.pads_on = true
+	if pat.rhythm == "vfib":
+		var r := pat.defibrillate(200.0)
+		Sfx.play3d("defib_charge", help_target.body_position(), -4.0, 1.0, "Medical")
+		say("cpr_count", true)
+		if bool(r.get("ok", false)):
+			Game.say("%s: shock delivered, rhythm restored" % npc_name)
+	elif pat.rhythm == "asystole" and pat.epi_t <= 0.0:
+		pat.give_epinephrine()
 
 func _cornered() -> bool:
 	var away := (global_position - threat_pos)
@@ -568,6 +612,8 @@ func _set_state(s: S) -> void:
 		return
 	state = s
 	state_t = 0.0
+	if s != S.FLEE:
+		cover_pos = Vector3.INF
 	if s != S.HELP:
 		_cpr_n = 0
 		_cpr_clock = 0.0
@@ -584,6 +630,39 @@ func _pick_wander_target() -> void:
 			wander_target = global_position + dir * (clear - 0.8)
 			return
 	wander_target = global_position
+
+## True when nothing solid lies between the threat and a point at chest height.
+func _exposed_to_threat(pt: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(threat_pos + Vector3(0, 1.5, 0), pt + Vector3(0, 1.1, 0), Layers.WORLD_ALL | Layers.PROP)
+	q.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+## Looks for a nearby spot hidden from the threat: walls, barriers, cars and crates count.
+## Prefers the closest one that does not run toward the threat. Returns Vector3.INF if none.
+func find_cover() -> Vector3:
+	if not has_threat:
+		return Vector3.INF
+	var here := global_position
+	var d0 := here.distance_to(threat_pos)
+	var best := Vector3.INF
+	var best_score := INF
+	for i in 12:
+		var a := TAU * i / 12.0
+		var dir := Vector3(sin(a), 0, cos(a))
+		for dist in [2.5, 5.0, 8.0]:
+			if _clear_dist(dir, dist) < dist:
+				break                         # something solid in the way: farther points are behind it
+			var pt: Vector3 = here + dir * dist
+			if pt.distance_to(threat_pos) < 3.0:
+				continue
+			if _exposed_to_threat(pt):
+				continue
+			var score: float = dist + (3.0 if pt.distance_to(threat_pos) < d0 - 1.0 else 0.0)
+			if score < best_score:
+				best_score = score
+				best = pt
+			break
+	return best
 
 func _flee_direction() -> Vector3:
 	var away := global_position - threat_pos
@@ -616,8 +695,21 @@ func _move(delta: float) -> void:
 				desired = to.normalized()
 				speed = 1.0 if limp else 1.35
 		S.FLEE:
+			_cover_cd -= delta
 			if int(state_t * 3.0) != int((state_t - delta) * 3.0) or move_dir == Vector3.ZERO:
-				move_dir = _flee_direction()
+				if cover_pos == Vector3.INF and _cover_cd <= 0.0 and has_threat and kind != "hostile":
+					_cover_cd = 2.5
+					cover_pos = find_cover()
+				var to_cover := cover_pos - global_position
+				to_cover.y = 0
+				if cover_pos != Vector3.INF and to_cover.length() > 0.7 and _clear_dist(to_cover.normalized(), minf(to_cover.length(), 1.5)) > 0.8:
+					move_dir = to_cover.normalized()
+				elif cover_pos != Vector3.INF and to_cover.length() <= 0.7:
+					cover_pos = Vector3.INF
+					_set_state(S.COWER)
+				else:
+					cover_pos = Vector3.INF
+					move_dir = _flee_direction()
 			desired = move_dir
 			speed = 1.4 if limp else 4.3
 			if _clear_dist(move_dir, 1.2) < 0.9 and state_t > 1.0:
@@ -1492,13 +1584,15 @@ func _bystander_cpr(delta: float) -> void:
 	_cpr_next = _cpr_clock + 60.0 / randf_range(100.0, 125.0)
 	pat.compress(randf_range(4.5, 6.0), _cpr_clock)
 	_cpr_n += 1
+	if medic and (_cpr_n == 2 or _cpr_n % 30 == 0):
+		_medic_treat(pat)
 	Sfx.play3d("cpr_thump", help_target.body_position(), -8.0, randf_range(0.9, 1.1), "Medical")
 	if _cpr_n % 30 == 0:
 		pat.rescue_breath()
 		pat.rescue_breath()
 		_cpr_pause = 3.0
 		say("cpr_count", true)
-	if _cpr_clock > 120.0 or fear > 55.0 or not health.is_conscious():
+	if _cpr_clock > (300.0 if medic else 120.0) or (fear > 55.0 and not medic) or not health.is_conscious():
 		_cpr_stop()
 
 func _cpr_stop() -> void:
@@ -1521,6 +1615,12 @@ func _finish_helping() -> void:
 		elif t.health.bandage():
 			Sfx.play3d("bandage", t.body_position())
 			t.say("thanks", true)
+		if medic:
+			var tp2 := t.health.patient
+			if tp2.volume_fraction() < 0.7 and not tp2.iv_active:
+				tp2.start_iv(500.0)
+			if tp2.oxygen_flow <= 0.0 and tp2.spo2 < 92.0:
+				tp2.give_oxygen(10.0)
 		if t.health.blood < 45.0:
 			t.health.stabilise()
 	help_target = null

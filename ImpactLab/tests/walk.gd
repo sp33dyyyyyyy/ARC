@@ -30,6 +30,9 @@ func _stairs() -> Array:
 		["bunker down", Vector3(50.0, -6.0, 16.0), 270.0, 6.0],
 		["sublevel Block A", Vector3(-24.0, -6.0, -46.0), 270.0, 6.0],
 		["sublevel Hall B", Vector3(-24.0, -6.0, 46.0), 270.0, 6.0],
+		["street clinic", Vector3(-39.5, 0, -192.0), 0.0, 3.4],
+		["street warehouse", Vector3(40.0, 0, -203.5), 90.0, 3.2],
+		["street apartments", Vector3(-5.0, 0, -134.5), 0.0, 3.4],
 	]
 
 func _go() -> void:

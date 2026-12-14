@@ -435,7 +435,7 @@ static func item_icon(ci: CanvasItem, id: String, c: Vector2, r: float, col: Col
 			ci.draw_polyline(PackedVector2Array([c + Vector2(r * x0, -r * 0.15), c + Vector2(r * 0.8, -r * 0.15), c + Vector2(r * 0.8, r * 0.05), c + Vector2(r * x0, r * 0.05), c + Vector2(r * x0, -r * 0.15)]), col, w, true)
 			ci.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.05, r * 0.05), c + Vector2(-r * 0.15, r * 0.7), c + Vector2(r * 0.12, r * 0.7), c + Vector2(r * 0.18, r * 0.05)]), col, w, true)
 			ci.draw_line(c + Vector2(-r * 0.5, r * 0.05), c + Vector2(-r * 0.55, r * 0.45), col, w, true)
-		"shotgun", "sniper":
+		"shotgun", "sniper", "lever_rifle":
 			ci.draw_line(c + Vector2(-r * 0.85, r * 0.1), c + Vector2(r * 0.85, -r * 0.25), col, w * 1.6, true)
 			ci.draw_line(c + Vector2(-r * 0.85, r * 0.1), c + Vector2(-r * 0.6, r * 0.5), col, w * 1.6, true)
 			ci.draw_line(c + Vector2(-r * 0.2, r * 0.0), c + Vector2(-r * 0.1, r * 0.35), col, w, true)

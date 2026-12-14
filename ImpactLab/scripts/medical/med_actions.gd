@@ -40,6 +40,9 @@ const EQUIPMENT := {
 	"tourniquet": {"name": "Tourniquet", "category": "supplies", "kind": "medical", "med": "tourniquet", "time": 2.0, "desc": "Stops bleeding from an arm or leg. Tap again to take it off. Leave it on too long and the limb is damaged."},
 	"needle_kit": {"name": "Needle decompression kit", "category": "supplies", "kind": "medical", "med": "needle", "time": 2.2, "desc": "Relieves a tension pneumothorax (collapsed lung under pressure). Hurts, and does harm if not needed."},
 	"blood_bag": {"name": "Blood bag", "category": "supplies", "kind": "medical", "med": "blood", "time": 2.6, "desc": "Whole blood transfusion, 500 ml. Replaces lost volume better than fluids."},
+	"bvm": {"name": "Bag-valve mask", "category": "supplies", "kind": "medical", "med": "bvm", "time": 1.2, "desc": "Squeeze to push air in: a stronger breath than the pocket mask, and it works for a patient who is breathing too slowly. Hold it over the face."},
+	"defib_pads": {"name": "Defibrillator pads", "category": "supplies", "kind": "medical", "med": "pads", "time": 2.0, "desc": "Stick on the chest. The handheld defibrillator needs them in the world, and they improve a shock's odds."},
+	"radio": {"name": "Radio", "category": "supplies", "kind": "medical", "med": "radio", "time": 1.0, "desc": "Call an ambulance. Two paramedics arrive after about a minute and treat whoever is worst: shocks, epinephrine, CPR, bleeding. Works anywhere."},
 	"rehab_band": {"name": "Resistance band", "category": "rehab", "kind": "medical", "med": "rehab", "time": 3.0, "desc": "Guided rehab exercise for a limb. Needs a healed fracture."},
 }
 
@@ -83,12 +86,15 @@ static func perform(action: String, p: Patient, region: String, opts: Dictionary
 		"iv": res = _wrap(p.start_iv(500.0), "IV fluids")
 		"analgesic": res = _wrap(p.give_analgesic(0.6), "Analgesic")
 		"sedation": res = _wrap(p.give_sedation(0.7), "Sedation")
-		"aed": res = aed(p)
+		"aed": res = aed(p, bool(opts.get("need_pads", false)))
+		"bvm": res = bvm(p, region, bool(opts.get("need_pads", false)))
+		"pads": res = pads(p, region)
+		"pulse": res = pulse(p, region)
 		"cprpump": res = cprpump(p, float(opts.get("depth", 5.3)), float(opts.get("now", Time.get_ticks_msec() / 1000.0)))
 		"breath": res = breath(p)
 		"epi": res = epinephrine(p)
 		"tourniquet": res = tourniquet_toggle(p, region)
-		"needle": res = needle(p)
+		"needle": res = needle(p, region)
 		"blood": res = blood(p)
 		"cpr": res = cpr(p, float(opts.get("dt", 2.0)))
 		"reduce": res = reduce(p, region)
@@ -366,7 +372,9 @@ static func oxygen_toggle(p: Patient) -> Dictionary:
 		return _wrap(r, "Oxygen")
 	return _wrap(p.give_oxygen(10.0), "Oxygen")
 
-static func aed(p: Patient) -> Dictionary:
+static func aed(p: Patient, need_pads: bool = false) -> Dictionary:
+	if need_pads and not p.pads_on:
+		return _fail("Stick the defibrillator pads on the chest first.", "Defibrillator")
 	if p.rhythm == "vfib":
 		var r := p.defibrillate(200.0)
 		return {"ok": bool(r["ok"]), "title": "Defibrillator", "msg": str(r["msg"]), "lines": ["Shockable rhythm detected.", "Shock delivered (200 J). " + str(r["msg"])], "log": false, "wave": "vfib"}
@@ -413,6 +421,29 @@ static func breath(p: Patient) -> Dictionary:
 		return _fail(str(r.get("msg", "")), "Rescue breath")
 	return _ok("Rescue breath", ["Breath given. Oxygen saturation rising."], {"log": false})
 
+static func bvm(p: Patient, region: String, world: bool = false) -> Dictionary:
+	if world and not (region in ["head", "neck"]):
+		return _fail("Hold the mask over the face: aim at the head.", "Bag-valve mask")
+	var r := p.rescue_breath(1.5)
+	if not bool(r.get("ok", false)):
+		return _fail(str(r.get("msg", "")), "Bag-valve mask")
+	return _ok("Bag-valve mask", ["Squeeze: the chest rises. Oxygen saturation climbing."], {"log": false})
+
+static func pads(p: Patient, region: String) -> Dictionary:
+	if region not in ["thorax", "abdomen", ""]:
+		return _fail("The pads go on the bare chest: aim at the thorax.", "Defibrillator pads")
+	if p.pads_on:
+		return _fail("The pads are already on.", "Defibrillator pads")
+	p.pads_on = true
+	p._treat_log("Defibrillator pads applied")
+	return _ok("Defibrillator pads", ["Pads stuck to the chest. The defibrillator can now analyse."], {"log": false})
+
+## Two fingers on the neck or the wrist.
+static func pulse(p: Patient, region: String) -> Dictionary:
+	var site := "neck" if region in ["neck", "head", "thorax"] else "wrist"
+	var r := p.pulse_check(site)
+	return _ok("Pulse (%s)" % site, [str(r["msg"])], {"log": false, "present": bool(r["present"]), "rate": int(r["rate"])})
+
 static func epinephrine(p: Patient) -> Dictionary:
 	var r := p.give_epinephrine()
 	return _wrap(r, "Epinephrine")
@@ -424,7 +455,9 @@ static func tourniquet_toggle(p: Patient, region: String) -> Dictionary:
 		return _wrap(p.remove_tourniquet(region), "Tourniquet")
 	return _wrap(p.apply_tourniquet(region), "Tourniquet")
 
-static func needle(p: Patient) -> Dictionary:
+static func needle(p: Patient, region: String = "thorax") -> Dictionary:
+	if region != "thorax":
+		return _fail("The needle goes in the chest, between the ribs: aim at the thorax.", "Needle decompression")
 	return _wrap(p.needle_decompress(), "Needle decompression")
 
 static func blood(p: Patient) -> Dictionary:

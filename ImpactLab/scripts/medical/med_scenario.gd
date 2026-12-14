@@ -217,6 +217,16 @@ static func spawn(id: String, xf: Transform3D) -> Node3D:
 			var df2 := _prop("defib_cart", xf, Vector3(1.3, 0, 0.0))
 			var mon3 := _prop("patient_monitor", xf, Vector3(-1.2, 0, 0.4))
 			nodes = [p5, df2, mon3]
+		"cpr_run":
+			var run := CprRun.start(xf)
+			if run != null and run.patient != null:
+				nodes = [run]
+			if nodes.is_empty():
+				var mk := Node3D.new()
+				mk.name = "CprRunMarker"
+				Game.props_root.add_child(mk)
+				mk.global_transform = xf
+				nodes = [mk]
 		"asystole":
 			var pa := spawn_patient(xf, "lie", "asystole")
 			var bag_pa := _prop("medical_bag", xf, Vector3(1.0, 0, 0.3))

@@ -39,6 +39,8 @@ const BASE := {
 		"gun": true, "auto": true, "mag": 30, "damage": 29.0, "impulse": 5.0, "range": 220.0, "fire_delay": 0.085, "reload_time": 2.1, "spread": 0.012, "recoil": 1.1, "sound": "shot_rifle", "two_handed": true, "grip": Vector3.ZERO},
 	"sniper": {"name": "Bolt-action rifle", "category": "weapons", "kind": "weapon", "desc": "Five rounds, one shot each. Long range, steady hands.",
 		"gun": true, "mag": 5, "damage": 96.0, "impulse": 14.0, "range": 500.0, "fire_delay": 1.1, "reload_time": 3.0, "spread": 0.002, "recoil": 2.2, "sound": "shot_sniper", "two_handed": true, "grip": Vector3.ZERO},
+	"lever_rifle": {"name": "Lever-action rifle", "category": "weapons", "kind": "weapon", "desc": "Nine rounds of heavy rifle ammunition. Work the lever between shots. Two hands.",
+		"gun": true, "mag": 9, "damage": 58.0, "impulse": 9.0, "range": 320.0, "fire_delay": 0.55, "reload_time": 3.2, "spread": 0.006, "recoil": 1.8, "sound": "shot_rifle", "two_handed": true, "grip": Vector3.ZERO},
 	"knife": {"name": "Knife", "category": "weapons", "kind": "weapon", "melee": "slash", "desc": "Fixed-blade knife. Causes bleeding.",
 		"damage": 16.0, "impulse": 2.0, "range": 1.7, "fire_delay": 0.38, "model": "res://assets/models/knife.glb"},
 	"bat": {"name": "Baseball bat", "category": "weapons", "kind": "weapon", "melee": "blunt", "desc": "Ash wood bat. Heavy blunt impacts.",

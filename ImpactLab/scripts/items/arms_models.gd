@@ -135,6 +135,32 @@ static func rifle() -> Node3D:
 	_m(root, "eject", Vector3(0.025, 0.06, -0.05))
 	return root
 
+static func lever() -> Node3D:
+	var root := Node3D.new()
+	root.name = "lever_rifle"
+	var wood := Mats.m("wood_bat")
+	var gm := Mats.m("gunmetal")
+	var steel := Mats.m("steel")
+	_grip(root, wood, -14.0, 0.03, 0.1)
+	# receiver and wooden furniture
+	_b(root, Vector3(0.04, 0.07, 0.24), steel, Vector3(0, 0.03, -0.06))
+	_b(root, Vector3(0.042, 0.06, 0.34), wood, Vector3(0, 0.0, -0.42))
+	_b(root, Vector3(0.042, 0.09, 0.3), wood, Vector3(0, 0.005, 0.22), Vector3(-6, 0, 0))
+	_b(root, Vector3(0.042, 0.1, 0.016), Mats.m("rubber"), Vector3(0, 0.0, 0.37), Vector3(-6, 0, 0))
+	# barrel with tube magazine underneath
+	_z(root, 0.0105, 0.62, steel, Vector3(0, 0.042, -0.56))
+	_z(root, 0.0085, 0.5, gm, Vector3(0, 0.012, -0.5))
+	_b(root, Vector3(0.006, 0.02, 0.008), steel, Vector3(0, 0.063, -0.84))
+	_b(root, Vector3(0.016, 0.018, 0.012), steel, Vector3(0, 0.07, 0.04))
+	# lever loop under the receiver
+	var lever := Node3D.new(); lever.name = "slide"; root.add_child(lever)
+	_b(lever, Vector3(0.012, 0.012, 0.13), gm, Vector3(0, -0.058, -0.02))
+	_b(lever, Vector3(0.012, 0.05, 0.012), gm, Vector3(0, -0.035, -0.085))
+	_b(lever, Vector3(0.012, 0.05, 0.012), gm, Vector3(0, -0.035, 0.045))
+	_m(root, "muzzle", Vector3(0, 0.043, -0.87))
+	_m(root, "eject", Vector3(0.025, 0.05, -0.04))
+	return root
+
 static func sniper() -> Node3D:
 	var root := Node3D.new()
 	root.name = "sniper"

@@ -394,7 +394,7 @@ func _treat_page(p: VBoxContainer) -> void:
 	for a in [["Gauze", "gauze"], ["Dressing", "dressing"], ["Bandage", "bandage"], ["Splint", "splint"], ["Cast", "cast"], ["Reduce / align", "reduce"],
 			["Cervical collar", "collar"], ["Spine board", "board"], ["Oxygen on/off", "oxygen"], ["IV fluids", "iv"], ["Analgesic", "analgesic"], ["Sedation", "sedation"],
 			["Defibrillator", "aed"], ["CPR (2 s)", "cpr"], ["Surgery", "surgery"], ["Rehab session", "rehab"],
-			["Rescue breath", "breath"], ["Epinephrine", "epi"], ["Tourniquet on/off", "tourniquet"], ["Needle decompression", "needle"], ["Blood transfusion", "blood"]]:
+			["Rescue breath", "breath"], ["Epinephrine", "epi"], ["Tourniquet on/off", "tourniquet"], ["Needle decompression", "needle"], ["Blood transfusion", "blood"], ["Defibrillator pads", "pads"], ["Bag-valve mask", "bvm"], ["Check pulse", "pulse"]]:
 		g.add_child(UIKit.button(a[0], func(): _act(a[1])))
 	var g2 := _grid(p)
 	g2.add_child(UIKit.button("Remove splint", func():

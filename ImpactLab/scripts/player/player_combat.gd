@@ -26,10 +26,12 @@ var loadouts: Dictionary = {}
 var last_thrown: Grenade = null
 var _laser_dot: MeshInstance3D
 var cpr: CprController
+var touch: TouchExam
 
 func _init(player: PlayerController) -> void:
 	p = player
 	cpr = CprController.new(player)
+	touch = TouchExam.new(player)
 	if p.viewmodel:
 		p.viewmodel.attach_provider = Callable(self, "attachments")
 
@@ -150,6 +152,7 @@ func recent_fire() -> float:
 
 func update(rd: float) -> void:
 	cpr.update(rd)
+	touch.update(rd)
 	_update_laser()
 	_cool -= rd
 	_fire_glow = maxf(0.0, _fire_glow - rd * 5.0)
@@ -501,10 +504,15 @@ const MED_SOUND := {"stethoscope": "stethoscope", "bp": "cuff_pump", "xray": "xr
 	"splint": "velcro", "cast": "cloth", "examine": "cloth", "collar": "velcro", "board": "velcro", "oxygen": "spray_hiss", "analgesic": "inject", "iv": "inject", "reduce": "cloth",
 	"oximeter": "monitor_beep", "thermometer": "monitor_beep", "ecg": "monitor_beep", "ultrasound": "xray_click", "torch": "ui_click", "neuro": "cloth",
 	"aed": "defib_charge", "rehab": "cloth", "cprpump": "cpr_thump", "breath": "spray_hiss", "epi": "inject",
-	"tourniquet": "velcro", "needle": "inject", "blood": "inject"}
+	"tourniquet": "velcro", "needle": "inject", "blood": "inject", "bvm": "spray_hiss", "pads": "velcro", "radio": "ui_click"}
 
 ## Medical equipment: the action runs when the use animation finishes, on the region under the crosshair.
 func _use_equipment(def: Dictionary) -> void:
+	if str(def.get("med", "")) == "radio":
+		Ambulance.call_for_help(p.global_position)
+		Sfx.play3d("ui_click", p.cam_origin() + p.cam_forward() * 0.3, -3.0, 0.6, "Medical")
+		_cool = 1.0
+		return
 	var npc := p.aimed_npc(2.8)
 	if npc == null or npc.kind == "dummy":
 		Game.say("Aim at a patient to use the %s" % str(def["name"]).to_lower())
@@ -535,7 +543,7 @@ func _finish_equipment() -> void:
 	if p.global_position.distance_to((npc as Node3D).global_position) > 4.0:
 		Game.say("Patient moved away")
 		return
-	var res := MedActions.perform(str(d["action"]), (npc as Npc).health.patient, str(d["region"]), {"dt": 3.0})
+	var res := MedActions.perform(str(d["action"]), (npc as Npc).health.patient, str(d["region"]), {"dt": 3.0, "need_pads": true})
 	(npc as Npc).after_med_action(res)
 	Game.show_reading(res)
 	if bool(res.get("open_xray", false)) and Game.med_ui and Game.med_ui.has_method("open_patient"):

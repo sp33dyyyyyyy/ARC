@@ -64,7 +64,7 @@ func _go() -> void:
 	await secs(1.0)
 	target = _make_target(pl.global_position + Vector3(0, 1.0, -4.0))
 	await secs(0.3)
-	var def_ids := ["revolver", "smg", "shotgun", "rifle", "sniper"]
+	var def_ids := ["revolver", "smg", "shotgun", "rifle", "sniper", "lever_rifle"]
 	# ---- every gun: its own magazine, fire, damage
 	for id in def_ids:
 		var d := ItemDB.get_def(id)

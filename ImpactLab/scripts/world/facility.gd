@@ -45,6 +45,7 @@ func build() -> void:
 	MapHallB.build(builder, self)
 	MapRange.build(builder, self)
 	MapMedical.build(builder, self)
+	MapStreet.build(builder, self)
 	builder.finish()
 	print("Facility built in %d ms (%d lights)" % [Time.get_ticks_msec() - t0, lights.size()])
 	Settings.changed.connect(_apply_quality)

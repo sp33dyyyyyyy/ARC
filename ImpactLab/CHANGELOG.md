@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.11.0 — Second map, hands-on medical round two, NPC cover, lever rifle
+
+Saves still load. Tested with the headless suites and a simulated headset (hands moved by script). **None of it has been felt with real controllers or run on a headset, a Windows PC or Wine.** Windows is not rebuilt (still 0.8.0); only the Quest APK is.
+
+### World: Harbour Street (second area)
+- A new area north of the plaza (x -45..45, z -215..-125): a street with an **apartment block** (outside stairs to a landing), a **two-storey clinic** (interior stairs, beds, monitor, defibrillator cart, medical bags), a **warehouse with a mezzanine** (stairs up), jersey barriers, low walls, car wrecks, dumpsters, a shipping container, a vending machine, benches and street lights. About 34 default props and 540 mesh instances (an estimate of cost, not a frame-time measurement).
+- Two **travel gates** (lit archways): aim at one and press interact to cross between Concrete Works and Harbour Street. They teleport the player; nothing streams or loads.
+- All three staircases were walked with the real player controller in the `walk` suite (44 legs now).
+
+### Hands-on medical, round two
+- **Bag-valve mask** (`bvm`): rescue breaths with a stronger oxygen effect than the pocket mask; in the world it has to be held at the head or neck, and it will not squeeze a patient who breathes well.
+- **Defibrillator pads** (`defib_pads`): stick on thorax/abdomen; with pads on, the automatic defibrillator works and its shock odds are a little better. The handheld AED refuses until pads are on.
+- **Pulse checks**: neck (needs systolic about 50 or more) and wrist (about 80 or more); an arrested patient has none. In VR an empty hand held on the neck or wrist for 1.2 s takes a pulse.
+- **Touch exams (VR only)**: hold a stethoscope, oximeter, thermometer, torch, ECG, neuro kit or BP cuff against a body part for about a second and it reads that part. Hands pumping on the chest do not trigger it.
+- **Needle decompression** now only works on the chest (thorax), not any region.
+- **Radio** (`radio`): call an ambulance. Two paramedics (green shirt, cap) walk in after about 60 s (setting `ambulance_eta`), look for anyone hurt, put on pads, shock a shockable rhythm, give epinephrine in asystole, do compressions (only one at a time), start IVs and oxygen and dress bleeding. They are not scared by gunfire past a cap.
+- **Scored CPR run** (scenario *CPR run*): a mannequin in arrest and a medical bag; the 120 s clock (setting `cpr_run_seconds`) starts at the first compression and the result is scored out of 100: rate (95 to 125 per minute) 35, depth (4.8 to 6.3 cm) 30, hands-on time 20, breaths (2 per 30) 15. Under five compressions scores 0.
+
+### Characters
+- **Cover:** a fleeing NPC that has a threat now looks 2.5, 5 and 8 m around for a spot that no ray from the threat reaches (walls, barriers, cars, crates) and runs to it, then crouches. It does not look at all if nothing is in range. This is a simple line-of-sight rule, not tactics: no peeking, no flanking, no leaving cover when the shooter moves.
+- NPC medics (above) are new NPC behaviour.
+
+### Items
+- **Lever-action rifle** (`lever_rifle`): 9 rounds, 58 damage, 0.55 s between shots, laser and red dot only; model, ADS pose and a lever animation (reuses the slide animation).
+- New equipment: `bvm`, `defib_pads`, `radio`, `scn_cpr_run`.
+
+### Fixed
+- A default prop (`sofa`) in the new street was not a real item and silently did not spawn, which the soak suite caught (239 of 240 props after a reset); replaced and a test now checks that every default prop id exists.
+- Paramedics fell through glass skylights and ragdolled because their spawn probe hit things characters fall through; it now uses the same layers as characters and skips glass.
+- A leftover bug in the test for the CPR stroke counter: clearing only half of the patient's rolling window desynced it. The product code was not at fault.
+
+### Not done
+- **Foot placement on stairs** (foot IK): not attempted; the rig has no foot bones to solve.
+- **NPCs carrying or dragging patients**, and cover tactics beyond a hiding spot.
+- **Tourniquet wrap by hand motion** and **needle at a chosen rib gap** in VR: the equipment-click route still works; only the thoracic region is checked.
+- **A real headset check.** There is none here. Hand tracking noise of +-3 mm is simulated in the CPR test, nothing more.
+
 ## 0.10.0 — Hands-on CPR, more treatments, more kinds of people
 
 Saves still load. Tested with the headless suites and a simulated headset (hands moved by script). **None of it has been felt with real controllers or run on a headset or PC.** Windows is not rebuilt; only the Quest APK is.

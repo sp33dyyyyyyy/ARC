@@ -308,5 +308,36 @@ func _go() -> void:
 			await get_tree().process_frame
 			hand_to("right", base + Vector3(0, 0.3 * absf(sin(float(i) * 0.3)), 0))
 		check("VR: waving a hand about does not count", pat.comp_count == c0)
+		# tracking noise: +-3 mm of random jitter on a resting hand never counts as a press
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		for i in 200:
+			await get_tree().process_frame
+			hand_to("right", base + Vector3(rng.randf_range(-0.003, 0.003), rng.randf_range(-0.003, 0.003), rng.randf_range(-0.003, 0.003)))
+			hand_to("left", base + Vector3(0.02, rng.randf_range(-0.003, 0.003), 0))
+		check("VR: +-3 mm hand-tracking noise on a resting hand is not a compression", pat.comp_count == c0, "n=%d" % (pat.comp_count - c0))
+		# real strokes with the same noise on top still count, and depth stays close
+		c0 = pat.comp_count
+		pat._comp_depths.clear()
+		pat._comp_times.clear()
+		var noisy := 10
+		for s2 in noisy:
+			var t2 := 0.0
+			while t2 < period:
+				await get_tree().process_frame
+				var dt2 := get_process_delta_time()
+				t2 += dt2
+				cc.clock_override += dt2
+				var ph2 := clampf(t2 / period, 0.0, 1.0)
+				var y2 := 0.05 * 0.5 * (1.0 + cos(TAU * ph2)) + rng.randf_range(-0.003, 0.003)
+				hand_to("right", base - Vector3(0, 0.05, 0) + Vector3(0, y2, 0))
+				hand_to("left", base - Vector3(0, 0.05, 0) + Vector3(0.02, y2, 0))
+		var got := pat.comp_count - c0
+		var avg2 := 0.0
+		for d2 in pat._comp_depths:
+			avg2 += float(d2)
+		avg2 /= maxf(1.0, float(pat._comp_depths.size()))
+		check("VR: noisy 5 cm strokes still count (%d of %d)" % [got, noisy], got >= noisy - 3 and got <= noisy + 1)
+		check("VR: noisy strokes read %.1f cm for a 5 cm travel" % avg2, absf(avg2 - 5.0) < 2.0)
 	print("SUMMARY %d/%d passed, %d failed" % [total - fails, total, fails])
 	get_tree().quit(1 if fails > 0 else 0)

@@ -29,6 +29,7 @@ static func build(id: String) -> Node3D:
 		"shotgun": return ArmsModels.shotgun()
 		"rifle": return ArmsModels.rifle()
 		"sniper": return ArmsModels.sniper()
+		"lever_rifle": return ArmsModels.lever()
 		"crowbar": return ArmsModels.crowbar()
 		"machete": return ArmsModels.machete()
 		"axe": return ArmsModels.axe()

@@ -103,6 +103,9 @@ var _comp_depths: Array = []
 var epi_t := 0.0                     # simulated seconds of epinephrine effect left
 var rosc_progress := 0.0             # 0..1 towards a spontaneous restart (asystole, with CPR + epinephrine)
 var tourniquet: Dictionary = {}      # limb region -> simulated seconds it has been on
+var pads_on := false                # defibrillator pads stuck on the chest
+var comp_log: Array = []            # [time, depth] of every compression this arrest (for scored runs)
+var breath_log: Array = []          # times of rescue breaths
 var transfusing := 0.0               # ml of donor blood still running in
 var shocks := 0
 var restored := false                # true when recently resuscitated (for NPC reactions)
@@ -817,6 +820,8 @@ func _start_arrest(cause: String) -> void:
 	comp_count = 0
 	breath_count = 0
 	comp_since_breath = 0
+	comp_log.clear()
+	breath_log.clear()
 	rosc_progress = 0.0
 	hr = 0.0
 	death_time = Time.get_ticks_msec() / 1000.0
@@ -873,6 +878,9 @@ func compress(depth_cm: float, now: float) -> Dictionary:
 		_comp_depths.pop_front()
 	comp_count += 1
 	comp_since_breath += 1
+	comp_log.append([now, depth_cm])
+	if comp_log.size() > 600:
+		comp_log.pop_front()
 	var rate := 0.0
 	if _comp_times.size() >= 3:
 		rate = 60.0 * float(_comp_times.size() - 1) / maxf(0.2, float(_comp_times[_comp_times.size() - 1]) - float(_comp_times[0]))
@@ -907,16 +915,27 @@ func compress(depth_cm: float, now: float) -> Dictionary:
 
 ## A rescue breath (mouth to mouth or bag mask): raises oxygen a little if the heart is stopped
 ## or the patient is not breathing. 30 compressions to 2 breaths keeps the blood oxygenated.
-func rescue_breath() -> Dictionary:
-	if not arrest and rr > 6.0:
+func rescue_breath(boost: float = 1.0) -> Dictionary:
+	if not arrest and rr > (10.0 if boost > 1.0 else 6.0):
 		return {"ok": false, "msg": "The patient is breathing."}
 	if i("trachea") < 0.3:
 		return {"ok": false, "msg": "The airway is blocked: the breath does not go in."}
 	breath_count += 1
 	comp_since_breath = 0
-	spo2 = minf(85.0 if cpr_t > 0.0 else 70.0, spo2 + 9.0)
+	breath_log.append(sim_t)
+	spo2 = minf((85.0 if cpr_t > 0.0 else 70.0) + (8.0 if boost > 1.0 else 0.0), spo2 + 9.0 * boost)
 	_treat_log("Rescue breath given")
 	return {"ok": true, "msg": "Chest rises. Breath given."}
+
+## Fingers on an artery. The neck (carotid) is felt until the pressure is very low, the wrist
+## (radial) only while it is reasonable, which is why you check the neck in a collapse.
+func pulse_check(site: String) -> Dictionary:
+	var need := 50.0 if site == "neck" else 80.0
+	if arrest or sbp < need or hr < 20.0:
+		return {"present": false, "rate": 0, "strength": "none", "msg": "No pulse felt at the %s." % ("neck" if site == "neck" else "wrist")}
+	var strength := "strong" if sbp > 105.0 else ("weak" if sbp > 85.0 else "thready")
+	var rhythm_txt := "regular" if rhythm == "sinus" else "irregular"
+	return {"present": true, "rate": int(hr), "strength": strength, "msg": "%s pulse at the %s, about %d a minute, %s." % [strength.capitalize(), "neck" if site == "neck" else "wrist", int(hr), rhythm_txt]}
 
 ## Epinephrine (adrenaline): in arrest it makes CPR and shocks more likely to work for a few
 ## minutes; with a pulse it speeds the heart and raises the pressure.
@@ -1007,7 +1026,7 @@ func defibrillate(joules: float = 200.0) -> Dictionary:
 		pain_spike = minf(100.0, pain_spike + 30.0)
 		return {"ok": false, "msg": "Patient has a pulse. Shock not indicated."}
 	if rhythm == "vfib":
-		var p := 0.5 + 0.2 * (cpr_quality if cpr_t > 0.0 else 0.0) + (0.1 if epi_t > 0.0 else 0.0) + (0.1 if joules >= 200.0 else 0.0) - arrest_t / ARREST_WINDOW * 0.5
+		var p := 0.5 + 0.2 * (cpr_quality if cpr_t > 0.0 else 0.0) + (0.1 if epi_t > 0.0 else 0.0) + (0.1 if joules >= 200.0 else 0.0) + (0.06 if pads_on else 0.0) - arrest_t / ARREST_WINDOW * 0.5
 		if rng.randf() < p and volume_fraction() > 0.35 and i("heart") > 0.2 and not brain_dead:
 			arrest = false
 			arrest_t = 0.0
@@ -1705,6 +1724,7 @@ func fully_heal() -> void:
 	iv_active = false
 	iv_ml = 0.0
 	epi_t = 0.0
+	pads_on = false
 	rosc_progress = 0.0
 	tourniquet.clear()
 	_ischemic.clear()
@@ -1769,7 +1789,7 @@ func serialize() -> Dictionary:
 		"arrest": arrest, "arrest_t": arrest_t, "bd": brain_dead, "cons": consciousness, "conc": concussion, "sed": sedation, "ana": analgesia,
 		"pain": pain, "stress": stress, "o2": oxygen_flow, "iv": iv_active, "iv_ml": iv_ml, "sim_t": sim_t, "heal_t": heal_t,
 		"hist": history.slice(maxi(0, history.size() - 30)), "rehab": rehab_total,
-		"fx": _fx_to_json(), "cast": cast.duplicate(), "bq": bone_quality, "epi": epi_t, "rosc": rosc_progress, "tq": tourniquet.duplicate(), "isch": _ischemic.duplicate(), "tfu": transfusing}
+		"fx": _fx_to_json(), "cast": cast.duplicate(), "bq": bone_quality, "epi": epi_t, "rosc": rosc_progress, "tq": tourniquet.duplicate(), "isch": _ischemic.duplicate(), "tfu": transfusing, "pads": pads_on}
 
 func _fx_to_json() -> Dictionary:
 	var out := {}
@@ -1883,6 +1903,7 @@ func deserialize(d: Dictionary) -> void:
 	tourniquet = (d.get("tq", {}) as Dictionary).duplicate()
 	_ischemic = (d.get("isch", {}) as Dictionary).duplicate()
 	transfusing = float(d.get("tfu", 0.0))
+	pads_on = bool(d.get("pads", false))
 	sim_t = float(d.get("sim_t", 0.0))
 	heal_t = float(d.get("heal_t", 0.0))
 	history = (d.get("hist", []) as Array).duplicate(true)

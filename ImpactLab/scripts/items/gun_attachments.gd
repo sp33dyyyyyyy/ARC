@@ -18,6 +18,7 @@ const ALLOWED := {
 	"rifle": ["suppressor", "ext_mag", "laser", "red_dot"],
 	"shotgun": ["ext_mag", "laser", "red_dot"],
 	"sniper": ["suppressor", "ext_mag", "laser"],
+	"lever_rifle": ["laser", "red_dot"],
 }
 
 const SUPPRESSED_DAMAGE := 0.92

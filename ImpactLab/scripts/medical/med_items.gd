@@ -98,6 +98,8 @@ const ITEMS := {
 		"desc": "A patient in ventricular fibrillation on the floor, with a defibrillator cart."},
 	"scn_asystole": {"name": "Flat-line arrest (CPR drill)", "category": "scenarios", "kind": "scenario", "scenario": "asystole",
 		"desc": "A patient with a flat line: shocks do nothing. Give good compressions with rescue breaths and epinephrine. Pocket mask, epinephrine and a medical bag beside them."},
+	"scn_cpr_run": {"name": "CPR run (scored)", "category": "scenarios", "kind": "scenario", "scenario": "cpr_run",
+		"desc": "A resuscitation mannequin in arrest and a medical bag. Your clock starts at the first compression and runs two minutes; you are scored on rate, depth, hands-off time and breaths."},
 	"scn_tension": {"name": "Tension pneumothorax", "category": "scenarios", "kind": "scenario", "scenario": "tension",
 		"desc": "Worsening breathing from a lung collapsing under pressure. Needs needle decompression."},
 	"scn_arm_bleed": {"name": "Arm bleed (tourniquet)", "category": "scenarios", "kind": "scenario", "scenario": "arm_bleed",

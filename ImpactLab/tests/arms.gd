@@ -114,7 +114,7 @@ func _go() -> void:
 	await physics(10)
 
 	# ---------------- content: every new item exists, is modelled and sounds
-	var gun_ids := ["revolver", "smg", "shotgun", "rifle", "sniper"]
+	var gun_ids := ["revolver", "smg", "shotgun", "rifle", "sniper", "lever_rifle"]
 	var melee_ids := ["crowbar", "machete", "axe", "sledge"]
 	for id in gun_ids:
 		var d := ItemDB.get_def(id)
