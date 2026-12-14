@@ -1,6 +1,6 @@
 # Impact Lab on Meta Quest 3 (standalone VR)
 
-> **0.12.0.** The APK in `out/quest/` is now the **0.12.0** build: 0.11.0 plus NPC foot placement on stairs, NPCs that drag casualties and get round obstacles, a tourniquet wrapped by hand motion, a needle at a chosen rib gap, and an in-view performance readout and CSV log. The 0.11.0 build was 0.10.0 plus a second map (Harbour Street, two travel gates), bag-valve mask, defibrillator pads, pulse checks, a radio that calls paramedics, a scored CPR run, VR touch exams, NPC cover and a lever rifle. The 0.10.0 build was: 0.9.0 plus hands-on CPR (pump with your hands over a patient's chest), epinephrine, tourniquet, needle decompression, blood bags, new body types and bystander CPR. The 0.9.0 build was (0.8.1 plus throwing by hand motion, hold-to-hold grip, hold-and-release grenades and a view height setting) (adds spine board and triage drill, stride-matched gait and hit reactions, gun attachments, grenades and large props; attachments are cycled with grip + left stick click): it includes the hip-holster **belt**, all the new guns and melee weapons, two-handed aiming, swing melee, the aim-camera fix, the new walk/run/fall animation and the paralysis system. Belt and gun handling are tested only with simulated hands (`tests/arms.gd`, `tests/vr.gd`).
+> **0.12.1.** Fixes a black picture with sound only (XR shaders were never enabled, see `CHANGELOG.md`); not confirmed on a headset yet. 0.12.0 was: the APK in `out/quest/` is now the **0.12.0** build: 0.11.0 plus NPC foot placement on stairs, NPCs that drag casualties and get round obstacles, a tourniquet wrapped by hand motion, a needle at a chosen rib gap, and an in-view performance readout and CSV log. The 0.11.0 build was 0.10.0 plus a second map (Harbour Street, two travel gates), bag-valve mask, defibrillator pads, pulse checks, a radio that calls paramedics, a scored CPR run, VR touch exams, NPC cover and a lever rifle. The 0.10.0 build was: 0.9.0 plus hands-on CPR (pump with your hands over a patient's chest), epinephrine, tourniquet, needle decompression, blood bags, new body types and bystander CPR. The 0.9.0 build was (0.8.1 plus throwing by hand motion, hold-to-hold grip, hold-and-release grenades and a view height setting) (adds spine board and triage drill, stride-matched gait and hit reactions, gun attachments, grenades and large props; attachments are cycled with grip + left stick click): it includes the hip-holster **belt**, all the new guns and melee weapons, two-handed aiming, swing melee, the aim-camera fix, the new walk/run/fall animation and the paralysis system. Belt and gun handling are tested only with simulated hands (`tests/arms.gd`, `tests/vr.gd`).
 
 > **Status: built, never run on a headset.** The Quest APK was produced and inspected (manifest, native libraries, signature), and the VR logic (controller mapping, locomotion, turning, room-scale walking, menu laser, wrist HUD) is covered by an automated test that drives the game with *simulated* controller input (`tests/vr.gd`). Nobody has put the APK on a Quest 3 yet, so OpenXR start-up, tracking, rendering in the headset, comfort and **frame rate are unverified**. Expect to adjust things on the first real run (see "Known risks").
 
@@ -18,7 +18,16 @@ The repository holds the APK as two parts in `out/quest/` (it is 127.9 MB); join
    ```
 4. Start it from **Library → Unknown Sources** in the headset. (The APK is signed with a debug key, which is fine for sideloading; it cannot be published to the Meta store as is.)
 
-The APK is `com.evan.impactlab.quest`, versionCode 13 / 0.12.0, arm64-v8a only. It installs next to the phone and PC versions without touching them.
+The APK is `com.evan.impactlab.quest`, versionCode 14 / 0.12.1, arm64-v8a only. It installs next to the phone and PC versions without touching them.
+
+## If it does not start
+Please send the log. With the headset connected by USB and developer mode on:
+```
+adb logcat -c
+(start Impact Lab from Library > Unknown Sources)
+adb logcat -d -s godot:V GodotApp:V OpenXR:V openxr:V AndroidRuntime:E DEBUG:V > impactlab_log.txt
+```
+Lines starting `E`, anything with "XR shaders", "OpenXR", "Vulkan" or "FATAL" show where it stops. Say also what you see: black, a flat window, a frozen frame, or a crash back to Home.
 
 ## Measuring on the headset (new in 0.12.0)
 Nothing here has been measured on a headset; these are the tools to do it.

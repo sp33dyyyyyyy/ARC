@@ -2,6 +2,10 @@
 
 All automated tests run **headless on Godot 4.7.2 on Linux x86-64 in a software-rendered container** (no GPU). **Nothing was run on a physical Windows PC, a Quest, a phone, Wine or an emulator.** Logic and physics results transfer; frame rates, GPU time, how the effects look on a real GPU, and the feel of the controls do not. The Windows exe and installer were built here but **never started**; only the file headers and package contents were checked.
 
+## 0.12.1 (fix: sound but no picture on a Quest 3)
+Reported from a real Quest 3 running 0.12.0: only audio. Cause found by reading the engine:  was never set and Godot refuses stereo output without it. Fixed (,  for Android builds). New suite  (6 checks, 0 failed) checks the settings and the Quest preset. After the change,  83,  85,  85,  92,  19,  53 all pass; the other suites were not re-run for this one-setting change (they ran on 0.12.0, below). The exported APK's project data was checked to contain the setting.
+- **Quest APK 0.12.1**: versionCode 14, arm64-v8a, 128,054,717 bytes, SHA-256 of the joined parts `b7733f0b6edff742c23809191cc94ff26214659facf9a810bbf089616d4b2043`, debug-key signed. **Whether it now shows a picture is not verified: no headset here.**
+
 ## 0.12.0 (foot placement, dragging, hand-motion tourniquet and needle, obstacle sidestep, measuring aids)
 Full run of 31 suites one after another (settings file cleared before each), 1,109 checks, **0 failed**: `loadall` 83 scripts · `settings` 85 · `medical` 64 · `anatomy` 36 · `fracture` 71 · `ragdoll` 22 · `care` 31 · `cpr` 67 · `people` 22 · `hands` 44 · **`handtreat` 25 (new)** · **`feet` 7 (new)** · **`drag` 14 (new)** · **`detour` 4 (new)** · **`perflog` 14 (new)** · `world` 27 · `vrhands` 19 · `pc` 53 · `gameplay` 65 · `guns` 41 · `gear` 55 · `items` 13 · `sfx` 20 · `blood` 12 · `bones` 16 · `gait` 49 · `walk` 44 legs · `soak` 11 · `vr` 85 · `arms` 92 · `perf` 1 (79 of 150 props asleep; the threshold is more than 75).
 

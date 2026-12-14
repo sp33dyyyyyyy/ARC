@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.1 — Fix: nothing visible in the headset (only sound)
+
+Reported on a Quest 3 with the 0.12.0 APK: **only audio, no picture.** This is the first report from a real headset; every earlier Quest APK (0.5.0 to 0.12.0) has the same problem.
+
+- **Cause (found by reading the engine, not by seeing it on a headset):** the project never set `xr/shaders/enabled`. The Godot binary contains the message *"XR shaders are not enabled in project settings. Stereoscopic output is not supported unless they are enabled."* The OpenXR session still starts (so tracking and sound work) but no stereo image is drawn. The export also launches with `--xr_mode_openxr`, which is why the session began without `xr/openxr/enabled`.
+- **Fix:** `xr/shaders/enabled=true`, and `xr/openxr/enabled=true` for Android builds only (a feature override, so desktop tests and the editor do not look for a headset). The new suite `xrconfig` checks these settings and the Quest export preset.
+- **Not verified:** that this is the only cause. I cannot see the headset, so the fix is untested on one. If the picture is still black, the log is needed (see `docs/BUILD_QUEST.md`, "If it does not start").
+- Quest APK versionCode 14 / 0.12.1.
+
 ## 0.12.0 — The not-done list: foot placement, dragging casualties, hand-motion tourniquet, rib-gap needle, headset measuring aids
 
 Saves still load. Tested with the headless suites and a simulated headset (hands moved by script). **None of it has been felt with real controllers or run on a headset, a Windows PC or Wine.** Windows is not rebuilt (still 0.8.0); only the Quest APK is.
