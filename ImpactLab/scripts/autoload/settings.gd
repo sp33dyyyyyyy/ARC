@@ -313,7 +313,7 @@ func apply() -> void:
 	var aa := int(data["aa"])
 	vp.msaa_3d = Viewport.MSAA_4X if aa >= 3 else (Viewport.MSAA_2X if (aa == 2 or (Vr.active and aa == 1)) else Viewport.MSAA_DISABLED)
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if (aa == 1 and not Vr.active) else Viewport.SCREEN_SPACE_AA_DISABLED
-	vp.use_occlusion_culling = bool(data["occlusion"])
+	vp.use_occlusion_culling = bool(data["occlusion"]) and not Vr.active
 	# Lower texture quality = blurrier mip selection = less texture memory bandwidth.
 	vp.texture_mipmap_bias = [1.5, 0.75, 0.0][clampi(int(data["texture_quality"]), 0, 2)]
 	var pq := clampi(int(data["physics_quality"]), 0, 3)

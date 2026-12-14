@@ -175,8 +175,9 @@ func _apply_camera_settings() -> void:
 	arm.spring_length = 2.7 if tp else 0.0
 	arm.position = Vector3(0.45, 0.15, 0) if tp else Vector3.ZERO
 	viewmodel.visible = not tp
-	body_rig.visible = tp
-	if _tp_model:
+	if is_instance_valid(body_rig):
+		body_rig.visible = tp
+	if is_instance_valid(_tp_model):
 		_tp_model.visible = tp
 
 func set_look(yaw_rad: float, pitch_rad: float) -> void:
@@ -202,7 +203,11 @@ func enter_vr() -> void:
 	cam.top_level = true
 	cam.current = false
 	viewmodel.vr = true
-	body_rig.visible = false
+	# Only the hands exist in VR: the body model is removed, not just hidden.
+	if is_instance_valid(body_rig):
+		body_rig.queue_free()
+	body_rig = null
+	_tp_model = null
 	_apply_camera_settings()
 
 ## Moves the body by `d` (the player physically walked), colliding with the world. Both
@@ -803,7 +808,7 @@ func cam_forward() -> Vector3:
 	return -cam.global_basis.z
 
 func muzzle_pos() -> Vector3:
-	if is_third_person() and _tp_model:
+	if is_third_person() and is_instance_valid(_tp_model):
 		var m := _tp_model.get_node_or_null("muzzle") as Node3D
 		if m:
 			return m.global_position
@@ -883,8 +888,8 @@ func _on_swapped() -> void:
 	if _tp_model:
 		_tp_model.queue_free()
 		_tp_model = null
-	if item == "":
-		return
+	if item == "" or not is_instance_valid(body_rig):
+		return                  # no body model in VR: the hands hold the item
 	_tp_model = Models.build(item)
 	(body_rig.vis["lower_arm_r"] as Node3D).add_child(_tp_model)
 	_tp_model.position = Vector3(0, -0.31, -0.02)
@@ -1020,7 +1025,7 @@ func respawn() -> void:
 # ------------------------------------------------------------------ third-person body
 
 func _update_body(rd: float) -> void:
-	if not is_third_person():
+	if not is_third_person() or not is_instance_valid(body_rig):
 		return
 	body_rig.rotation.y = yaw
 	var hs := horizontal_speed()

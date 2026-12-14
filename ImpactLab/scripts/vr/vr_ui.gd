@@ -26,6 +26,8 @@ var hud_alpha := 0.0
 var popped := false
 
 var _placed := false
+var _menu_frames := 0
+const MENU_WARMUP_FRAMES := 3
 var _down := false
 var _over := false
 var _last_px := Vector2(-1, -1)
@@ -232,7 +234,10 @@ func _process(delta: float) -> void:
 		return
 	var rd := Game.real_delta(delta)
 	var ui_mode := Game.ui_blocking
-	menu_quad.visible = ui_mode
+	# The panel is only shown once its viewport has drawn a few frames, so an undrawn texture
+	# can never appear as a blank (white) sheet in front of the eyes.
+	_menu_frames = _menu_frames + 1 if ui_mode else 0
+	menu_quad.visible = ui_mode and _menu_frames > MENU_WARMUP_FRAMES
 	menu_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if ui_mode else SubViewport.UPDATE_DISABLED
 	_update_hud(rd, ui_mode)
 	_update_texts(rd, ui_mode)

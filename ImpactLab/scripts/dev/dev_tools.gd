@@ -70,6 +70,20 @@ func _open_ui(what: String) -> void:
 			Settings.changed.emit()
 		"pause":
 			m.pause_menu.open()
+		"npc":
+			# npc:<dist>:<female 0/1>  one frozen NPC facing the player (appearance review)
+			var dd := float(parts[1]) if parts.size() > 1 else 1.8
+			var fem := parts.size() > 2 and parts[2] == "1"
+			var pl5: Node3D = Game.player
+			var n5 := Npc.create("neutral", {"female": fem, "name": "Review"})
+			Game.npcs_root.add_child(n5)
+			n5.global_position = pl5.global_position + Vector3(0, 0, -dd)
+			n5.rotation.y = PI
+			await get_tree().create_timer(0.6).timeout
+			n5.set_physics_process(false)
+			n5.set_process(false)
+		"warning":
+			m.show_content_warning()
 		"vig":
 			Vr.rig.debug_comfort = float(parts[1]) if parts.size() > 1 else 0.6
 		"place":

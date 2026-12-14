@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.12.2 — Still white on a Quest: body removed in VR, recorded voices, more human-looking people
+
+Reported on a Quest 3 with the 0.12.1 APK: a picture now appears but it is **"just white"**, with the suspicion that the body is in the way, plus requests for more realistic people and real voice recordings.
+
+### White view (not confirmed fixed)
+- **I could not reproduce it.** On the desktop software renderer with the simulated headset the scene draws normally, and the player's own body model was already hidden in VR. So the cause is **not found**; the changes below remove the plausible suspects. Treat this as unverified until it has been tried on a headset.
+- The body model is now **deleted** in VR (not just hidden): only the hands/controllers remain. `tests/vrbody.gd` (6 checks) confirms there is no body node, no small mesh within 40 cm of the head, and that holding a pistol still works.
+- In VR the environment no longer uses glow, fog or the colour-adjustment pass, and occlusion culling is off (all three are post effects or culling paths that are cheap to drop and have been trouble spots on mobile XR).
+- The menu / content-warning panel is shown only after its viewport has drawn three frames, so an undrawn texture can never appear as a white sheet in front of the eyes.
+- If it is still white, please send what the first seconds look like (white from the very start, or only after the content warning? do the hands show? does it change when you look around?) and the log (`docs/BUILD_QUEST.md`, "If it does not start").
+
+### Recorded voices
+- 53 new NPC voice clips from **CC0 (public domain) packs on OpenGameArt**, listed with author and source in `ASSET_LICENCES.md` (74 voice clips in total). They add: women calling "Please help somebody!" and "No!", men and women shouting "Medic!", "Get down!", "Look out!", "Cover me!", "Watch your back!", "Backup!", screams, and ten extra male pain grunts / death cries and nine extra female pain clips.
+- Spoken lines (help, plea, scream, warnings, calls for a medic, witness and dodge lines) use a recording about 85% of the time when one fits that line and that voice; the rest of the time, and for every other line, the existing synthesised voice is used. Subtitles and mouth movement follow the recording (a 30 Hz volume envelope saved per clip).
+- `tools/voice_import.py` turns a folder of downloaded files into the project clips (mono, 22.05 kHz, loudness-matched) and writes `assets/audio/voice/envelopes.json`. Tested in `tests/voice.gd` (12 checks).
+- **I have not listened to the clips.** The words come from the file and page names; some may sound different from their description. Men saying "help" is still the synthesised voice (no matching recording was found).
+
+### More realistic people
+- New `scripts/npc/npc_detail.gd`. **Head**: a shaped skull and jaw about 15 cm wide (it was a wide sphere), chin, nose with bridge, tip and wings, shaped ears, brow ridge (men), lips (two pads that open with speech), eyes with a coloured iris, pupil and a highlight, lashes (women). Hair and hats are caps that follow the skull with a hairline, instead of a sphere that covered the eyes.
+- **Body**: torso is a lathe with a waist, chest and hip curve (different for men and women), a collar and sloping shoulder muscle, chest shaping, rounded deltoids, rear, calf bulges; **hands** have four fingers and a two-segment thumb; **shoes** have a rounded toe cap, heel and collar.
+- Cost control for the headset: fine detail has a distance cut-off (face 14 m, hands 9 m, shoes 16 m, body shaping 20 m, all scaled by the level-of-detail setting). Hit boxes, bones, fracture deformation and the mannequin/dummy models are unchanged.
+- Judged only from screenshots on the desktop renderer; they are better than before but are still stylised low-poly people, not scans.
+
+### Other
+- Dev tool: `--open=npc:<dist>:<female 0/1>` (one frozen NPC facing the camera) and `--open=warning`.
+- Quest APK versionCode 15 / 0.12.2.
+
 ## 0.12.1 — Fix: nothing visible in the headset (only sound)
 
 Reported on a Quest 3 with the 0.12.0 APK: **only audio, no picture.** This is the first report from a real headset; every earlier Quest APK (0.5.0 to 0.12.0) has the same problem.

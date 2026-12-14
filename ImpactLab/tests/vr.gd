@@ -260,7 +260,7 @@ func _go() -> void:
 	# ---------------- menus on the floating panel + laser
 	check("menu panel hidden in play", not ui.menu_quad.visible)
 	main.menu.open()
-	await frames(4)
+	await frames(8)
 	check("opening the menu blocks the game and shows the panel", Game.ui_blocking and ui.menu_quad.visible)
 	var qpos := ui.menu_quad.global_position
 	var dist_head := qpos.distance_to(rig.head.global_position)

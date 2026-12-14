@@ -104,20 +104,29 @@ func build(app: Dictionary, owner_npc: Node = null) -> void:
 		MeshKit.add(vis["pelvis"], MeshKit.cyl(0.152 * bw, 0.152 * bw, 0.04, 16), Mats.paint(Color(0.1, 0.08, 0.06), 0.5, 0.2), Vector3(0, 0.085, 0), Vector3.ZERO, Vector3(1, 1, 0.72 * girth))
 	# ---- spine / torso
 	_shape("spine", _box_shape(Vector3(0.3 * bw, 0.44 * hs, 0.2)), Vector3(0, 0.22 * hs, 0))
-	MeshKit.add(vis["spine"], MeshKit.capsule(0.15, 0.52 * hs, 14), shirt, Vector3(0, 0.23 * hs, 0), Vector3.ZERO, Vector3(1.12 * bw * (0.5 + 0.5 * girth), 1, 0.74 * girth))
-	MeshKit.add(vis["spine"], MeshKit.capsule(0.07, 0.42 * bw, 10), shirt, Vector3(0, 0.42 * hs, 0), Vector3(0, 0, 90))
-	if not is_dummy:
-		MeshKit.add(vis["spine"], MeshKit.cyl(0.062, 0.07, 0.05, 12), shirt, Vector3(0, 0.49 * hs, 0))
+	var female_body: bool = bool(app.get("female", false))
+	if is_dummy:
+		MeshKit.add(vis["spine"], MeshKit.capsule(0.15, 0.52 * hs, 14), shirt, Vector3(0, 0.23 * hs, 0), Vector3.ZERO, Vector3(1.12 * bw * (0.5 + 0.5 * girth), 1, 0.74 * girth))
+		MeshKit.add(vis["spine"], MeshKit.capsule(0.07, 0.42 * bw, 10), shirt, Vector3(0, 0.42 * hs, 0), Vector3(0, 0, 90))
+	else:
+		# shaped torso: narrower waist, chest and hip curves, shoulder bar, collar and chest/rear detail
+		MeshKit.add(vis["spine"], MeshKit.lathe(NpcDetail.torso_profile(hs, female_body), 20), shirt, Vector3.ZERO, Vector3.ZERO, Vector3(bw * (0.5 + 0.5 * girth), 1, 0.72 * girth))
+		MeshKit.add(vis["spine"], MeshKit.capsule(0.066, 0.42 * bw, 10), shirt, Vector3(0, 0.42 * hs, 0), Vector3(0, 0, 90))
+		NpcDetail.torso_extras(vis["spine"], vis["pelvis"], shirt, pants, hs, bw, female_body)
+		NpcDetail.lod(vis["spine"], 20.0 * float(Settings.g("lod_bias", 1.0)))
+		NpcDetail.lod(vis["pelvis"], 20.0 * float(Settings.g("lod_bias", 1.0)))
 	# ---- head
 	_shape("head", _sphere_shape(0.125), Vector3(0, 0.15 * hs, 0))
 	MeshKit.add(vis["head"], MeshKit.cyl(0.05, 0.055, 0.12, 10), skin, Vector3(0, 0.03, 0))
-	MeshKit.add(vis["head"], MeshKit.sphere(0.11, 20, 12), skin, Vector3(0, 0.15 * hs, 0), Vector3.ZERO, Vector3(0.9, 1.1, 1.0))
 	if is_dummy:
+		MeshKit.add(vis["head"], MeshKit.sphere(0.11, 20, 12), skin, Vector3(0, 0.15 * hs, 0), Vector3.ZERO, Vector3(0.9, 1.1, 1.0))
 		for s in [-1.0, 1.0]:
 			var mk := MeshKit.add(vis["head"], MeshKit.cyl(0.03, 0.03, 0.01, 16), Mats.m("dummy_joint"), Vector3(s * 0.099, 0.15 * hs, 0), Vector3(0, 0, 90))
 			mk.name = "marker"
 		_face_root = null
 	else:
+		var hh := NpcDetail.head(vis["head"], skin, bool(app.get("female", false)))
+		hh.position = Vector3(0, 0.15 * hs, 0)
 		_build_face(skin, hair, app.get("female", false), app)
 		vis["head"].scale = Vector3.ONE * float(app.get("head", 1.0))
 	# ---- arms
@@ -128,9 +137,14 @@ func build(app: Dictionary, owner_npc: Node = null) -> void:
 		_reg_limb(ua, MeshKit.add(vis[ua], MeshKit.capsule(0.056 * lt, 0.32 * hs, 10), shirt, Vector3(0, -0.14 * hs, 0)), shirt, -0.14 * hs, 0.32 * hs, 0.056 * lt, 10, [])
 		_shape(la, _capsule_shape(0.045 * lt, 0.37 * hs), Vector3(0, -0.165 * hs, 0))
 		var forearm := MeshKit.add(vis[la], MeshKit.capsule(0.043 * lt, 0.29 * hs, 10), skin, Vector3(0, -0.13 * hs, 0))
-		var hand := MeshKit.add(vis[la], MeshKit.box(Vector3(0.055, 0.085, 0.03)), skin, Vector3(0, -0.31 * hs, -0.005))
+		var hand := MeshKit.add(vis[la], MeshKit.box(Vector3(0.055, 0.085, 0.03) if is_dummy else Vector3(0.072, 0.08, 0.026)), skin, Vector3(0, -0.31 * hs, -0.005))
 		_reg_limb(la, forearm, skin, -0.13 * hs, 0.29 * hs, 0.043 * lt, 10, [hand])
-		MeshKit.add(hand, MeshKit.capsule(0.012, 0.07, 6), skin, Vector3(0.0 if side == "l" else 0.0, 0.0, -0.025), Vector3(0, 0, 0))
+		if is_dummy:
+			MeshKit.add(hand, MeshKit.capsule(0.012, 0.07, 6), skin, Vector3(0.0, 0.0, -0.025), Vector3(0, 0, 0))
+		else:
+			NpcDetail.hand(hand, skin, side)
+			NpcDetail.lod(hand, 9.0 * float(Settings.g("lod_bias", 1.0)))
+			NpcDetail.deltoid(vis[ua], shirt, 0.056 * lt)
 		if is_dummy:
 			MeshKit.add(vis[ua], MeshKit.sphere(0.05, 10, 6), Mats.m("dummy_joint"))
 			MeshKit.add(vis[la], MeshKit.sphere(0.045, 10, 6), Mats.m("dummy_joint"))
@@ -142,10 +156,13 @@ func build(app: Dictionary, owner_npc: Node = null) -> void:
 		_reg_limb(th, MeshKit.add(vis[th], MeshKit.capsule(0.078 * lt, 0.48 * hs, 12), pants, Vector3(0, -0.21 * hs, 0)), pants, -0.21 * hs, 0.48 * hs, 0.078 * lt, 12, [])
 		_shape(sh, _capsule_shape(0.062 * lt, 0.44 * hs), Vector3(0, -0.2 * hs, 0))
 		var shin_mesh := MeshKit.add(vis[sh], MeshKit.capsule(0.062 * lt, 0.44 * hs, 12), pants, Vector3(0, -0.2 * hs, 0))
-		var shoe := MeshKit.add(vis[sh], MeshKit.box(Vector3(0.1, 0.085, 0.26)), shoes, Vector3(0, -0.405 * hs, -0.05))
+		var shoe := MeshKit.add(vis[sh], MeshKit.box(Vector3(0.1, 0.085, 0.26) if is_dummy else Vector3(0.092, 0.06, 0.2)), shoes, Vector3(0, -0.405 * hs if is_dummy else -0.41 * hs, -0.05))
 		var extras: Array = [shoe]
 		if not is_dummy:
-			extras.append(MeshKit.add(vis[sh], MeshKit.box(Vector3(0.104, 0.02, 0.264)), Mats.paint(Color(0.85, 0.85, 0.82), 0.8, 0.0), Vector3(0, -0.44 * hs, -0.05)))
+			extras.append(MeshKit.add(vis[sh], MeshKit.box(Vector3(0.098, 0.02, 0.25)), Mats.paint(Color(0.85, 0.85, 0.82), 0.8, 0.0), Vector3(0, -0.44 * hs, -0.05)))
+			NpcDetail.shoe(shoe, shoes)
+			NpcDetail.calf(vis[sh], pants, lt, hs)
+			NpcDetail.lod(shoe, 16.0 * float(Settings.g("lod_bias", 1.0)))
 		_reg_limb(sh, shin_mesh, pants, -0.2 * hs, 0.44 * hs, 0.062 * lt, 12, extras)
 		if is_dummy:
 			MeshKit.add(vis[sh], MeshKit.sphere(0.062, 10, 6), Mats.m("dummy_joint"))
@@ -274,31 +291,30 @@ func _build_face(skin: Material, hair: Material, female: bool, app: Dictionary =
 	_face_root.name = "face"
 	h.add_child(_face_root)
 	var y0 := 0.15 * hs
-	var eye_w := Mats.m("eye_white")
-	var eye_d := Mats.m("eye_dark")
+	var iris_cols := [Color(0.25, 0.16, 0.08), Color(0.3, 0.2, 0.1), Color(0.18, 0.3, 0.45), Color(0.25, 0.4, 0.28), Color(0.12, 0.08, 0.05)]
+	var iris: Color = iris_cols[int(absf(hair_seed(app))) % iris_cols.size()]
 	for s in [-1.0, 1.0]:
-		var ex: float = s * 0.038
-		MeshKit.add(_face_root, MeshKit.sphere(0.017, 10, 6), eye_w, Vector3(ex, y0 + 0.012, -0.088))
-		MeshKit.add(_face_root, MeshKit.sphere(0.0085, 8, 4), eye_d, Vector3(ex, y0 + 0.012, -0.103))
+		var ex: float = s * 0.032
+		NpcDetail.eye(_face_root, ex, y0 + 0.012, iris)
 		var lid := Node3D.new()
-		lid.position = Vector3(ex, y0 + 0.032, -0.094)
+		lid.position = Vector3(ex, y0 + 0.03, -0.094)
 		_face_root.add_child(lid)
-		MeshKit.add(lid, MeshKit.box(Vector3(0.042, 0.04, 0.022)), skin, Vector3(0, -0.02, 0))
+		MeshKit.add(lid, MeshKit.box(Vector3(0.034, 0.036, 0.018)), skin, Vector3(0, -0.018, 0))
+		if female:
+			NpcDetail.lashes(lid)
 		var brow := Node3D.new()
 		brow.position = Vector3(ex, y0 + 0.045, -0.1)
 		_face_root.add_child(brow)
-		MeshKit.add(brow, MeshKit.box(Vector3(0.042, 0.009, 0.012)), hair)
+		MeshKit.add(brow, MeshKit.box(Vector3(0.036, 0.007 if female else 0.009, 0.01)), hair)
 		if s < 0:
 			_lid_l = lid; _brow_l = brow
 		else:
 			_lid_r = lid; _brow_r = brow
-		MeshKit.add(_face_root, MeshKit.sphere(0.022, 8, 4), skin, Vector3(s * 0.1, y0 + 0.0, 0.0), Vector3.ZERO, Vector3(0.5, 1.0, 0.8))
-	MeshKit.add(_face_root, MeshKit.box(Vector3(0.024, 0.042, 0.03)), skin, Vector3(0, y0 - 0.02, -0.105), Vector3(-12, 0, 0))
+	NpcDetail.face_shape(_face_root, skin, y0, female)
 	_mouth = Node3D.new()
 	_mouth.position = Vector3(0, y0 - 0.058, -0.097)
 	_face_root.add_child(_mouth)
-	MeshKit.add(_mouth, MeshKit.box(Vector3(0.048, 0.012, 0.012)), Mats.m("mouth"))
-	MeshKit.add(_face_root, MeshKit.sphere(0.06, 12, 6), skin, Vector3(0, y0 - 0.075, -0.045), Vector3.ZERO, Vector3(1.2, 0.8, 1.0))
+	NpcDetail.lips(_mouth, (skin as StandardMaterial3D).albedo_color, female)
 	# Hair
 	var style := str(app.get("hair_style", "long" if female else "short"))
 	var hd: Node3D = vis["head"]
@@ -306,32 +322,35 @@ func _build_face(skin: Material, hair: Material, female: bool, app: Dictionary =
 		"bald":
 			pass
 		"buzz":
-			MeshKit.add(hd, MeshKit.sphere(0.113, 16, 8), hair, Vector3(0, y0 + 0.032, 0.008), Vector3(-10, 0, 0), Vector3(0.93, 0.74, 1.0))
+			NpcDetail.hair_cap(hd, hair, y0, 0.055, 0.004, 10.0, female)
 		"long":
-			MeshKit.add(hd, MeshKit.sphere(0.118, 18, 10), hair, Vector3(0, y0 + 0.04, 0.012), Vector3(-10, 0, 0), Vector3(0.96, 0.78, 1.04))
-			MeshKit.add(hd, MeshKit.box(Vector3(0.2, 0.26, 0.07)), hair, Vector3(0, y0 - 0.07, 0.075))
+			NpcDetail.hair_cap(hd, hair, y0, 0.03, 0.013, 12.0, female)
+			MeshKit.add(hd, MeshKit.capsule(0.07, 0.3, 12), hair, Vector3(0, y0 - 0.07, 0.07), Vector3.ZERO, Vector3(1.0, 1.0, 0.6))
 		"bun":
-			MeshKit.add(hd, MeshKit.sphere(0.118, 18, 10), hair, Vector3(0, y0 + 0.04, 0.012), Vector3(-10, 0, 0), Vector3(0.96, 0.78, 1.04))
-			MeshKit.add(hd, MeshKit.sphere(0.05, 10, 6), hair, Vector3(0, y0 + 0.13, 0.06))
+			NpcDetail.hair_cap(hd, hair, y0, 0.03, 0.012, 12.0, female)
+			MeshKit.add(hd, MeshKit.sphere(0.045, 10, 6), hair, Vector3(0, y0 + 0.125, 0.065))
 		_:
-			MeshKit.add(hd, MeshKit.sphere(0.118, 18, 10), hair, Vector3(0, y0 + 0.04, 0.012), Vector3(-10, 0, 0), Vector3(0.96, 0.78, 1.04))
+			NpcDetail.hair_cap(hd, hair, y0, 0.035, 0.012, 12.0, female)
 			if female and style == "short" and app.is_empty():
-				MeshKit.add(hd, MeshKit.box(Vector3(0.2, 0.24, 0.07)), hair, Vector3(0, y0 - 0.06, 0.075))
+				MeshKit.add(hd, MeshKit.capsule(0.07, 0.26, 12), hair, Vector3(0, y0 - 0.06, 0.07), Vector3.ZERO, Vector3(1.0, 1.0, 0.6))
 	if bool(app.get("beard", false)):
-		MeshKit.add(_face_root, MeshKit.sphere(0.06, 12, 6), hair, Vector3(0, y0 - 0.082, -0.05), Vector3.ZERO, Vector3(1.12, 0.62, 0.95))
+		MeshKit.add(_face_root, MeshKit.sphere(0.06, 12, 6), hair, Vector3(0, y0 - 0.082, -0.05), Vector3.ZERO, Vector3(0.82, 0.7, 0.95))
 	if bool(app.get("glasses", false)):
 		var gm := Mats.paint(Color(0.05, 0.05, 0.06), 0.4, 0.3)
 		for sg in [-1.0, 1.0]:
-			MeshKit.add(_face_root, MeshKit.torus(0.016, 0.022, 12), gm, Vector3(sg * 0.038, y0 + 0.012, -0.104), Vector3(90, 0, 0))
-		MeshKit.add(_face_root, MeshKit.box(Vector3(0.025, 0.004, 0.004)), gm, Vector3(0, y0 + 0.018, -0.104))
+			MeshKit.add(_face_root, MeshKit.torus(0.014, 0.02, 12), gm, Vector3(sg * 0.032, y0 + 0.012, -0.106), Vector3(90, 0, 0))
+		MeshKit.add(_face_root, MeshKit.box(Vector3(0.02, 0.004, 0.004)), gm, Vector3(0, y0 + 0.018, -0.106))
 	var hat := str(app.get("hat", ""))
 	if hat == "cap":
 		var cm := Mats.fabric(app.get("shirt", Color(0.2, 0.3, 0.5)))
-		MeshKit.add(hd, MeshKit.sphere(0.121, 16, 8), cm, Vector3(0, y0 + 0.05, 0.01), Vector3(-6, 0, 0), Vector3(0.97, 0.72, 1.04))
-		MeshKit.add(hd, MeshKit.box(Vector3(0.16, 0.012, 0.09)), cm, Vector3(0, y0 + 0.06, -0.12), Vector3(8, 0, 0))
+		NpcDetail.hair_cap(hd, cm, y0, 0.03, 0.02, 8.0, female)
+		MeshKit.add(hd, MeshKit.box(Vector3(0.12, 0.012, 0.085)), cm, Vector3(0, y0 + 0.055, -0.115), Vector3(8, 0, 0))
 	elif hat == "beanie":
 		var bm := Mats.fabric(Color(0.3, 0.12, 0.12))
-		MeshKit.add(hd, MeshKit.sphere(0.122, 16, 8), bm, Vector3(0, y0 + 0.06, 0.012), Vector3(-8, 0, 0), Vector3(0.97, 0.78, 1.05))
+		NpcDetail.hair_cap(hd, bm, y0, 0.0, 0.022, 6.0, female)
+
+static func hair_seed(app: Dictionary) -> float:
+	return float(str(app.get("skin", "")).hash() % 97)
 
 func _shape(b: String, s: Shape3D, offset: Vector3) -> void:
 	shapes[b] = [s, Transform3D(Basis.IDENTITY, offset)]

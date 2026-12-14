@@ -1608,6 +1608,8 @@ func say(category: String, force: bool = false) -> void:
 		_say_cd = randf_range(2.0, 4.0)
 		_show_caption("(gasps)")
 		return
+	if randf() < 0.85 and NpcVoice.speak(self, category):
+		return
 	var options: Array = LINES[category]
 	var pick: Array = options[randi() % options.size()]
 	var text: String = pick[0]
@@ -1625,6 +1627,22 @@ func say(category: String, force: bool = false) -> void:
 		_subtitle.modulate = Color(1, 1, 1) if kind != "hostile" else Color(1.0, 0.75, 0.7)
 		_subtitle.visible = true
 		_sub_t = float(res["dur"]) + 1.4
+
+## Plays a recorded line on this NPC's voice player: mouth movement from the clip's envelope,
+## subtitle with its words (empty text = no subtitle line, e.g. a scream gets "(screams)").
+func play_recorded(stream: AudioStream, env: PackedFloat32Array, dur: float, text: String, vol_db: float) -> void:
+	_voice.stream = stream
+	_voice.pitch_scale = 1.0
+	_voice.volume_db = vol_db
+	_voice.play()
+	_voice_env = env
+	_voice_t = 0.0
+	_say_cd = dur + randf_range(1.2, 3.0)
+	if text != "" and Settings.g("subtitles", true):
+		_subtitle.text = text
+		_subtitle.modulate = Color(1, 1, 1) if kind != "hostile" else Color(1.0, 0.75, 0.7)
+		_subtitle.visible = true
+		_sub_t = dur + 1.4
 
 func _show_caption(text: String) -> void:
 	if Settings.g("subtitles", true):

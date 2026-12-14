@@ -150,6 +150,12 @@ func _apply_quality() -> void:
 			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	env.environment.glow_enabled = bool(Settings.g("bloom", false))
 	env.environment.fog_enabled = bool(Settings.g("fog", true))
+	if Vr.active:
+		# Stereo output on the Quest: no post effects that are known to misbehave with the
+		# multiview renderer (glow, colour-correction LUT) and no fog.
+		env.environment.glow_enabled = false
+		env.environment.fog_enabled = false
+		env.environment.adjustment_enabled = false
 	var ssz: int = [512, 1024, 2048, 4096][clampi(sh, 0, 3)]
 	RenderingServer.directional_shadow_atlas_set_size(ssz, true)
 	_refresh_lights(true)

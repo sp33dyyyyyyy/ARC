@@ -304,6 +304,10 @@ static func _build(name: String) -> StandardMaterial3D:
 			mat.albedo_color = Color(0.05, 0.04, 0.03)
 			mat.roughness = 0.1
 			mat.normal_enabled = false
+		"eye_highlight":
+			mat.albedo_color = Color(1, 1, 1)
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.normal_enabled = false
 		"mouth":
 			mat.albedo_color = Color(0.25, 0.06, 0.06)
 			mat.roughness = 0.6
